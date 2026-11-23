@@ -73,6 +73,21 @@ export function createApp({ redis, isClosing = () => false }) {
   app.use('/api/feedback', feedbackRoutes({ limiters }));
   app.use('/api/stats', statsRoutes({ redis, limiters }));
 
+  // TẠM THỜI – chỉ bật khi đo TRUST_PROXY trên môi trường thật (DEBUG_PROXY=true), đo xong tắt.
+  // So `ip` với IP thật của máy bạn: khớp và `secure: true` là TRUST_PROXY đúng.
+  if (config.DEBUG_PROXY) {
+    app.get('/api/_debug/proxy', (req, res) => res.json({
+      ip: req.ip,
+      ips: req.ips,
+      secure: req.secure,
+      protocol: req.protocol,
+      trustProxy: config.TRUST_PROXY,
+      xForwardedFor: req.get('x-forwarded-for') ?? null,
+      xForwardedProto: req.get('x-forwarded-proto') ?? null,
+      forwardedHeaderNames: Object.keys(req.headers).filter((h) => h.startsWith('x-')),
+    }));
+  }
+
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Không có đường dẫn này', code: 'NOT_FOUND' }));
   app.use(errorHandler);
   return app;

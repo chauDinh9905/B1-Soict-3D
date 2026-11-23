@@ -29,6 +29,8 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Nhân mọi ngưỡng rate limit lên (chỉ dùng khi đo tải bằng k6 trên máy / staging). Production bị chặn > 1.
   RATE_LIMIT_SCALE: z.coerce.number().min(1).max(1000).default(1),
+  // TẠM THỜI khi deploy: bật GET /api/_debug/proxy để đo TRUST_PROXY (xem docs/BACKEND_PLAN.md mục 19, tuần 8). Đo xong tắt ngay.
+  DEBUG_PROXY: z.enum(['true', 'false']).default('false'),
   // TẠM THỜI: chuỗi quản trị cũ, còn chấp nhận đến khi trang admin chuyển sang đăng nhập (tuần 8) rồi XÓA.
   ADMIN_TOKEN: z.string().optional(),
 }).superRefine((e, ctx) => {
@@ -69,6 +71,7 @@ function load() {
     SESSION_SECRETS: list(e.SESSION_SECRETS),
     APP_ORIGINS: list(e.APP_ORIGINS),
     RUN_MIGRATIONS: e.RUN_MIGRATIONS === 'true',
+    DEBUG_PROXY: e.DEBUG_PROXY === 'true',
     TRUST_PROXY: trustProxy,
     ADMIN_TOKEN: e.ADMIN_TOKEN || null,
     DATABASE_URL_DIRECT: e.DATABASE_URL_DIRECT || null,

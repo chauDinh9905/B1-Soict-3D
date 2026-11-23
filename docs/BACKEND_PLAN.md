@@ -1120,16 +1120,32 @@ Kế hoạch tải khối chi tiết của Nam chưa có trong workspace này; h
 hoặc script `manifest`. Đây là mốc riêng còn cần đặc tả để triển khai, không thuộc phần nền PostgreSQL
 đã kiểm chứng ở trên.
 
-### Tuần 7 (23–29/11) – Tài khoản (Must)
+### Tuần 7 (23–29/11) – Tài khoản (Must) và gia cố
 
-- [ ] BE1: `0002_auth.sql`; `shared/password.js`; session + Redis; `register`, `login`, `logout`, `me`; `requireAuth`, `requireRole`; giai đoạn chấp nhận cả token cũ và session admin.
-- [ ] BE1: test mục 15.1 cho đăng ký, đăng nhập, phiên, phân quyền.
-- [ ] BE2: rate limit trên Redis; `sameOrigin`; `helmet`; pino che dữ liệu nhạy cảm; `/healthz`, `/readyz`; tắt êm.
-- [ ] TV4: form đăng nhập/đăng ký chạy với backend trên máy (qua proxy Vite).
+Các việc tài khoản Must dự kiến cho tuần này **đã có từ patch giai đoạn A**:
+
+- [x] BE1: `0002_auth.sql`; `shared/password.js`; session + Redis; `register`, `login`, `logout`, `me`; `requireAuth`, `requireRole`; giai đoạn chấp nhận cả token cũ và session admin.
+- [x] BE1: test mục 15.1 cho đăng ký, đăng nhập, phiên, phân quyền (phần không cần email).
+- [x] BE2: rate limit trên Redis; `sameOrigin`; `helmet`; pino che dữ liệu nhạy cảm; `/healthz`, `/readyz`; tắt êm.
+
+Gia cố trước khi mở cho nhiều người (patch tuần 7, xem `docs/API.md`):
+
+- [x] Rate limit hợp thực tế với NAT (Wi-Fi trường): đăng nhập chỉ đếm lần sai; đăng ký 30/giờ/IP; `RATE_LIMIT_SCALE` cho k6.
+- [x] Chống spam góp ý (20 / 10 phút / IP), admin xóa góp ý; lượt xem đếm mỗi khách 1 lần/ngày.
+- [x] Không chạy session cho GET nội dung công khai (không `Set-Cookie`, cache được); `/readyz` 503 khi đang tắt.
+- [x] Chốt chặn cấu hình production trong `config.js`; timeout Postgres/Redis; `DATABASE_URL_DIRECT` cho migration.
+- [x] `npm run seed` không xóa nội dung đã có (cần `--force`); `npm run export-content`.
+- [x] CRUD POI, `PUT /buildings/:id` cho admin.
+- [x] `ApiClient` có timeout và tự thử lại khi backend chậm / đang ngủ.
+- [x] `deploy/smoke.mjs`; endpoint tạm `GET /api/_debug/proxy` (bật bằng `DEBUG_PROXY=true`) để đo `TRUST_PROXY`.
+- [ ] Mở PR vào `dev` để CI chạy lần đầu; chạy thử `docker build` và `docker compose --profile full up --build`.
+- [ ] Đặc tả tải khối của Nam → migration `areas`, `rooms`, manifest (mốc 6/12).
+- [ ] TV4: form đăng nhập/đăng ký và trang quản trị POI (hiển thị bằng `textContent`) chạy với backend trên máy (qua proxy Vite).
 
 ### Tuần 8 (30/11–6/12) – Deploy giai đoạn A
 
 - [ ] BE2: Dockerfile; deploy API + Postgres + Redis; `web/vercel.json`; Preview dùng backend staging.
+- [ ] BE2: đo `TRUST_PROXY` bằng `DEBUG_PROXY=true` (rồi tắt); `node deploy/smoke.mjs <url> --full` trên staging, `node deploy/smoke.mjs <url>` trên production.
 - [ ] TV4 + BE1: trang quản trị dùng tài khoản admin; **xóa `ADMIN_TOKEN`**.
 - [ ] BE2: CI (mục 15.2) bắt buộc pass trước khi merge.
 

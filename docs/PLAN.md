@@ -135,6 +135,9 @@ Công cụ không cần cài:
 
 ### 4.1 Toàn hệ thống
 
+> Sơ đồ dưới đây là kế hoạch ban đầu (SQLite). Backend hiện tại dùng PostgreSQL + Redis:
+> xem sơ đồ ở [BACKEND_PLAN.md mục 5.1](BACKEND_PLAN.md#5-kiến-trúc).
+
 ```
  ┌──────── LÀM KHỐI ────────┐        ┌────────────── FRONTEND (trình duyệt) ──────────────┐
  │ map.osm + ảnh tham chiếu │        │                                                    │
@@ -457,6 +460,9 @@ Mọi công cụ đều đa nền tảng. Những chỗ hay vấp đã được 
 ---
 
 ## 11. Triển khai (deploy)
+
+> Phần SQLite bên dưới đã lỗi thời. Deploy backend hiện hành: [BACKEND_PLAN.md mục 16](BACKEND_PLAN.md#16-triển-khai-deploy);
+> frontend luôn gọi `/api` cùng tên miền qua `web/vercel.json`, không đặt `VITE_API_URL`.
 
 | Phần | Nơi đề xuất | Ghi chú |
 |---|---|---|
