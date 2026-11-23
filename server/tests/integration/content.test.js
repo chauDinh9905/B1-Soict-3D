@@ -93,3 +93,14 @@ test('x-request-id: giá trị an toàn được giữ, giá trị lạ bị tha
   const bad = await fetch(`${env.base}/api/campus`, { headers: { 'x-request-id': 'x'.repeat(200) } });
   assert.match(bad.headers.get('x-request-id'), /^[0-9a-f-]{36}$/);
 });
+
+test('response API mặc định Cache-Control: no-store (Vercel CDN không được cache dữ liệu riêng)', async () => {
+  const b = browser(env.base);
+  await b.req('POST', '/api/auth/register', { email: 'rieng@gmail.com', password: 'mat-khau-du-dai-123' });
+  for (const path of ['/api/auth/me', '/api/khong-co', '/api/feedback']) {
+    const res = await fetch(env.base + path, { headers: { Cookie: b.cookie } });
+    assert.equal(res.headers.get('cache-control'), 'no-store', path);
+  }
+  const campus = await fetch(`${env.base}/api/campus`);
+  assert.match(campus.headers.get('cache-control'), /^public/);
+});

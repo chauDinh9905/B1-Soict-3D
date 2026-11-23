@@ -11,7 +11,8 @@ Mọi request **ghi dữ liệu** (khác GET) phải có header `Origin` thuộc
 Mọi chuỗi trả về (tiêu đề, nội dung POI, góp ý…) là **văn bản thuần**. Frontend hiển thị bằng `textContent`, **không** dùng `innerHTML` (góp ý do người lạ gửi → chống XSS vào trang quản trị).
 
 **Quy tắc:** muốn đổi hình dạng dữ liệu → sửa file này trong Pull Request trước, cả frontend lẫn backend đồng ý rồi mới code.
-`GET /campus`, `GET /buildings/:id` (và `/areas` về sau) **không** chạy session: không bao giờ có `Set-Cookie`, trả `Cache-Control: public, max-age=60, stale-while-revalidate=300` + `ETag`. Trang quản trị gọi các API này với `cache: 'no-store'` để thấy ngay thay đổi vừa lưu.
+Mọi response `/api` mặc định có `Cache-Control: no-store` (Vercel CDN không được giữ dữ liệu riêng của ai).
+`GET /campus`, `GET /buildings/:id` (và `/areas` về sau) **không** chạy session: không bao giờ có `Set-Cookie`, trả `Cache-Control: public, max-age=30, stale-while-revalidate=60` + `ETag`. Vercel CDN cache theo header này, nên sau khi admin sửa, người xem thấy thay đổi trong tối đa khoảng 90 giây. Trang quản trị cập nhật bảng POI từ **chính response** của `POST/PUT/DELETE /pois` (không gọi lại GET để kiểm tra).
 
 Hình dạng `GET /campus` và `GET /buildings/:id` phải **giống hệt** file JSON tĩnh trong `web/public/data/` (frontend dùng chung code cho cả hai).
 

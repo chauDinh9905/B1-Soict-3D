@@ -7,6 +7,7 @@ import { logger } from './infra/logger.js';
 import { query } from './infra/db.js';
 import { createSessionMiddleware, absoluteTimeout } from './middleware/session.js';
 import { sameOrigin } from './middleware/sameOrigin.js';
+import { originSecret } from './middleware/originSecret.js';
 import { createLimiters } from './middleware/rateLimit.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { loadCurrentUser } from './modules/auth/service.js';
@@ -58,7 +59,12 @@ export function createApp({ redis, isClosing = () => false }) {
       return id;
     },
   }));
+  app.use(originSecret(config.ORIGIN_SECRETS));
   app.use(helmet());
+  // Mặc định KHÔNG cho cache response API: Vercel CDN giữ lại response của backend theo Cache-Control
+  // (mặc định với project tạo từ 6/4/2026). Dữ liệu riêng (/auth/me, /users/me…) tuyệt đối không được cache.
+  // Route nội dung công khai tự đặt lại Cache-Control: public (shared/http.js).
+  app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(express.json({ limit: '20kb' }));
   app.use('/api', sameOrigin);
   const sessionStack = Router();

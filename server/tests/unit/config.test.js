@@ -8,7 +8,7 @@ const CONFIG = new URL('../../src/config.js', import.meta.url).href;
 const GOOD_SECRET = randomBytes(32).toString('base64url');
 
 // Giữ biến hệ thống (PATH, SystemRoot trên Windows…), bỏ mọi biến của ứng dụng để test không phụ thuộc máy.
-const APP_KEYS = /^(APP_URL|MAIL_.*|SMTP_URL|RUN_WORKER|DEBUG_PROXY|NODE_ENV|PORT|DATABASE_URL.*|PG_.*|REDIS_URL|SESSION_SECRETS|TRUST_PROXY|APP_ORIGINS|RUN_MIGRATIONS|CONTENT_DIR|LOG_LEVEL|RATE_LIMIT_SCALE|ADMIN_TOKEN)$/;
+const APP_KEYS = /^(ORIGIN_SECRETS|APP_URL|MAIL_.*|SMTP_URL|RUN_WORKER|DEBUG_PROXY|NODE_ENV|PORT|DATABASE_URL.*|PG_.*|REDIS_URL|SESSION_SECRETS|TRUST_PROXY|APP_ORIGINS|RUN_MIGRATIONS|CONTENT_DIR|LOG_LEVEL|RATE_LIMIT_SCALE|ADMIN_TOKEN)$/;
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !APP_KEYS.test(k)));
 
 /** Nạp config.js trong tiến trình con với đúng bộ biến môi trường cho trước. */
@@ -69,4 +69,11 @@ test('production: thiếu APP_URL hoặc APP_URL http -> dừng', () => {
 test('MAIL_TRANSPORT=http thiếu MAIL_API_URL / MAIL_API_KEY -> dừng ở production', () => {
   assert.equal(loadConfig(prod({ MAIL_TRANSPORT: 'http' })).ok, false);
   assert.ok(loadConfig(prod({ MAIL_TRANSPORT: 'http', MAIL_API_URL: 'https://api.example/emails', MAIL_API_KEY: 'k' })).ok);
+});
+
+test('ORIGIN_SECRETS quá ngắn -> dừng; brevo thiếu MAIL_API_KEY -> dừng ở production', () => {
+  assert.equal(loadConfig(prod({ ORIGIN_SECRETS: 'ngan' })).ok, false);
+  assert.ok(loadConfig(prod({ ORIGIN_SECRETS: 'x'.repeat(40) })).ok);
+  assert.equal(loadConfig(prod({ MAIL_TRANSPORT: 'brevo' })).ok, false);
+  assert.ok(loadConfig(prod({ MAIL_TRANSPORT: 'brevo', MAIL_API_KEY: 'k' })).ok);
 });

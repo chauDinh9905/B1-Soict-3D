@@ -2,6 +2,7 @@
 //   node deploy/smoke.mjs https://<frontend>.vercel.app            chỉ đọc – dùng được cho production
 //   node deploy/smoke.mjs https://<staging>.vercel.app --full      thêm đăng ký/đăng nhập – CHỈ staging
 //   node deploy/smoke.mjs http://localhost:5173 --full             dev (qua proxy Vite)
+//   thêm --backend=https://<host>.onrender.com  → kiểm tra gọi THẲNG backend bị chặn (ORIGIN_SECRETS) mà /readyz vẫn mở
 // Gọi qua tên miền FRONTEND (đi qua vercel.json) để kiểm tra đúng đường cookie thật đi.
 const [base, ...flags] = process.argv.slice(2);
 if (!base) {
@@ -9,6 +10,7 @@ if (!base) {
   process.exit(2);
 }
 const full = flags.includes('--full');
+const backend = flags.find((f) => f.startsWith('--backend='))?.slice('--backend='.length);
 const origin = new URL(base).origin;
 const https = origin.startsWith('https://');
 let cookie = null;
@@ -51,10 +53,19 @@ try {
     check('cookie sid có HttpOnly', /HttpOnly/i.test(sid), sid || '(không có cookie – kiểm tra TRUST_PROXY)');
     check('cookie sid có SameSite=Lax', /SameSite=Lax/i.test(sid), sid);
     if (https) check('cookie sid có Secure', /Secure/i.test(sid), sid);
-    check('GET /api/auth/me sau đăng ký -> 200', (await call('GET', '/api/auth/me')).res.status === 200);
+    const me = await call('GET', '/api/auth/me');
+    check('GET /api/auth/me sau đăng ký -> 200', me.res.status === 200);
+    check('dữ liệu riêng có Cache-Control: no-store', me.res.headers.get('cache-control') === 'no-store', me.res.headers.get('cache-control'));
     check('đăng xuất -> 204', (await call('POST', '/api/auth/logout')).res.status === 204);
     check('GET /api/auth/me sau đăng xuất -> 401', (await call('GET', '/api/auth/me')).res.status === 401);
     console.log(`(đã tạo tài khoản thử ${email} – xóa trong CSDL staging khi cần)`);
+  }
+
+  if (backend) {
+    const direct = await fetch(`${backend}/api/campus`, { signal: AbortSignal.timeout(60_000) });
+    check('gọi THẲNG backend (không qua Vercel) -> 403', direct.status === 403, `nhận ${direct.status} – ORIGIN_SECRETS chưa đặt?`);
+    const ready = await fetch(`${backend}/readyz`, { signal: AbortSignal.timeout(60_000) });
+    check('backend /readyz -> 200 (health check của host)', ready.status === 200, `nhận ${ready.status}`);
   }
 } catch (err) {
   check('kết nối', false, err.message);

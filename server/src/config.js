@@ -33,7 +33,8 @@ const schema = z.object({
   APP_URL: z.string().url('APP_URL phải là URL, ví dụ http://localhost:5173').default('http://localhost:5173'),
   // Cách gửi email: log = chỉ ghi ra log (dev không cần Mailpit), smtp = SMTP (Mailpit khi dev, dịch vụ thật khi deploy),
   // http = API HTTP kiểu Resend (POST JSON { from, to, subject, text, html }, header Bearer) khi host chặn cổng SMTP.
-  MAIL_TRANSPORT: z.enum(['log', 'smtp', 'http']).default('log'),
+  // brevo = API HTTP của Brevo (gói miễn phí gửi được tới mọi địa chỉ chỉ cần xác minh MỘT email người gửi, không cần tên miền).
+  MAIL_TRANSPORT: z.enum(['log', 'smtp', 'http', 'brevo']).default('log'),
   SMTP_URL: z.string().default('smtp://localhost:1025'),
   MAIL_API_URL: z.string().optional(),
   MAIL_API_KEY: z.string().optional(),
@@ -41,6 +42,9 @@ const schema = z.object({
   // true = chạy worker outbox (gửi email, dọn dữ liệu) NGAY TRONG tiến trình API – dùng khi host không có service worker riêng.
   // Bỏ trống: development = true (clone về là email chạy luôn), môi trường khác = false.
   RUN_WORKER: z.enum(['true', 'false']).optional(),
+  // Bí mật Vercel gắn vào mọi request chuyển tiếp (header x-origin-secret). Đặt ở production để chặn truy cập
+  // thẳng vào URL backend. Nhiều khóa ngăn cách bởi dấu phẩy (khi đổi khóa). Bỏ trống = không kiểm tra.
+  ORIGIN_SECRETS: z.string().default(''),
   // TẠM THỜI khi deploy: bật GET /api/_debug/proxy để đo TRUST_PROXY (xem docs/BACKEND_PLAN.md mục 19, tuần 8). Đo xong tắt ngay.
   DEBUG_PROXY: z.enum(['true', 'false']).default('false'),
   // TẠM THỜI: chuỗi quản trị cũ, còn chấp nhận đến khi trang admin chuyển sang đăng nhập (tuần 8) rồi XÓA.
@@ -63,6 +67,10 @@ const schema = z.object({
   if (!process.env.APP_URL) bad('APP_URL', 'Production phải đặt APP_URL (link trong email trỏ về đây)');
   else if (!e.APP_URL.startsWith('https://')) bad('APP_URL', 'APP_URL ở production phải là https');
   if (e.MAIL_TRANSPORT === 'http' && (!e.MAIL_API_URL || !e.MAIL_API_KEY)) bad('MAIL_API_URL', 'MAIL_TRANSPORT=http cần MAIL_API_URL và MAIL_API_KEY');
+  if (e.MAIL_TRANSPORT === 'brevo' && !e.MAIL_API_KEY) bad('MAIL_API_KEY', 'MAIL_TRANSPORT=brevo cần MAIL_API_KEY');
+  for (const k of list(e.ORIGIN_SECRETS)) {
+    if (k.length < 32) { bad('ORIGIN_SECRETS', 'Mỗi khóa trong ORIGIN_SECRETS cần ít nhất 32 ký tự'); break; }
+  }
   if (e.RATE_LIMIT_SCALE > 1) bad('RATE_LIMIT_SCALE', 'Không được nới rate limit ở production (chỉ dùng khi đo tải)');
 });
 
@@ -74,6 +82,9 @@ function load() {
     process.exit(1);
   }
   const e = parsed.data;
+  if (e.NODE_ENV === 'production' && !list(e.ORIGIN_SECRETS).length) {
+    console.warn('[config] ORIGIN_SECRETS trống ở production: ai cũng gọi thẳng được URL backend (bỏ qua Vercel). Xem docs/DEPLOY.md.');
+  }
   if (e.NODE_ENV === 'production' && e.MAIL_TRANSPORT === 'log') {
     console.warn('[config] MAIL_TRANSPORT=log ở production: email KHÔNG được gửi (chỉ ghi tiêu đề ra log). Cấu hình smtp hoặc http.');
   }
@@ -88,6 +99,7 @@ function load() {
     isProd: e.NODE_ENV === 'production',
     SESSION_SECRETS: list(e.SESSION_SECRETS),
     APP_ORIGINS: list(e.APP_ORIGINS),
+    ORIGIN_SECRETS: list(e.ORIGIN_SECRETS),
     RUN_MIGRATIONS: e.RUN_MIGRATIONS === 'true',
     DEBUG_PROXY: e.DEBUG_PROXY === 'true',
     RUN_WORKER: e.RUN_WORKER ? e.RUN_WORKER === 'true' : e.NODE_ENV === 'development',

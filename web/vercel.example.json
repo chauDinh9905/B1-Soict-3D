@@ -1,5 +1,32 @@
 {
-  "rewrites": [
-    { "source": "/api/:path*", "destination": "https://<backend-host>/api/:path*" }
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "has": [{ "type": "host", "value": "b1-soict-3-d.vercel.app" }],
+      "dest": "https://THAY-BANG-HOST-PRODUCTION.onrender.com/api/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-origin-secret" },
+          "args": "$ORIGIN_SECRET",
+          "env": ["ORIGIN_SECRET"]
+        }
+      ]
+    },
+    {
+      "src": "/api/(.*)",
+      "dest": "https://THAY-BANG-HOST-STAGING.onrender.com/api/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-origin-secret" },
+          "args": "$ORIGIN_SECRET",
+          "env": ["ORIGIN_SECRET"]
+        }
+      ]
+    }
   ]
 }
