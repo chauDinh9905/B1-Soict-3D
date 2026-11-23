@@ -56,8 +56,8 @@ export function createApp({ redis }) {
   app.use('/api/campus', campusRoutes());
   app.use('/api/buildings', buildingRoutes());
   app.use('/api/pois', poiRoutes());
-  app.use('/api/feedback', feedbackRoutes());
-  app.use('/api/stats', statsRoutes());
+  app.use('/api/feedback', feedbackRoutes({ limiters }));
+  app.use('/api/stats', statsRoutes({ redis, limiters }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Không có đường dẫn này', code: 'NOT_FOUND' }));
   app.use(errorHandler);

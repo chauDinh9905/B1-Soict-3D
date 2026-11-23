@@ -1,12 +1,20 @@
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
+import { config } from '../config.js';
 
 // Bộ đếm nằm trên Redis → đúng cả khi có nhiều bản sao server.
 // Mỗi bộ giới hạn cần MỘT store riêng (prefix riêng).
-function limiter(redis, name, { windowMs, limit, key }) {
+//
+// Ngưỡng chọn cho thực tế ở Việt Nam: Wi-Fi trường, ký túc xá, 4G đều dùng NAT → hàng chục,
+// hàng trăm người chung một IP công khai. Vì vậy giới hạn THEO IP để rộng; bảo vệ chính chống dò
+// mật khẩu là giới hạn theo cặp (IP, email) và chỉ đếm lần SAI.
+const MIN = 60 * 1000;
+
+function limiter(redis, name, { windowMs, limit, key, skipSuccessfulRequests = false }) {
   return rateLimit({
     windowMs,
-    limit,
+    limit: Math.ceil(limit * config.RATE_LIMIT_SCALE),
+    skipSuccessfulRequests,              // true: request trả mã < 400 được "trả lại" lượt
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     keyGenerator: key ?? ((req) => ipKeyGenerator(req.ip)),
@@ -15,13 +23,26 @@ function limiter(redis, name, { windowMs, limit, key }) {
   });
 }
 
-const emailKey = (req) => `${ipKeyGenerator(req.ip)}:${String(req.body?.email ?? '').trim().toLowerCase()}`;
-const MIN = 60 * 1000;
+const ip = (req) => ipKeyGenerator(req.ip);
+const bodyEmail = (req) => String(req.body?.email ?? '').trim().toLowerCase();
+
+/** Ngưỡng gốc (trước khi nhân RATE_LIMIT_SCALE). Đổi ở đây thì sửa cả docs/API.md. */
+export const LIMITS = Object.freeze({
+  loginPerEmail: { windowMs: 15 * MIN, limit: 5 },     // chỉ đếm lần sai, theo (IP, email)
+  loginPerIp: { windowMs: 15 * MIN, limit: 200 },
+  register: { windowMs: 60 * MIN, limit: 30 },
+  feedback: { windowMs: 10 * MIN, limit: 20 },
+  visit: { windowMs: 10 * MIN, limit: 60 },
+});
 
 export function createLimiters(redis) {
   return {
-    loginPerEmail: limiter(redis, 'login-email', { windowMs: 15 * MIN, limit: 5, key: emailKey }),
-    loginPerIp: limiter(redis, 'login-ip', { windowMs: 15 * MIN, limit: 50 }),
-    register: limiter(redis, 'register', { windowMs: 60 * MIN, limit: 5 }),
+    loginPerEmail: limiter(redis, 'login-email', {
+      ...LIMITS.loginPerEmail, key: (req) => `${ip(req)}:${bodyEmail(req)}`, skipSuccessfulRequests: true,
+    }),
+    loginPerIp: limiter(redis, 'login-ip', LIMITS.loginPerIp),
+    register: limiter(redis, 'register', LIMITS.register),
+    feedback: limiter(redis, 'feedback', LIMITS.feedback),
+    visit: limiter(redis, 'visit', LIMITS.visit),
   };
 }

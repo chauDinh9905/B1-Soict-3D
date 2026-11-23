@@ -8,6 +8,8 @@ Lỗi kiểm tra đầu vào (`400 VALIDATION`) có thêm `fields: [{ path, mess
 
 Mọi request **ghi dữ liệu** (khác GET) phải có header `Origin` thuộc danh sách `APP_ORIGINS` (`403 BAD_ORIGIN`), và nếu có body thì là JSON (`415`). Trình duyệt tự gửi `Origin`; công cụ như curl/k6 phải tự thêm.
 
+Mọi chuỗi trả về (tiêu đề, nội dung POI, góp ý…) là **văn bản thuần**. Frontend hiển thị bằng `textContent`, **không** dùng `innerHTML` (góp ý do người lạ gửi → chống XSS vào trang quản trị).
+
 **Quy tắc:** muốn đổi hình dạng dữ liệu → sửa file này trong Pull Request trước, cả frontend lẫn backend đồng ý rồi mới code.
 Hình dạng `GET /campus` và `GET /buildings/:id` phải **giống hệt** file JSON tĩnh trong `web/public/data/` (frontend dùng chung code cho cả hai).
 
@@ -20,9 +22,10 @@ Hình dạng `GET /campus` và `GET /buildings/:id` phải **giống hệt** fil
 | POST 👑 | `/pois` | Thêm điểm thông tin | TODO |
 | PUT 👑 | `/pois/:id` | Sửa điểm thông tin | TODO |
 | DELETE 👑 | `/pois/:id` | Xóa điểm thông tin | TODO |
-| POST | `/feedback` | Gửi góp ý `{ name?, message, poiId? }` → `201 { id }`; đã đăng nhập thì gắn với tài khoản | xong |
+| POST | `/feedback` | Gửi góp ý `{ name?, message, poiId? }` → `201 { id }`; đã đăng nhập thì gắn với tài khoản. Tối đa 20 lần / 10 phút / IP (`429 RATE_LIMITED`) | xong |
 | GET 👑 | `/feedback` | 200 góp ý mới nhất | xong |
-| POST | `/stats/visit` | Đếm một lượt truy cập → `204` | xong |
+| DELETE 👑 | `/feedback/:id` | Xóa góp ý rác → `204`; không có → `404`; id không phải số → `400` | xong |
+| POST | `/stats/visit` | Đếm một lượt truy cập → `204`. Mỗi khách (IP + trình duyệt) chỉ được đếm **1 lần/ngày** theo giờ Việt Nam; tối đa 60 request / 10 phút / IP | xong |
 | GET 👑 | `/stats` | Lượt truy cập theo ngày (60 ngày) | xong |
 
 ## `GET /buildings/b1`
@@ -63,5 +66,6 @@ Quy tắc:
 - Email được cắt khoảng trắng và chuyển chữ thường; không phân biệt hoa/thường khi kiểm tra trùng.
 - Mật khẩu 10–128 ký tự, không được trùng email. Không ép chữ hoa / ký tự đặc biệt.
 - Đăng nhập sai luôn trả **cùng một** thông báo, dù email có tồn tại hay không.
-- Giới hạn: đăng nhập 5 lần / 15 phút cho mỗi (IP, email) và 50 lần / 15 phút cho mỗi IP; đăng ký 5 lần / giờ cho mỗi IP.
+- Giới hạn: đăng nhập sai 5 lần / 15 phút cho mỗi (IP, email) – **chỉ đếm lần sai**; 200 lần / 15 phút cho mỗi IP; đăng ký 30 lần / giờ cho mỗi IP.
+  Ngưỡng theo IP để rộng vì Wi-Fi trường, ký túc xá, 4G dùng chung IP công khai (NAT). Ngưỡng nằm ở `server/src/middleware/rateLimit.js`.
 - Cookie `sid`: `HttpOnly`, `SameSite=Lax`, `Secure` ở production; hết hạn sau 7 ngày không dùng, tối đa 30 ngày.

@@ -19,6 +19,8 @@ const schema = z.object({
   RUN_MIGRATIONS: z.enum(['true', 'false']).default('false'),
   CONTENT_DIR: z.string().default('../web/public/data'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  // Nhân mọi ngưỡng rate limit lên (chỉ dùng khi đo tải bằng k6 trên máy / staging). Production bị chặn > 1.
+  RATE_LIMIT_SCALE: z.coerce.number().min(1).max(1000).default(1),
   // TẠM THỜI: chuỗi quản trị cũ, còn chấp nhận đến khi trang admin chuyển sang đăng nhập (tuần 8) rồi XÓA.
   ADMIN_TOKEN: z.string().optional(),
 });

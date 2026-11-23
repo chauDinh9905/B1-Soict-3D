@@ -49,9 +49,18 @@ test('xem góp ý: chưa đăng nhập 401; token cũ (tạm thời) vẫn đư�
   assert.equal(r.status, 200);
 });
 
-test('đếm lượt xem nguyên tử: 20 request cùng lúc -> đúng 20', async () => {
+test('đếm lượt xem nguyên tử: 20 khách KHÁC NHAU cùng lúc -> đúng 20', async () => {
   const b = browser(env.base);
-  await Promise.all(Array.from({ length: 20 }, () => b.req('POST', '/api/stats/visit')));
-  const { rows: [row] } = await query('SELECT count FROM visits WHERE day = current_date');
-  assert.equal(row.count, 20);
+  await Promise.all(Array.from({ length: 20 }, (_, i) =>
+    b.req('POST', '/api/stats/visit', undefined, { 'User-Agent': `trinh-duyet-${i}` })));
+  const { rows: [row] } = await query('SELECT sum(count)::int AS n FROM visits');
+  assert.equal(row.n, 20);
+});
+
+test('một khách gửi 20 lượt trong ngày -> chỉ đếm 1', async () => {
+  const b = browser(env.base);
+  await Promise.all(Array.from({ length: 20 }, () =>
+    b.req('POST', '/api/stats/visit', undefined, { 'User-Agent': 'cung-mot-trinh-duyet' })));
+  const { rows: [row] } = await query('SELECT sum(count)::int AS n FROM visits');
+  assert.equal(row.n, 1);
 });
