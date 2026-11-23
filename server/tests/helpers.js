@@ -17,7 +17,7 @@ export async function setup() {
   await connectRedis();
   await migrate({ info() {} });
   await query('TRUNCATE users, login_events, outbox, auth_tokens, oauth_accounts, feedback, visits RESTART IDENTITY CASCADE');
-  await seed();
+  await seed({ force: true });
   await redis.flushDb();
   const server = createApp({ redis }).listen(0);
   await new Promise((ok) => server.once('listening', ok));

@@ -7,10 +7,14 @@ import { randomBytes } from 'node:crypto';
 const CONFIG = new URL('../../src/config.js', import.meta.url).href;
 const GOOD_SECRET = randomBytes(32).toString('base64url');
 
+// Giữ biến hệ thống (PATH, SystemRoot trên Windows…), bỏ mọi biến của ứng dụng để test không phụ thuộc máy.
+const APP_KEYS = /^(NODE_ENV|PORT|DATABASE_URL.*|PG_.*|REDIS_URL|SESSION_SECRETS|TRUST_PROXY|APP_ORIGINS|RUN_MIGRATIONS|CONTENT_DIR|LOG_LEVEL|RATE_LIMIT_SCALE|ADMIN_TOKEN)$/;
+const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !APP_KEYS.test(k)));
+
 /** Nạp config.js trong tiến trình con với đúng bộ biến môi trường cho trước. */
 function loadConfig(env) {
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(CONFIG)}); console.log('OK')`], {
-    env: { PATH: process.env.PATH, DATABASE_URL: 'postgres://x@localhost/x', REDIS_URL: 'redis://localhost', ...env },
+    env: { ...baseEnv, DATABASE_URL: 'postgres://x@localhost/x', REDIS_URL: 'redis://localhost', ...env },
     encoding: 'utf8',
   });
   return { ok: r.status === 0 && r.stdout.includes('OK'), out: r.stdout + r.stderr };

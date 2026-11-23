@@ -28,7 +28,9 @@ docker compose up -d          # ở thư mục gốc repo: postgres, redis, mail
 cd server
 cp .env.example .env          # PowerShell: Copy-Item .env.example .env
 npm install
-npm run seed                  # chạy migration + nạp nội dung
+npm run seed                  # chạy migration + nạp nội dung (CHỈ khi CSDL chưa có nội dung)
+npm run seed -- --force       # ghi đè nội dung bằng JSON – mất các thay đổi admin đã làm trên web
+npm run export-content        # chiều ngược: CSDL -> web/public/data (sau khi admin sửa POI)
 npm run dev                   # http://localhost:3000/readyz
 npm run make-admin -- email@cua-ban.com
 ```
