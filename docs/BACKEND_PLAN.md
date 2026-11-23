@@ -1144,7 +1144,7 @@ Gia cố trước khi mở cho nhiều người (patch tuần 7, xem `docs/API.m
 
 ### Tuần 8 (30/11–6/12) – Deploy giai đoạn A
 
-- [ ] BE2: Dockerfile; deploy API + Postgres + Redis; `web/vercel.json`; Preview dùng backend staging.
+- [ ] BE2: Dockerfile; deploy API + Postgres + Redis; `web/vercel.json`; Preview dùng backend staging. **Hướng dẫn từng bước: [DEPLOY.md](DEPLOY.md)** (Render + Neon + Upstash + Brevo, Vercel `routes` + header `x-origin-secret`).
 - [ ] BE2: đo `TRUST_PROXY` bằng `DEBUG_PROXY=true` (rồi tắt); `node deploy/smoke.mjs <url> --full` trên staging, `node deploy/smoke.mjs <url>` trên production.
 - [ ] TV4 + BE1: trang quản trị dùng tài khoản admin; **xóa `ADMIN_TOKEN`**.
 - [ ] BE2: CI (mục 15.2) bắt buộc pass trước khi merge.
