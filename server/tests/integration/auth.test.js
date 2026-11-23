@@ -142,3 +142,13 @@ test('góp ý khi đã đăng nhập được gắn với tài khoản', async (
   const { rows } = await query('SELECT user_id FROM feedback');
   assert.equal(rows[0].user_id, data.user.id);
 });
+
+test('đăng nhập lại trên cùng trình duyệt: sid cũ bị bỏ khỏi danh sách thiết bị', async () => {
+  const b = browser(env.base);
+  const { data } = await register(b);
+  const first = b.sid;
+  await b.req('POST', '/api/auth/login', { email: 'sv@gmail.com', password: PASSWORD });
+  const members = await redis.sMembers(`user:sessions:${data.user.id}`);
+  assert.deepEqual(members, [b.sid]);
+  assert.notEqual(b.sid, first);
+});

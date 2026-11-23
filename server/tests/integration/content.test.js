@@ -2,7 +2,14 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { request } from 'node:http';
 import { setup, reset, browser, query } from '../helpers.js';
+
+// fetch() tự thêm "Cache-Control: no-cache" khi có If-None-Match (theo chuẩn Fetch) → server buộc trả 200.
+// Dùng node:http để gửi y như trình duyệt hỏi lại bản đã cache.
+const statusWithEtag = (url, etag) => new Promise((ok, fail) => {
+  request(url, { headers: { 'If-None-Match': etag } }, (res) => { res.resume(); ok(res.statusCode); }).on('error', fail).end();
+});
 
 let env;
 before(async () => { env = await setup(); });
@@ -63,4 +70,26 @@ test('một khách gửi 20 lượt trong ngày -> chỉ đếm 1', async () => 
     b.req('POST', '/api/stats/visit', undefined, { 'User-Agent': 'cung-mot-trinh-duyet' })));
   const { rows: [row] } = await query('SELECT sum(count)::int AS n FROM visits');
   assert.equal(row.n, 1);
+});
+
+test('người ĐÃ đăng nhập đọc nội dung công khai: không Set-Cookie, có Cache-Control public, ETag -> 304', async () => {
+  const b = browser(env.base);
+  await b.req('POST', '/api/auth/register', { email: 'sv@gmail.com', password: 'mat-khau-du-dai-123' });
+  assert.ok(b.cookie);
+  for (const path of ['/api/campus', '/api/buildings/b1']) {
+    const res = await fetch(env.base + path, { headers: { Cookie: b.cookie } });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.headers.getSetCookie(), [], path);
+    assert.match(res.headers.get('cache-control'), /public/);
+    assert.equal(await statusWithEtag(env.base + path, res.headers.get('etag')), 304);
+  }
+  // các đường dẫn cần đăng nhập vẫn nhận ra người dùng
+  assert.equal((await b.req('GET', '/api/auth/me')).status, 200);
+});
+
+test('x-request-id: giá trị an toàn được giữ, giá trị lạ bị thay bằng uuid', async () => {
+  const ok = await fetch(`${env.base}/api/campus`, { headers: { 'x-request-id': 'abc-123' } });
+  assert.equal(ok.headers.get('x-request-id'), 'abc-123');
+  const bad = await fetch(`${env.base}/api/campus`, { headers: { 'x-request-id': 'x'.repeat(200) } });
+  assert.match(bad.headers.get('x-request-id'), /^[0-9a-f-]{36}$/);
 });

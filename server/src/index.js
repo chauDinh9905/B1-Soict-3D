@@ -8,13 +8,13 @@ import { createApp } from './app.js';
 await connectRedis();
 if (config.RUN_MIGRATIONS) await migrate(logger);
 
-const server = createApp({ redis }).listen(config.PORT, () => {
+let closing = false;
+const server = createApp({ redis, isClosing: () => closing }).listen(config.PORT, () => {
   logger.info({ port: config.PORT }, `API chạy ở http://localhost:${config.PORT}/readyz`);
   if (config.ADMIN_TOKEN) logger.warn('ADMIN_TOKEN cũ vẫn đang bật – xóa sau khi trang quản trị chuyển sang đăng nhập.');
 });
 
 // Tắt êm: ngừng nhận request mới, chờ request đang chạy xong, rồi đóng kết nối. Bắt buộc khi nhân bản / cập nhật.
-let closing = false;
 function shutdown(signal) {
   if (closing) return;
   closing = true;

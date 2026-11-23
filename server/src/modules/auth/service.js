@@ -46,7 +46,10 @@ const promisifySession = (fn) => new Promise((ok, fail) => fn((err) => (err ? fa
 
 /** Tạo session MỚI (chống session fixation) và ghi nhận thiết bị vào danh sách của user. */
 export async function establishSession(req, redis, user) {
+  const oldSid = req.sessionID;
+  const oldUserId = req.session?.userId;
   await promisifySession((cb) => req.session.regenerate(cb));
+  if (oldUserId) await redis.sRem(sessionsKey(oldUserId), oldSid);   // session cũ đã bị xóa → bỏ khỏi danh sách thiết bị
   req.session.userId = user.id;
   req.session.createdAt = Date.now();
   req.session.userAgent = req.get('user-agent')?.slice(0, 200) ?? null;

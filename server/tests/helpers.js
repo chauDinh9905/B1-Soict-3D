@@ -6,7 +6,7 @@ import { seed } from '../src/db/seed.js';
 import { createApp } from '../src/app.js';
 
 export const ORIGIN = 'http://localhost:5173';
-export { query, redis };
+export { query, redis, pool, connectRedis };
 
 export async function setup() {
   try {

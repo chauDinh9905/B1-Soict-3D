@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Router } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { randomUUID } from 'node:crypto';
@@ -17,8 +17,20 @@ import { poiRoutes } from './modules/pois/routes.js';
 import { feedbackRoutes } from './modules/feedback/routes.js';
 import { statsRoutes } from './modules/stats/routes.js';
 
-/** Tạo app nhưng KHÔNG listen – để test gọi thẳng. redis phải đã connect (rate limit nạp script khi tạo). */
-export function createApp({ redis }) {
+// Đọc nội dung công khai: không cần biết ai đang xem → không chạy session (không đọc/ghi Redis,
+// không đọc users, KHÔNG Set-Cookie). Nhờ vậy response cache được an toàn (Cache-Control: public):
+// response có Set-Cookie mà bị CDN cache thì phiên đăng nhập của người này có thể bị trả cho người khác.
+const PUBLIC_READ = /^\/api\/(health|campus|buildings|areas)(\/|$)/;
+export const isPublicRead = (req) => (req.method === 'GET' || req.method === 'HEAD') && PUBLIC_READ.test(req.path);
+
+// x-request-id từ client chỉ được nhận nếu ngắn và an toàn để ghi log.
+const SAFE_REQUEST_ID = /^[\w-]{1,64}$/;
+
+/**
+ * Tạo app nhưng KHÔNG listen – để test gọi thẳng. redis phải đã connect (rate limit nạp script khi tạo).
+ * isClosing(): true khi tiến trình đang tắt êm → /readyz trả 503 để bộ cân bằng tải ngừng gửi request.
+ */
+export function createApp({ redis, isClosing = () => false }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);     // đứng sau Vercel / host: cần để cookie Secure và req.ip đúng
@@ -26,6 +38,7 @@ export function createApp({ redis }) {
   // Kiểm tra sức khỏe – đặt trước mọi thứ khác, không cần session.
   app.get('/healthz', (_req, res) => res.json({ ok: true }));              // còn sống (không gọi CSDL)
   app.get('/readyz', async (_req, res) => {                                // sẵn sàng nhận request
+    if (isClosing()) return res.status(503).json({ ok: false, closing: true });
     try {
       await query('SELECT 1');
       await redis.ping();
@@ -38,7 +51,8 @@ export function createApp({ redis }) {
   app.use(pinoHttp({
     logger,
     genReqId: (req, res) => {
-      const id = req.headers['x-request-id'] ?? randomUUID();
+      const given = req.headers['x-request-id'];
+      const id = typeof given === 'string' && SAFE_REQUEST_ID.test(given) ? given : randomUUID();
       res.setHeader('x-request-id', id);
       return id;
     },
@@ -46,9 +60,9 @@ export function createApp({ redis }) {
   app.use(helmet());
   app.use(express.json({ limit: '20kb' }));
   app.use('/api', sameOrigin);
-  app.use(createSessionMiddleware(redis));
-  app.use(absoluteTimeout);
-  app.use(loadCurrentUser);
+  const sessionStack = Router();
+  sessionStack.use(createSessionMiddleware(redis), absoluteTimeout, loadCurrentUser);
+  app.use((req, res, next) => (isPublicRead(req) ? next() : sessionStack(req, res, next)));
 
   const limiters = createLimiters(redis);
   app.get('/api/health', (_req, res) => res.json({ ok: true }));            // giữ cho tương thích cũ
