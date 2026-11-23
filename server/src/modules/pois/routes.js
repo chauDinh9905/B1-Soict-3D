@@ -1,16 +1,21 @@
+// TẦNG HTTP: thêm / sửa / xóa điểm thông tin – chỉ quản trị viên. Xem docs/API.md.
 import { Router } from 'express';
 import { requireRole } from '../../middleware/requireRole.js';
+import { poiCreate, poiUpdate } from './schemas.js';
+import * as svc from './service.js';
 
-/**
- * TODO: thêm / sửa / xóa điểm thông tin – chỉ quản trị viên.
- *   POST   /api/pois        body { id, buildingId, title, text, image, position:[x,y,z] }
- *   PUT    /api/pois/:id    body như trên (trừ id)
- *   DELETE /api/pois/:id
- * Theo khuôn 3 tầng của modules/auth: routes.js + service.js + repository.js + schemas.js (zod), kèm test.
- */
 export function poiRoutes() {
   const r = Router();
   r.use(requireRole('admin'));
-  r.use((_req, res) => res.status(501).json({ error: 'Chưa làm', code: 'NOT_IMPLEMENTED' }));
+  r.post('/', async (req, res) => {
+    res.status(201).json({ poi: await svc.create(poiCreate.parse(req.body ?? {})) });
+  });
+  r.put('/:id', async (req, res) => {
+    res.json({ poi: await svc.update(req.params.id, poiUpdate.parse(req.body ?? {})) });
+  });
+  r.delete('/:id', async (req, res) => {
+    await svc.remove(req.params.id);
+    res.status(204).end();
+  });
   return r;
 }

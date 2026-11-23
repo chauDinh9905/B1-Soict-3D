@@ -20,10 +20,10 @@ Hình dạng `GET /campus` và `GET /buildings/:id` phải **giống hệt** fil
 | GET | `/health` | Kiểm tra server sống | xong |
 | GET | `/campus` | `{ name, buildings: ["b1"] }` | xong |
 | GET | `/buildings/:id` | Thông tin một tòa nhà + danh sách POI (xem dưới) | xong |
-| PUT 👑 | `/buildings/:id` | Sửa tên, mô tả | TODO |
-| POST 👑 | `/pois` | Thêm điểm thông tin | TODO |
-| PUT 👑 | `/pois/:id` | Sửa điểm thông tin | TODO |
-| DELETE 👑 | `/pois/:id` | Xóa điểm thông tin | TODO |
+| PUT 👑 | `/buildings/:id` | Sửa `{ name, description? }` → `200` (cùng hình dạng GET); `404` | xong |
+| POST 👑 | `/pois` | Thêm điểm thông tin (xem dưới) → `201 { poi }`; `409 POI_EXISTS`; `400 REFERENCE_NOT_FOUND` | xong |
+| PUT 👑 | `/pois/:id` | Sửa – body như POST trừ `id`, thay **toàn bộ** → `200 { poi }`; `404` | xong |
+| DELETE 👑 | `/pois/:id` | Xóa → `204`; `404` | xong |
 | POST | `/feedback` | Gửi góp ý `{ name?, message, poiId? }` → `201 { id }`; đã đăng nhập thì gắn với tài khoản. Tối đa 20 lần / 10 phút / IP (`429 RATE_LIMITED`) | xong |
 | GET 👑 | `/feedback` | 200 góp ý mới nhất | xong |
 | DELETE 👑 | `/feedback/:id` | Xóa góp ý rác → `204`; không có → `404`; id không phải số → `400` | xong |
@@ -47,6 +47,16 @@ Hình dạng `GET /campus` và `GET /buildings/:id` phải **giống hệt** fil
 }
 ```
 `position` là tọa độ Three.js **cục bộ của tòa nhà** (mét; x = đông, y = lên, z = nam).
+
+## Quản trị POI – `POST /pois`, `PUT /pois/:id`
+```json
+{ "id": "b1-thap", "buildingId": "b1", "title": "Tháp thang", "text": "…", "image": "images/pois/thap.jpg", "position": [10, 3, -5] }
+```
+- `id`, `buildingId`: chữ thường, số, gạch ngang, 2–64 ký tự. `id` không đổi được (muốn đổi thì xóa rồi tạo lại).
+- `title` 1–120 ký tự; `text` tối đa 5000 ký tự hoặc `null`; `image`: `images/...` (trong `web/public`) hoặc `https://...`, hoặc `null`.
+- `position`: đúng 3 số, mỗi số trong khoảng ±5000.
+- Trả về `{ poi: { id, buildingId, title, position, text, image, updatedAt } }`.
+- Sau khi sửa trên web, chạy `npm run export-content` (thư mục `server/`) để cập nhật dữ liệu tĩnh dự phòng rồi commit.
 
 ## Tài khoản – `/auth`
 
