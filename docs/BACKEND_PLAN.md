@@ -1153,14 +1153,17 @@ Mốc: trên link Vercel, đăng ký → đóng trình duyệt → mở lại v�
 
 ### Tuần 9 (7–13/12) – Giai đoạn B, phần 1
 
-- [ ] BE2: bảng outbox + `worker.js` + `nodemailer`; email hiện trong Mailpit.
-- [ ] BE1: xác thực email; quên / đặt lại mật khẩu (xóa mọi session); đổi mật khẩu.
-- [ ] BE2: k6 chạy trên máy, lần đo đầu tiên.
+- [x] BE2: bảng outbox + `worker.js` + `nodemailer`; email hiện trong Mailpit. (`infra/outbox.js`, `infra/mailer.js`; `RUN_WORKER=true` chạy worker trong tiến trình API khi host không có service riêng)
+- [x] BE1: xác thực email; quên / đặt lại mật khẩu (xóa mọi session); đổi mật khẩu. Quyền admin yêu cầu email đã xác thực.
+- [x] BE2: kịch bản k6 (`deploy/k6/`), `npm run seed-load-users`.
+- [ ] BE2: lần đo k6 đầu tiên trên máy nhóm, ghi số liệu vào `deploy/k6/README.md`.
+- [ ] TV4: xử lý link `#verify=` và `#reset=` trên frontend (xem `docs/API.md`).
 
 ### Tuần 10 (14–20/12) – Giai đoạn B, phần 2
 
-- [ ] BE1: danh sách thiết bị và đăng xuất từ xa; xóa tài khoản. Đăng nhập Google để sau giai đoạn này.
-- [ ] BE2: k6 với 1 và 2 bản sao; bảng số liệu cho báo cáo; dọn dữ liệu định kỳ.
+- [x] BE1: danh sách thiết bị và đăng xuất từ xa; xóa tài khoản. Đăng nhập Google để sau giai đoạn này.
+- [x] BE2: dọn dữ liệu định kỳ (`modules/maintenance/cleanup.js`, mỗi giờ trong worker).
+- [ ] BE2: k6 với 1 và 2 bản sao; bảng số liệu cho báo cáo.
 - [ ] Cả nhóm: rà lại danh sách bảo mật ở mục 10.1, từng dòng một, có người thứ hai kiểm tra chéo.
 
 Mốc: đủ Must + Should. **Nếu chưa đạt thì bỏ tuần 11, dùng để hoàn thiện.**
