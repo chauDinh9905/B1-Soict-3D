@@ -1,0 +1,55 @@
+// Chốt chặn production trong config.js: cấu hình nguy hiểm thì tiến trình phải DỪNG, không chạy âm thầm.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+
+const CONFIG = new URL('../../src/config.js', import.meta.url).href;
+const GOOD_SECRET = randomBytes(32).toString('base64url');
+
+/** Nạp config.js trong tiến trình con với đúng bộ biến môi trường cho trước. */
+function loadConfig(env) {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(CONFIG)}); console.log('OK')`], {
+    env: { PATH: process.env.PATH, DATABASE_URL: 'postgres://x@localhost/x', REDIS_URL: 'redis://localhost', ...env },
+    encoding: 'utf8',
+  });
+  return { ok: r.status === 0 && r.stdout.includes('OK'), out: r.stdout + r.stderr };
+}
+
+const prod = (extra = {}) => ({
+  NODE_ENV: 'production', SESSION_SECRETS: GOOD_SECRET, APP_ORIGINS: 'https://b1.vercel.app', TRUST_PROXY: '1', ...extra,
+});
+
+test('production với cấu hình đúng -> khởi động được', () => {
+  const r = loadConfig(prod());
+  assert.ok(r.ok, r.out);
+});
+
+test('production dùng khóa mẫu trong .env.example -> dừng', () => {
+  const r = loadConfig(prod({ SESSION_SECRETS: 'doi-chuoi-nay-thanh-chuoi-ngau-nhien-dai-hon-32-ky-tu' }));
+  assert.equal(r.ok, false);
+  assert.match(r.out, /SESSION_SECRETS/);
+});
+
+test('production quên APP_ORIGINS -> dừng', () => {
+  const env = prod();
+  delete env.APP_ORIGINS;
+  const r = loadConfig(env);
+  assert.equal(r.ok, false);
+  assert.match(r.out, /APP_ORIGINS/);
+});
+
+test('production: Origin http hoặc mẫu *.vercel.app quá rộng -> dừng', () => {
+  assert.equal(loadConfig(prod({ APP_ORIGINS: 'http://b1.vercel.app' })).ok, false);
+  assert.equal(loadConfig(prod({ APP_ORIGINS: 'https://*.vercel.app' })).ok, false);
+  assert.ok(loadConfig(prod({ APP_ORIGINS: 'https://b1.vercel.app,https://b1-*.vercel.app' })).ok);
+});
+
+test('production nới rate limit -> dừng; dev thì được', () => {
+  assert.equal(loadConfig(prod({ RATE_LIMIT_SCALE: '100' })).ok, false);
+  assert.ok(loadConfig({ SESSION_SECRETS: GOOD_SECRET, RATE_LIMIT_SCALE: '100' }).ok);
+});
+
+test('dev vẫn chạy với khóa mẫu (để clone về là chạy được)', () => {
+  assert.ok(loadConfig({ SESSION_SECRETS: 'doi-chuoi-nay-thanh-chuoi-ngau-nhien-dai-hon-32-ky-tu' }).ok);
+});
