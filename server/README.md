@@ -32,8 +32,15 @@ npm run seed                  # chạy migration + nạp nội dung (CHỈ khi C
 npm run seed -- --force       # ghi đè nội dung bằng JSON – mất các thay đổi admin đã làm trên web
 npm run export-content        # chiều ngược: CSDL -> web/public/data (sau khi admin sửa POI)
 npm run dev                   # http://localhost:3000/readyz
-npm run make-admin -- email@cua-ban.com
+npm run make-admin -- email@cua-ban.com   # tài khoản phải xác thực email trước (máy dev: thêm --mark-verified)
 ```
+
+## Email và worker
+- `npm run dev` ở máy dev tự chạy worker trong cùng tiến trình (gửi email, dọn dữ liệu mỗi giờ).
+  Tắt bằng `RUN_WORKER=false` rồi chạy riêng `npm run worker`.
+- `MAIL_TRANSPORT=smtp` + `docker compose up -d` → xem thư tại http://localhost:8025 (Mailpit).
+  `MAIL_TRANSPORT=log` → không gửi, in nội dung thư (kèm link) ra log server.
+- Đo tải: `deploy/k6/README.md`.
 
 ## Test
 ```bash

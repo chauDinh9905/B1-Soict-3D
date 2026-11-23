@@ -1,7 +1,7 @@
 // Giới hạn tần suất phải hợp thực tế: chặn kẻ dò mật khẩu / spam, nhưng KHÔNG chặn cả lớp dùng chung Wi-Fi.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reset, browser, query, PASSWORD } from '../helpers.js';
+import { setup, reset, browser, query, makeAdmin, PASSWORD } from '../helpers.js';
 
 let env;
 before(async () => { env = await setup(); });
@@ -48,7 +48,7 @@ test('admin xóa góp ý rác; user thường không xóa được; xóa lần 2
   const user = browser(env.base);
   await user.req('POST', '/api/auth/register', { email: 'sv@gmail.com', password: PASSWORD });
   assert.equal((await user.req('DELETE', `/api/feedback/${id}`)).status, 403);
-  await query("UPDATE users SET role = 'admin'");
+  await makeAdmin('sv@gmail.com');
   const list = await user.req('GET', '/api/feedback');
   assert.equal(list.data[0].message, '<script>alert(1)</script>');     // lưu nguyên văn; frontend dùng textContent
   assert.equal((await user.req('DELETE', `/api/feedback/${id}`)).status, 204);

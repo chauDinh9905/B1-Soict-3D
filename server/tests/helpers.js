@@ -33,7 +33,7 @@ export async function setup() {
 
 /** Xóa dữ liệu người dùng + bộ đếm rate limit giữa các test (giữ nguyên nội dung đã seed). */
 export async function reset() {
-  await query('TRUNCATE users, login_events, feedback, visits RESTART IDENTITY CASCADE');
+  await query('TRUNCATE users, login_events, outbox, feedback, visits RESTART IDENTITY CASCADE');
   await redis.flushDb();
 }
 
@@ -66,3 +66,21 @@ export function browser(base) {
 }
 
 export const PASSWORD = 'mat-khau-du-dai-123';
+
+/** Cấp quyền admin (kèm email đã xác thực – quyền admin bắt buộc điều này). */
+export const makeAdmin = (email) =>
+  query("UPDATE users SET role = 'admin', email_verified_at = now() WHERE lower(email) = lower($1)", [email]);
+
+/** Hộp thư giả cho test: thay cho mailer thật, giữ lại mọi email đã "gửi". */
+export function fakeMailbox() {
+  const sent = [];
+  return {
+    sent,
+    sendMail: async (msg) => { sent.push(msg); },
+    /** Lấy token từ link cuối cùng gửi tới `to` (#verify=… hoặc #reset=…). */
+    lastToken(to, kind) {
+      const msg = [...sent].reverse().find((m) => m.to === to && m.text.includes(`#${kind}=`));
+      return msg?.text.match(new RegExp(`#${kind}=([A-Za-z0-9_-]+)`))?.[1] ?? null;
+    },
+  };
+}

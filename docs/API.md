@@ -66,7 +66,13 @@ Hình dạng `GET /campus` và `GET /buildings/:id` phải **giống hệt** fil
 | POST | `/auth/login` | `{ email, password }` | `200 { user }` + cookie | `401 INVALID_CREDENTIALS`, `429 RATE_LIMITED` | xong |
 | POST | `/auth/logout` | Xóa session hiện tại (gọi khi chưa đăng nhập cũng được) | `204` | – | xong |
 | GET | `/auth/me` 🔐 | Người đang đăng nhập | `200 { user }` | `401 UNAUTHENTICATED`, `401 SESSION_EXPIRED` | xong |
-| | `/auth/verify-email`, `/auth/password/*`, `/auth/sessions` | Giai đoạn B – xem `BACKEND_PLAN.md` mục 8.1 | | | TODO |
+| POST | `/auth/verify-email` | `{ token }` – bấm link trong email xác thực. Không cần đăng nhập | `204` | `400 TOKEN_INVALID`, `429` | xong |
+| POST | `/auth/verify-email/resend` 🔐 | Gửi lại email xác thực (link cũ hết hiệu lực) | `202`; đã xác thực rồi → `204` | `429` (3 lần/giờ/tài khoản) | xong |
+| POST | `/auth/password/forgot` | `{ email }` – **luôn** `202` dù email có tài khoản hay không | `202 { message }` | `400 VALIDATION`, `429` (3 lần/giờ/email, 20 lần/giờ/IP) | xong |
+| POST | `/auth/password/reset` | `{ token, password }` – đặt mật khẩu mới, **đăng xuất mọi thiết bị**, email coi như đã xác thực | `204` | `400 TOKEN_INVALID`, `400 VALIDATION`, `429` | xong |
+| GET | `/auth/sessions` 🔐 | Thiết bị đang đăng nhập | `200 { sessions: [{ id, current, createdAt, userAgent }] }` | – | xong |
+| DELETE | `/auth/sessions/:id` 🔐 | Đăng xuất một thiết bị (`id` lấy từ danh sách trên; là chính thiết bị này thì cookie bị xóa) | `204` | `404` | xong |
+| DELETE | `/auth/sessions` 🔐 | Đăng xuất mọi thiết bị **khác** | `204` | – | xong |
 | | `/auth/google` | Để sau giai đoạn này, chưa có hợp đồng triển khai | | | Chưa lên lịch |
 
 Đối tượng `user` – **không bao giờ** có mật khẩu hay hash:
@@ -81,3 +87,24 @@ Quy tắc:
 - Giới hạn: đăng nhập sai 5 lần / 15 phút cho mỗi (IP, email) – **chỉ đếm lần sai**; 200 lần / 15 phút cho mỗi IP; đăng ký 30 lần / giờ cho mỗi IP.
   Ngưỡng theo IP để rộng vì Wi-Fi trường, ký túc xá, 4G dùng chung IP công khai (NAT). Ngưỡng nằm ở `server/src/middleware/rateLimit.js`.
 - Cookie `sid`: `HttpOnly`, `SameSite=Lax`, `Secure` ở production; hết hạn sau 7 ngày không dùng, tối đa 30 ngày.
+
+## Hồ sơ – `/users/me` (mọi đường dẫn 🔐)
+
+| Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính |
+|---|---|---|---|---|
+| PATCH | `/users/me` | `{ displayName }` (1–60 ký tự, hoặc `null` để xóa) | `200 { user }` | `400` |
+| POST | `/users/me/password` | `{ currentPassword, newPassword }` – thiết bị khác bị đăng xuất; thiết bị này vẫn đăng nhập (đổi session id) | `204` | `401 INVALID_CREDENTIALS`, `400 VALIDATION`, `429` (5 lần/giờ) |
+| DELETE | `/users/me` | `{ password }` – xóa tài khoản, nhật ký đăng nhập, việc email đang chờ; góp ý giữ lại nhưng ẩn danh; mọi thiết bị đăng xuất | `204` | `401 INVALID_CREDENTIALS`, `429` (5 lần/giờ) |
+
+## Link trong email (frontend xử lý)
+
+- Xác thực email: `APP_URL/#verify=<token>` → frontend gọi `POST /auth/verify-email { token }`.
+- Đặt lại mật khẩu: `APP_URL/#reset=<token>` → frontend hiện form mật khẩu mới, gọi `POST /auth/password/reset { token, password }`.
+- Token nằm sau `#` nên **không** được gửi lên server khi mở link (không lọt vào log). Xử lý xong, frontend xóa hash khỏi thanh địa chỉ bằng `history.replaceState(null, '', location.pathname)`.
+- Link xác thực có hiệu lực 24 giờ, link đặt lại mật khẩu 30 phút; cả hai dùng một lần.
+
+## Quyền quản trị
+
+API 👑 yêu cầu `role = admin` **và email đã xác thực**: thiếu xác thực → `403 EMAIL_NOT_VERIFIED`.
+Cấp quyền bằng `npm run make-admin -- email@...` (thư mục `server/`); tài khoản phải xác thực email trước
+(máy dev có thể thêm `--mark-verified`).

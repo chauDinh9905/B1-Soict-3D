@@ -1,28 +1,30 @@
-// TẦNG NGHIỆP VỤ: quy tắc đăng ký / đăng nhập / phiên. Không biết gì về đường dẫn HTTP.
+// TẦNG NGHIỆP VỤ: quy tắc đăng ký / đăng nhập / xác thực email / đặt lại mật khẩu. Không biết gì về đường dẫn HTTP.
 import { AppError } from '../../shared/errors.js';
 import { hashPassword, verifyPassword, DUMMY_HASH } from '../../shared/password.js';
-import { ABSOLUTE_MAX_MS, COOKIE_NAME, cookieOptions } from '../../middleware/session.js';
+import { hashToken } from '../../shared/tokens.js';
+import { toPublicUser } from '../../shared/users.js';
+import { tx } from '../../infra/db.js';
+import { enqueue } from '../../infra/outbox.js';
+import { endAllSessions } from '../../middleware/session.js';
+import { token as tokenShape } from './schemas.js';
 import * as repo from './repository.js';
 
+// Giữ các tên cũ để code/test đang import từ đây không phải sửa.
+export { toPublicUser };
+export { establishSession, endSession, endAllSessions } from '../../middleware/session.js';
+
 const INVALID = () => new AppError(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng');
-const sessionsKey = (userId) => `user:sessions:${userId}`;
+const TOKEN_INVALID = () => new AppError(400, 'TOKEN_INVALID', 'Link không hợp lệ hoặc đã hết hạn. Hãy yêu cầu gửi lại email.');
 
-/** Dữ liệu user gửi cho trình duyệt – KHÔNG BAO GIỜ có password_hash. */
-export function toPublicUser(u) {
-  return {
-    id: u.id,
-    email: u.email,
-    displayName: u.display_name,
-    role: u.role,
-    emailVerified: Boolean(u.email_verified_at),
-  };
-}
-
+/** Tạo tài khoản + xếp lịch gửi email xác thực trong CÙNG một transaction → không bao giờ "tạo xong mà quên gửi". */
 export async function register({ email, password, displayName }) {
   const passwordHash = await hashPassword(password);
-  const user = await repo.insertUser({ email, passwordHash, displayName });
-  if (!user) throw new AppError(409, 'EMAIL_TAKEN', 'Email này đã được dùng để đăng ký');
-  return user;
+  return tx(async (c) => {
+    const user = await repo.insertUser({ email, passwordHash, displayName }, c);
+    if (!user) throw new AppError(409, 'EMAIL_TAKEN', 'Email này đã được dùng để đăng ký');
+    await enqueue(c, 'email.verify', { userId: user.id });
+    return user;
+  });
 }
 
 export async function login({ email, password, ip, userAgent }) {
@@ -42,44 +44,49 @@ export async function login({ email, password, ip, userAgent }) {
   return user;
 }
 
-const promisifySession = (fn) => new Promise((ok, fail) => fn((err) => (err ? fail(err) : ok())));
-
-/** Tạo session MỚI (chống session fixation) và ghi nhận thiết bị vào danh sách của user. */
-export async function establishSession(req, redis, user) {
-  const oldSid = req.sessionID;
-  const oldUserId = req.session?.userId;
-  await promisifySession((cb) => req.session.regenerate(cb));
-  if (oldUserId) await redis.sRem(sessionsKey(oldUserId), oldSid);   // session cũ đã bị xóa → bỏ khỏi danh sách thiết bị
-  req.session.userId = user.id;
-  req.session.createdAt = Date.now();
-  req.session.userAgent = req.get('user-agent')?.slice(0, 200) ?? null;
-  await promisifySession((cb) => req.session.save(cb));
-  const key = sessionsKey(user.id);
-  await redis.sAdd(key, req.sessionID);
-  await redis.pExpire(key, ABSOLUTE_MAX_MS);
+/** Bấm link trong email xác thực. Token dùng một lần. */
+export async function verifyEmail(token) {
+  if (!tokenShape.safeParse(token).success) throw TOKEN_INVALID();
+  await tx(async (c) => {
+    const userId = await repo.consumeToken(hashToken(token), 'verify_email', c);
+    if (!userId) throw TOKEN_INVALID();
+    await repo.markEmailVerified(userId, c);
+  });
 }
 
-export async function endSession(req, res, redis) {
-  const { userId } = req.session ?? {};
-  const sid = req.sessionID;
-  if (req.session) await promisifySession((cb) => req.session.destroy(cb));
-  if (userId) await redis.sRem(sessionsKey(userId), sid);
-  res.clearCookie(COOKIE_NAME, cookieOptions);
+/** Gửi lại email xác thực. Trả false nếu đã xác thực rồi (không cần gửi). */
+export async function resendVerification(user) {
+  if (user.email_verified_at) return false;
+  await tx((c) => enqueue(c, 'email.verify', { userId: user.id }));
+  return true;
 }
 
-/** Đăng xuất mọi thiết bị (dùng khi đổi / đặt lại mật khẩu – giai đoạn B). */
-export async function endAllSessions(redis, userId, exceptSid = null) {
-  const key = sessionsKey(userId);
-  const sids = await redis.sMembers(key);
-  const targets = sids.filter((s) => s !== exceptSid);
-  if (targets.length) await redis.del(targets.map((s) => `sess:${s}`));
-  if (exceptSid && sids.includes(exceptSid)) {
-    await redis.del(key);
-    await redis.sAdd(key, exceptSid);
-    await redis.pExpire(key, ABSOLUTE_MAX_MS);
-  } else {
-    await redis.del(key);
+/**
+ * Quên mật khẩu: LUÔN chỉ xếp lịch một việc rồi trả 202, dù email có tài khoản hay không.
+ * Worker mới tra cứu email → thời gian phản hồi như nhau, không lộ email nào đã đăng ký.
+ */
+export async function requestPasswordReset(email) {
+  await tx((c) => enqueue(c, 'email.reset_request', { email }));
+}
+
+/** Đặt mật khẩu mới từ link trong email; đăng xuất MỌI thiết bị. */
+export async function resetPassword({ token, password }, redis) {
+  if (!tokenShape.safeParse(token).success) throw TOKEN_INVALID();
+  const tokenHash = hashToken(token);
+  const found = await repo.peekToken(tokenHash, 'reset_password');      // kiểm tra trước để không phí token khi mật khẩu sai quy tắc
+  if (!found) throw TOKEN_INVALID();
+  if (password.trim().toLowerCase() === found.email.toLowerCase()) {
+    throw new AppError(400, 'VALIDATION', 'Mật khẩu không được trùng email');
   }
+  const passwordHash = await hashPassword(password);
+  const userId = await tx(async (c) => {
+    const id = await repo.consumeToken(tokenHash, 'reset_password', c);  // tiêu thụ nguyên tử: hai request cùng lúc → chỉ một cái được
+    if (!id) throw TOKEN_INVALID();
+    await repo.setPassword(id, passwordHash, c);
+    await repo.markEmailVerified(id, c);                                 // bấm được link trong email = sở hữu email đó
+    return id;
+  });
+  await endAllSessions(redis, userId);
 }
 
 /** Middleware: đọc user từ CSDL theo session (không lưu cả user trong session → đổi vai trò có hiệu lực ngay). */

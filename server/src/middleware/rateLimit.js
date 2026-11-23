@@ -33,7 +33,16 @@ export const LIMITS = Object.freeze({
   register: { windowMs: 60 * MIN, limit: 30 },
   feedback: { windowMs: 10 * MIN, limit: 20 },
   visit: { windowMs: 10 * MIN, limit: 60 },
+  forgotPerEmail: { windowMs: 60 * MIN, limit: 3 },    // theo email (không theo IP) → không ai spam được hộp thư người khác
+  forgotPerIp: { windowMs: 60 * MIN, limit: 20 },
+  resetPerIp: { windowMs: 60 * MIN, limit: 20 },
+  verifyPerIp: { windowMs: 60 * MIN, limit: 30 },
+  verifyResend: { windowMs: 60 * MIN, limit: 3 },      // theo tài khoản
+  passwordChange: { windowMs: 60 * MIN, limit: 5 },    // theo tài khoản
+  deleteAccount: { windowMs: 60 * MIN, limit: 5 },     // theo tài khoản
 });
+
+const perUser = (req) => `u:${req.user?.id ?? ip(req)}`;
 
 export function createLimiters(redis) {
   return {
@@ -44,5 +53,12 @@ export function createLimiters(redis) {
     register: limiter(redis, 'register', LIMITS.register),
     feedback: limiter(redis, 'feedback', LIMITS.feedback),
     visit: limiter(redis, 'visit', LIMITS.visit),
+    forgotPerEmail: limiter(redis, 'forgot-email', { ...LIMITS.forgotPerEmail, key: bodyEmail }),
+    forgotPerIp: limiter(redis, 'forgot-ip', LIMITS.forgotPerIp),
+    resetPerIp: limiter(redis, 'reset-ip', LIMITS.resetPerIp),
+    verifyPerIp: limiter(redis, 'verify-ip', LIMITS.verifyPerIp),
+    verifyResend: limiter(redis, 'verify-resend', { ...LIMITS.verifyResend, key: perUser }),
+    passwordChange: limiter(redis, 'pw-change', { ...LIMITS.passwordChange, key: perUser }),
+    deleteAccount: limiter(redis, 'delete-account', { ...LIMITS.deleteAccount, key: perUser }),
   };
 }

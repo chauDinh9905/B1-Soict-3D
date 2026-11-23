@@ -29,6 +29,18 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Nhân mọi ngưỡng rate limit lên (chỉ dùng khi đo tải bằng k6 trên máy / staging). Production bị chặn > 1.
   RATE_LIMIT_SCALE: z.coerce.number().min(1).max(1000).default(1),
+  // Địa chỉ trang web (frontend) – dùng để tạo link trong email xác thực / đặt lại mật khẩu.
+  APP_URL: z.string().url('APP_URL phải là URL, ví dụ http://localhost:5173').default('http://localhost:5173'),
+  // Cách gửi email: log = chỉ ghi ra log (dev không cần Mailpit), smtp = SMTP (Mailpit khi dev, dịch vụ thật khi deploy),
+  // http = API HTTP kiểu Resend (POST JSON { from, to, subject, text, html }, header Bearer) khi host chặn cổng SMTP.
+  MAIL_TRANSPORT: z.enum(['log', 'smtp', 'http']).default('log'),
+  SMTP_URL: z.string().default('smtp://localhost:1025'),
+  MAIL_API_URL: z.string().optional(),
+  MAIL_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().default('B1Web <no-reply@example.test>'),
+  // true = chạy worker outbox (gửi email, dọn dữ liệu) NGAY TRONG tiến trình API – dùng khi host không có service worker riêng.
+  // Bỏ trống: development = true (clone về là email chạy luôn), môi trường khác = false.
+  RUN_WORKER: z.enum(['true', 'false']).optional(),
   // TẠM THỜI khi deploy: bật GET /api/_debug/proxy để đo TRUST_PROXY (xem docs/BACKEND_PLAN.md mục 19, tuần 8). Đo xong tắt ngay.
   DEBUG_PROXY: z.enum(['true', 'false']).default('false'),
   // TẠM THỜI: chuỗi quản trị cũ, còn chấp nhận đến khi trang admin chuyển sang đăng nhập (tuần 8) rồi XÓA.
@@ -48,6 +60,9 @@ const schema = z.object({
     if (!o.startsWith('https://')) bad('APP_ORIGINS', `Origin ở production phải là https: ${o}`);
     if (/^https:\/\/\*\./.test(o)) bad('APP_ORIGINS', `Mẫu quá rộng: ${o} – dùng dạng https://<ten-du-an>-*.vercel.app`);
   }
+  if (!process.env.APP_URL) bad('APP_URL', 'Production phải đặt APP_URL (link trong email trỏ về đây)');
+  else if (!e.APP_URL.startsWith('https://')) bad('APP_URL', 'APP_URL ở production phải là https');
+  if (e.MAIL_TRANSPORT === 'http' && (!e.MAIL_API_URL || !e.MAIL_API_KEY)) bad('MAIL_API_URL', 'MAIL_TRANSPORT=http cần MAIL_API_URL và MAIL_API_KEY');
   if (e.RATE_LIMIT_SCALE > 1) bad('RATE_LIMIT_SCALE', 'Không được nới rate limit ở production (chỉ dùng khi đo tải)');
 });
 
@@ -59,6 +74,9 @@ function load() {
     process.exit(1);
   }
   const e = parsed.data;
+  if (e.NODE_ENV === 'production' && e.MAIL_TRANSPORT === 'log') {
+    console.warn('[config] MAIL_TRANSPORT=log ở production: email KHÔNG được gửi (chỉ ghi tiêu đề ra log). Cấu hình smtp hoặc http.');
+  }
   if (e.NODE_ENV === 'production' && (e.TRUST_PROXY === 'loopback' || e.TRUST_PROXY === 'false')) {
     console.warn(`[config] TRUST_PROXY=${e.TRUST_PROXY} ở production: sau proxy (Vercel/host) req.ip và cookie Secure sẽ sai. Đo lại (xem docs/BACKEND_PLAN.md mục 9.2).`);
   }
@@ -72,6 +90,8 @@ function load() {
     APP_ORIGINS: list(e.APP_ORIGINS),
     RUN_MIGRATIONS: e.RUN_MIGRATIONS === 'true',
     DEBUG_PROXY: e.DEBUG_PROXY === 'true',
+    RUN_WORKER: e.RUN_WORKER ? e.RUN_WORKER === 'true' : e.NODE_ENV === 'development',
+    APP_URL: e.APP_URL.replace(/\/+$/, ''),
     TRUST_PROXY: trustProxy,
     ADMIN_TOKEN: e.ADMIN_TOKEN || null,
     DATABASE_URL_DIRECT: e.DATABASE_URL_DIRECT || null,

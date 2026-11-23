@@ -16,6 +16,7 @@ import { buildingRoutes } from './modules/buildings/routes.js';
 import { poiRoutes } from './modules/pois/routes.js';
 import { feedbackRoutes } from './modules/feedback/routes.js';
 import { statsRoutes } from './modules/stats/routes.js';
+import { userRoutes } from './modules/users/routes.js';
 
 // Đọc nội dung công khai: không cần biết ai đang xem → không chạy session (không đọc/ghi Redis,
 // không đọc users, KHÔNG Set-Cookie). Nhờ vậy response cache được an toàn (Cache-Control: public):
@@ -67,6 +68,7 @@ export function createApp({ redis, isClosing = () => false }) {
   const limiters = createLimiters(redis);
   app.get('/api/health', (_req, res) => res.json({ ok: true }));            // giữ cho tương thích cũ
   app.use('/api/auth', authRoutes({ redis, limiters }));
+  app.use('/api/users', userRoutes({ redis, limiters }));
   app.use('/api/campus', campusRoutes());
   app.use('/api/buildings', buildingRoutes());
   app.use('/api/pois', poiRoutes());

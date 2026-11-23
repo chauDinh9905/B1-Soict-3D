@@ -1,6 +1,6 @@
 # Môi trường dev. Mặc định chỉ chạy hạ tầng; code chạy trên máy bằng `npm run dev`.
 #   docker compose up -d                         → postgres, redis, mailpit
-#   docker compose --profile full up --build     → thêm cả API trong container
+#   docker compose --profile full up --build     → thêm cả API và worker trong container
 #   docker compose down -v                       → xóa sạch dữ liệu dev
 services:
   postgres:
@@ -40,6 +40,15 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  worker:                                # gửi email (outbox) + dọn dữ liệu; cùng image với api
+    profiles: ["full"]
+    build: { context: ., dockerfile: server/Dockerfile }
+    command: ["node", "src/worker.js"]
+    env_file: server/.env.docker
+    depends_on:
+      postgres: { condition: service_healthy }
+      mailpit: { condition: service_started }
 
 volumes:
   pgdata: {}

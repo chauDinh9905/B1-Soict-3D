@@ -13,3 +13,10 @@ export const loginBody = z.object({
   email: z.string().trim().toLowerCase().max(254),
   password: z.string().min(1).max(128),
 });
+
+// Token trong link email: 32 byte base64url = 43 ký tự. Sai hình dạng → coi như token sai (400 TOKEN_INVALID).
+export const token = z.string().trim().regex(/^[A-Za-z0-9_-]{20,100}$/);
+
+export const verifyEmailBody = z.object({ token: z.string() });
+export const forgotBody = z.object({ email });
+export const resetBody = z.object({ token: z.string(), password });

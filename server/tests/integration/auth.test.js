@@ -110,6 +110,10 @@ test('phân quyền: user thường 403; được cấp admin -> có hiệu lự
   await register(b);
   assert.equal((await b.req('GET', '/api/feedback')).status, 403);
   await query("UPDATE users SET role = 'admin' WHERE email = 'sv@gmail.com'");
+  const unverified = await b.req('GET', '/api/feedback');                // admin nhưng chưa xác thực email
+  assert.equal(unverified.status, 403);
+  assert.equal(unverified.data.code, 'EMAIL_NOT_VERIFIED');
+  await query("UPDATE users SET email_verified_at = now() WHERE email = 'sv@gmail.com'");
   assert.equal((await b.req('GET', '/api/feedback')).status, 200);
 });
 

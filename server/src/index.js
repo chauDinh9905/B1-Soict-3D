@@ -4,9 +4,12 @@ import { pool } from './infra/db.js';
 import { redis, connectRedis } from './infra/redis.js';
 import { migrate } from './infra/migrate.js';
 import { createApp } from './app.js';
+import { startBackgroundJobs } from './jobs.js';
 
 await connectRedis();
 if (config.RUN_MIGRATIONS) await migrate(logger);
+
+const stopJobs = config.RUN_WORKER ? startBackgroundJobs(logger) : async () => {};
 
 let closing = false;
 const server = createApp({ redis, isClosing: () => closing }).listen(config.PORT, () => {
@@ -20,6 +23,7 @@ function shutdown(signal) {
   closing = true;
   logger.info({ signal }, 'Đang tắt…');
   server.close(async () => {
+    await stopJobs().catch(() => {});
     await Promise.allSettled([pool.end(), redis.quit()]);
     process.exit(0);
   });

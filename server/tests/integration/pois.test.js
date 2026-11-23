@@ -1,7 +1,7 @@
 // Quản trị nội dung: thêm / sửa / xóa POI, sửa tòa nhà. Chỉ admin.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reset, browser, query, PASSWORD } from '../helpers.js';
+import { setup, reset, browser, makeAdmin, PASSWORD } from '../helpers.js';
 import { seed } from '../../src/db/seed.js';
 
 let env;
@@ -17,7 +17,7 @@ const POI = { id: 'b1-thap', buildingId: 'b1', title: 'Tháp thang', text: 'Thá
 async function admin() {
   const b = browser(env.base);
   await b.req('POST', '/api/auth/register', { email: 'admin@b1.vn', password: PASSWORD });
-  await query("UPDATE users SET role = 'admin' WHERE email = 'admin@b1.vn'");
+  await makeAdmin('admin@b1.vn');
   return b;
 }
 
