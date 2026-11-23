@@ -3,8 +3,9 @@ export const CONFIG = {
   // Gốc tọa độ của CẢ khuôn viên. Tạm đặt = tâm B1 để khớp model Blender hiện tại.
   // Khi mở rộng: chọn 1 điểm giữa trường, chốt lại, không đổi nữa.
   CAMPUS_ORIGIN: { lat: 21.004556536, lon: 105.846622104 },
-  // Backend (server/). Khi dev, Vite chuyển /api sang localhost:3000 (xem vite.config.js).
-  // Khi deploy frontend và backend ở 2 nơi: đặt VITE_API_URL trong web/.env.production
+  // Backend (server/). Luôn gọi '/api' CÙNG tên miền với trang: khi dev, Vite chuyển /api sang localhost:3000
+  // (vite.config.js); khi deploy, web/vercel.json chuyển /api sang host backend. KHÔNG đặt VITE_API_URL trỏ sang
+  // tên miền backend: cookie phiên sẽ thành cookie bên thứ ba (trình duyệt chặn) và backend không bật CORS.
   API_URL: import.meta.env.VITE_API_URL ?? '/api',
   // Dữ liệu tĩnh dự phòng khi backend chưa chạy / chưa deploy
   STATIC_DATA_URL: 'data',

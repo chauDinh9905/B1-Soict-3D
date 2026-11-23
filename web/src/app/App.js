@@ -42,6 +42,7 @@ export class App {
   }
 
   async start() {
+    this.api.warmUp();               // đánh thức backend (host miễn phí có thể đang ngủ) – không chờ
     for (const f of this.features) f.init(this.ctx);
     this.engine.onUpdate((dt) => this.features.forEach((f) => f.update?.(dt)));
     this.engine.start();
