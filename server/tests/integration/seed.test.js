@@ -21,7 +21,7 @@ test('seed() khi CSDL đã có nội dung -> bỏ qua, không xóa POI admin v�
 });
 
 test('seed({ force: true }) -> ghi đè đúng như JSON', async () => {
-  assert.deepEqual(await seed({ force: true }), { loaded: 1 });
+  assert.deepEqual(await seed({ force: true }), { loaded: 1, courses: 20, studySpots: 4 });
   const { rows } = await query(`SELECT count(*)::int AS n FROM pois WHERE id = 'b1-moi'`);
   assert.equal(rows[0].n, 0);
 });
@@ -33,7 +33,7 @@ test('export-content sinh lại y hệt từng byte file JSON trong repo', async
     const script = fileURLToPath(new URL('../../scripts/export-content.js', import.meta.url));
     const r = spawnSync(process.execPath, [script, `--out=${out}`], { env: process.env, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
-    for (const file of ['campus.json', 'buildings/b1.json']) {
+    for (const file of ['campus.json', 'buildings/b1.json', 'courses.json', 'study/b1.json']) {
       const repo = await readFile(new URL(`../../../web/public/data/${file}`, import.meta.url), 'utf8');
       assert.equal(await readFile(join(out, file), 'utf8'), repo, file);
     }

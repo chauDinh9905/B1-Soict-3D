@@ -6,9 +6,10 @@ import { randomBytes } from 'node:crypto';
 
 const CONFIG = new URL('../../src/config.js', import.meta.url).href;
 const GOOD_SECRET = randomBytes(32).toString('base64url');
+const GOOD_PRESENCE = randomBytes(32).toString('base64url');
 
 // Giữ biến hệ thống (PATH, SystemRoot trên Windows…), bỏ mọi biến của ứng dụng để test không phụ thuộc máy.
-const APP_KEYS = /^(ORIGIN_SECRETS|APP_URL|MAIL_.*|SMTP_URL|RUN_WORKER|DEBUG_PROXY|NODE_ENV|PORT|DATABASE_URL.*|PG_.*|REDIS_URL|SESSION_SECRETS|TRUST_PROXY|APP_ORIGINS|RUN_MIGRATIONS|CONTENT_DIR|LOG_LEVEL|RATE_LIMIT_SCALE|ADMIN_TOKEN)$/;
+const APP_KEYS = /^(ORIGIN_SECRETS|APP_URL|MAIL_.*|SMTP_URL|RUN_WORKER|DEBUG_PROXY|NODE_ENV|PORT|DATABASE_URL.*|PG_.*|REDIS_URL|SESSION_SECRETS|TRUST_PROXY|APP_ORIGINS|RUN_MIGRATIONS|CONTENT_DIR|LOG_LEVEL|RATE_LIMIT_SCALE|ADMIN_TOKEN|PRESENCE_SECRET|WS_.*)$/;
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !APP_KEYS.test(k)));
 
 /** Nạp config.js trong tiến trình con với đúng bộ biến môi trường cho trước. */
@@ -22,7 +23,7 @@ function loadConfig(env) {
 
 const prod = (extra = {}) => ({
   NODE_ENV: 'production', SESSION_SECRETS: GOOD_SECRET, APP_ORIGINS: 'https://b1.vercel.app', APP_URL: 'https://b1.vercel.app',
-  TRUST_PROXY: '1', MAIL_TRANSPORT: 'smtp', ...extra,
+  TRUST_PROXY: '1', MAIL_TRANSPORT: 'smtp', PRESENCE_SECRET: GOOD_PRESENCE, ...extra,
 });
 
 test('production với cấu hình đúng -> khởi động được', () => {
@@ -76,4 +77,14 @@ test('ORIGIN_SECRETS quá ngắn -> dừng; brevo thiếu MAIL_API_KEY -> dừng
   assert.ok(loadConfig(prod({ ORIGIN_SECRETS: 'x'.repeat(40) })).ok);
   assert.equal(loadConfig(prod({ MAIL_TRANSPORT: 'brevo' })).ok, false);
   assert.ok(loadConfig(prod({ MAIL_TRANSPORT: 'brevo', MAIL_API_KEY: 'k' })).ok);
+});
+
+test('production thiếu PRESENCE_SECRET hoặc khóa quá ngắn -> dừng', () => {
+  const env = prod();
+  delete env.PRESENCE_SECRET;
+  for (const e of [env, prod({ PRESENCE_SECRET: 'ngan-qua' })]) {
+    const r = loadConfig(e);
+    assert.equal(r.ok, false);
+    assert.match(r.out, /PRESENCE_SECRET/);
+  }
 });

@@ -1,0 +1,142 @@
+[
+  {
+    "code": "MI1111",
+    "name": "Giải tích I",
+    "nameEn": "Calculus I",
+    "credits": 4,
+    "unit": "Khoa Toán - Tin"
+  },
+  {
+    "code": "MI1121",
+    "name": "Giải tích II",
+    "nameEn": "Calculus II",
+    "credits": 3,
+    "unit": "Khoa Toán - Tin"
+  },
+  {
+    "code": "MI1141",
+    "name": "Đại số",
+    "nameEn": "Algebra",
+    "credits": 4,
+    "unit": "Khoa Toán - Tin"
+  },
+  {
+    "code": "PH1110",
+    "name": "Vật lý đại cương I",
+    "nameEn": "Physics I",
+    "credits": 3,
+    "unit": "Khoa Vật lý Kỹ thuật"
+  },
+  {
+    "code": "PH1120",
+    "name": "Vật lý đại cương II",
+    "nameEn": "Physics II",
+    "credits": 3,
+    "unit": "Khoa Vật lý Kỹ thuật"
+  },
+  {
+    "code": "IT1110",
+    "name": "Tin học đại cương",
+    "nameEn": "Introduction to Computer Science",
+    "credits": 4,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3011",
+    "name": "Cấu trúc dữ liệu và thuật toán",
+    "nameEn": "Data Structures and Algorithms",
+    "credits": 2,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3020",
+    "name": "Toán rời rạc",
+    "nameEn": "Discrete Mathematics",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3030",
+    "name": "Kiến trúc máy tính",
+    "nameEn": "Computer Architecture",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3070",
+    "name": "Nguyên lý hệ điều hành",
+    "nameEn": "Operating Systems",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3080",
+    "name": "Mạng máy tính",
+    "nameEn": "Computer Networks",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3090",
+    "name": "Cơ sở dữ liệu",
+    "nameEn": "Databases",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3100",
+    "name": "Lập trình hướng đối tượng",
+    "nameEn": "Object-Oriented Programming",
+    "credits": 2,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3160",
+    "name": "Nhập môn trí tuệ nhân tạo",
+    "nameEn": "Introduction to Artificial Intelligence",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3180",
+    "name": "Nhập môn công nghệ phần mềm",
+    "nameEn": "Introduction to Software Engineering",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT3190",
+    "name": "Nhập môn học máy và khai phá dữ liệu",
+    "nameEn": "Machine Learning and Data Mining",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "IT4409",
+    "name": "Công nghệ Web và dịch vụ trực tuyến",
+    "nameEn": "Web Technologies and Online Services",
+    "credits": 3,
+    "unit": "SoICT"
+  },
+  {
+    "code": "SSH1111",
+    "name": "Triết học Mác - Lênin",
+    "nameEn": "Marxist-Leninist Philosophy",
+    "credits": 3,
+    "unit": "Khoa Lý luận Chính trị"
+  },
+  {
+    "code": "SSH1121",
+    "name": "Kinh tế chính trị Mác - Lênin",
+    "nameEn": "Marxist-Leninist Political Economy",
+    "credits": 2,
+    "unit": "Khoa Lý luận Chính trị"
+  },
+  {
+    "code": "FL1100",
+    "name": "Tiếng Anh I",
+    "nameEn": "English I",
+    "credits": 3,
+    "unit": "Khoa Ngoại ngữ"
+  }
+]

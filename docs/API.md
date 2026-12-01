@@ -118,3 +118,103 @@ Quy tắc:
 API 👑 yêu cầu `role = admin` **và email đã xác thực**: thiếu xác thực → `403 EMAIL_NOT_VERIFIED`.
 Cấp quyền bằng `npm run make-admin -- email@...` (thư mục `server/`); tài khoản phải xác thực email trước
 (máy dev có thể thêm `--mark-verified`).
+
+## Nội dung do người dùng tạo – luật chung (Đồ thất lạc, Xin vía, Study with me)
+
+Chi tiết lý do: `docs/decisions/007-kiem-duyet-noi-dung-nguoi-dung.md`.
+
+- **Đăng** (tin, lượt xin vía, lời chúc, liên hệ, báo cáo) cần 🔐 **và email đã xác thực**: thiếu xác thực → `403 EMAIL_NOT_VERIFIED`.
+- **Đọc** công khai: không chạy session, không `Set-Cookie`, `Cache-Control: public, max-age=N` (N ghi ở từng dòng).
+- Chữ người dùng gõ đi qua bộ lọc chung (`server/src/shared/text.js`): chuẩn hóa Unicode, bỏ ký tự vô hình, gộp khoảng trắng; độ dài tính theo ký tự.
+  Có link / tên miền, số điện thoại / dãy từ 9 chữ số trở lên → `400 VALIDATION`. Có từ cấm (`server/src/config/banned-words.json`) → `422 CONTENT_REJECTED`.
+- Không bao giờ trả email hay `userId` của người khác. `author` là tên hiển thị, hoặc `null` (người đăng chọn ẩn danh / chưa đặt tên) → frontend hiện "Ẩn danh".
+- Hạn mức đếm **số nội dung đăng được**: lượt bị lỗi dữ liệu không mất hạn mức. Vượt → `429 RATE_LIMITED`.
+- Ngày (`examDate`, `happenedOn`) dạng `YYYY-MM-DD`, theo giờ Việt Nam.
+
+## Xin vía qua môn – `/luck`
+
+| Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính |
+|---|---|---|---|---|
+| GET | `/luck/presets` | Câu mẫu `{ wish: [{ id, text }], gift: [...] }` (cache 1 giờ) | `200` | |
+| GET | `/luck/courses?q=&limit=20` | Môn kèm số đếm; không có `q` → môn nhiều lượt xin nhất. `q` tìm theo đầu mã (`it31`) hoặc trong tên (cache 60 giây) | `200 { items }` | |
+| GET | `/luck/courses/:code` | `{ course, wishes, gifts }` – 30 lượt xin còn hạn + 30 lời chúc mới nhất (cache 30 giây) | `200` | `404`, `400` (mã sai dạng) |
+| POST | `/luck/wishes` | `{ courseCode, examDate?, presetId? \| message?, showName? }` – câu mẫu **hoặc** tự viết (2–140 ký tự) | `201 { wish }` | `409 ALREADY_WISHED`, `409 WISH_LIMIT` (10 môn), `404` |
+| DELETE | `/luck/wishes/:id` | Rút lượt xin (chủ hoặc 👑) | `204` | `403`, `404` |
+| POST | `/luck/gifts` | `{ courseCode, wishId?, presetId? \| message?, showName? }` – không có `wishId` = cho cả môn | `201 { gift, luckCount, luckReceived }` | `400 OWN_WISH`, `409 ALREADY_GIVEN`, `404` |
+| GET 🔐 | `/users/me/luck` | Lượt xin của tôi, kể cả đã ẩn / hết hạn (`hidden`, `expired`) | `200 { wishes }` | |
+
+- `course`: `{ code, name, nameEn, credits, unit, wishCount, luckCount }`. `wish`: `{ id, courseCode, examDate, presetId, message, author, luckReceived, createdAt, expiresAt }`.
+- Lượt xin hết hạn sau ngày thi 3 ngày (tối đa 60 ngày; không nhập ngày thi: 30 ngày). Ngày thi phải từ hôm qua đến 120 ngày tới.
+- Hạn mức: xin 30 lần / giờ, cho vía 50 lần / ngày, theo tài khoản. Bị báo cáo và ẩn thì **số đếm giữ nguyên**, chỉ chữ bị ẩn.
+
+## Đồ thất lạc – `/lost-items`
+
+| Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính |
+|---|---|---|---|---|
+| GET | `/lost-items?building=b1&kind=&category=` | Tin đang mở, chưa hết hạn, tối đa 200 (cache 30 giây) | `200 { items }` | `400` |
+| GET | `/lost-items/categories` | Danh mục `[{ id, name }]` (cache 1 giờ) | `200 { items }` | |
+| POST | `/lost-items` | Xem body dưới | `201 { item }` | `409 LOST_LIMIT` (3 tin mở), `404` tòa nhà, `400` |
+| PATCH 🔐 | `/lost-items/:id` | Chủ tin: `{ title?, description?, category?, position?, interiorId?, showName?, resolve?: true, extend?: true }` | `200 { item }` | `403`, `403 HIDDEN`, `409 ALREADY_EXTENDED` |
+| DELETE 🔐 | `/lost-items/:id` | Chủ tin hoặc 👑 | `204` | `403`, `404` |
+| POST | `/lost-items/:id/contact` | `{ message (10–300), shareEmail? }` → email chuyển tiếp tới người đăng | `202` | `400 OWN_CONTENT`, `409 ALREADY_CONTACTED`, `404` |
+| GET 🔐 | `/users/me/lost-items` | Tin của tôi, mọi trạng thái (`status`, `extended`, `showName`) | `200 { items }` | |
+
+Body `POST /lost-items`:
+
+```json
+{ "buildingId": "b1", "interiorId": "sanh", "kind": "lost", "category": "vi", "title": "Ví da màu nâu",
+  "description": "Rơi gần bàn đá sảnh", "position": [3, 0.8, -4], "happenedOn": "2026-12-02", "showName": true }
+```
+
+- `kind`: `lost` (đánh rơi) / `found` (nhặt được). `interiorId`: id trong `interiors` của tòa nhà, hoặc `null` (vỏ ngoài / sân).
+- `position`: tọa độ cục bộ của tòa nhà, phải nằm trong `placeholder.size` cộng 20 m. `happenedOn`: trong 30 ngày gần đây.
+- Tin hết hạn sau 14 ngày; `extend` gia hạn thêm 14 ngày, **một lần**. `resolve` = đã tìm được / đã trả (tin biến khỏi bản đồ).
+- Liên hệ: người đăng nhận email có lời nhắn. Chỉ khi `shareEmail: true`, email người liên hệ được đặt làm `Reply-To`. Email người đăng không bao giờ lộ.
+- Link trong email: `APP_URL/#lost=<id>` → frontend mở bản đồ tới ghim đó.
+- Hạn mức: đăng 5 tin / ngày, liên hệ 10 lần / ngày, theo tài khoản.
+
+## Study with me – `/study`
+
+| Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính |
+|---|---|---|---|---|
+| GET | `/study/spots?building=b1` | Góc học `{ id, interiorId, name, description, view, position, target, defaultSound }` (cache 5 phút) | `200 { items }` | |
+| GET | `/study/live?building=b1` | Dự phòng khi websocket không nối được: `{ counts: { spotId: n }, total, at }` (cache 20 giây) | `200` | |
+| POST | `/study/sessions` | `{ spotId, plannedMinutes (5–90), visitorId? }` – khách **bắt buộc** `visitorId` | `201 { sessionId, buildingId, endsAt }` | `404`, `400` |
+| POST | `/study/sessions/stop` | `{ buildingId, sessionId?, visitorId? }` | `200 { minutes, todayMinutes }` | |
+| GET 🔐 | `/users/me/study` | `{ todayMinutes, weekMinutes, dailyLimit, bySpot, active }` | `200` | |
+
+- Đồng hồ Pomodoro và âm thanh nền chạy hoàn toàn ở trình duyệt. Backend chỉ đếm người đang học và ghi số phút.
+- `visitorId`: khách tự sinh (`crypto.randomUUID()`), giữ trong `sessionStorage`. Đã đăng nhập thì không cần.
+- Mỗi người chỉ có **một** phiên đang chạy: bắt đầu phiên mới thì phiên cũ bị thay (và được chốt số phút).
+- **Server tự tính số phút** (thời gian thực, tối đa `plannedMinutes + 5`, tổng tối đa 600 phút / ngày theo ngày bắt đầu phiên). Client không gửi số phút.
+- Đóng tab: `navigator.sendBeacon('/api/study/sessions/stop', new Blob([JSON.stringify(body)], { type: 'application/json' }))`.
+- Hạn mức: 60 lần bắt đầu / dừng mỗi 10 phút (theo tài khoản; khách theo IP).
+
+## Báo cáo vi phạm – `/reports`
+
+| Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính |
+|---|---|---|---|---|
+| POST | `/reports` | `{ targetType: lost_item \| luck_wish \| luck_gift, targetId, reason, note? }` – `reason`: `spam`, `xuc_pham`, `thong_tin_ca_nhan`, `lua_dao`, `khac` | `201 { autoHidden }` | `400 OWN_CONTENT`, `409 ALREADY_REPORTED`, `404` |
+| GET 👑 | `/reports?status=open` | Hàng chờ, gộp theo nội dung: `{ targetType, targetId, reports, reasons, notes, firstAt, lastAt, content: { status, text, createdAt } \| null }` | `200 { items }` | |
+| POST 👑 | `/reports/resolve` | `{ targetType, targetId, action: hide \| restore \| delete \| dismiss }` – đóng mọi báo cáo đang mở của nội dung đó | `200 { closedReports }` | `404` |
+
+- Từ **3 người khác nhau** báo cáo thì nội dung tự ẩn, chờ admin. `dismiss` = báo cáo sai → nội dung hiện lại.
+- Admin xóa lời chúc rác thì số vía nó đã cộng bị trừ lại.
+- Hạn mức: 20 báo cáo / ngày, theo tài khoản.
+
+## Thời gian thực – websocket `/ws`
+
+Chi tiết lý do: `docs/decisions/008-dem-nguoi-dang-hoc-va-websocket.md`.
+
+1. `POST /api/realtime/ticket` (qua Vercel như mọi API, khách cũng được) → `{ ticket, path: "/ws", expiresIn: 60 }`. Vé dùng **một lần**.
+2. Mở `wss://<tên miền backend>/ws` (biến build `VITE_WS_URL` của frontend). **Không** qua Vercel: rewrite của Vercel không chuyển tiếp websocket.
+3. Gửi `{ "type": "auth", "ticket": "..." }` trong 5 giây đầu → nhận `{ "type": "ready" }`.
+4. `{ "type": "subscribe", "channel": "study:b1" }` hoặc `"luck:IT3100"` (tối đa 5 kênh) → nhận `subscribed`, rồi các tin
+   `{ "type": "event", "channel": "...", "events": [ ... ] }`.
+   - `study:<tòa nhà>`: `{ type: "counts", counts, total, at }` – gửi ngay khi subscribe, sau đó tối đa 1 lần / 5 giây khi có thay đổi, và mỗi phút.
+   - `luck:<mã môn>`: `{ type: "gift", gift, luckCount, luckReceived }` – gộp tối đa 1 lần / giây.
+5. Websocket **chỉ đẩy xuống**; mọi thao tác ghi đi HTTP.
+
+Mã đóng: `4001` chưa auth / quá 5 giây, `4003` vé sai / hết hạn / đã dùng, `4400` tin nhắn sai, `1001` server khởi động lại → nối lại (lấy vé mới).
+Bắt tay bị từ chối: `403` Origin không thuộc `APP_ORIGINS`, `429` quá số kết nối mỗi IP, `503` server đầy / đang tắt.
+Frontend nối lại với thời gian chờ tăng dần (1, 2, 4… tối đa 60 giây); trong lúc mất kết nối, polling `GET /study/live` mỗi 60 giây.

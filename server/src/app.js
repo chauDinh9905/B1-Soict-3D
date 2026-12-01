@@ -18,11 +18,17 @@ import { poiRoutes } from './modules/pois/routes.js';
 import { feedbackRoutes } from './modules/feedback/routes.js';
 import { statsRoutes } from './modules/stats/routes.js';
 import { userRoutes } from './modules/users/routes.js';
+import { reportRoutes } from './modules/reports/routes.js';
+import { luckRoutes, luckMeRoutes } from './modules/luck/routes.js';
+import { lostfoundRoutes, lostfoundMeRoutes } from './modules/lostfound/routes.js';
+import { studyRoutes, studyMeRoutes } from './modules/study/routes.js';
+import { createPublisher } from './infra/events.js';
+import { issueTicket, TICKET_TTL_S, WS_PATH } from './infra/realtime.js';
 
 // Đọc nội dung công khai: không cần biết ai đang xem → không chạy session (không đọc/ghi Redis,
 // không đọc users, KHÔNG Set-Cookie). Nhờ vậy response cache được an toàn (Cache-Control: public):
 // response có Set-Cookie mà bị CDN cache thì phiên đăng nhập của người này có thể bị trả cho người khác.
-const PUBLIC_READ = /^\/api\/(health|campus|buildings|areas)(\/|$)/;
+const PUBLIC_READ = /^\/api\/(health|campus|buildings|areas|lost-items|study\/(spots|live)|luck\/(presets|courses))(\/|$)/;
 export const isPublicRead = (req) => (req.method === 'GET' || req.method === 'HEAD') && PUBLIC_READ.test(req.path);
 
 // x-request-id từ client chỉ được nhận nếu ngắn và an toàn để ghi log.
@@ -73,13 +79,27 @@ export function createApp({ redis, isClosing = () => false }) {
 
   const limiters = createLimiters(redis);
   app.get('/api/health', (_req, res) => res.json({ ok: true }));            // giữ cho tương thích cũ
+  const publish = createPublisher(redis);
   app.use('/api/auth', authRoutes({ redis, limiters }));
+  // Dữ liệu riêng của từng tính năng nằm dưới /users/me (cần session) – đặt TRƯỚC userRoutes.
+  app.use('/api/users/me/luck', luckMeRoutes());
+  app.use('/api/users/me/lost-items', lostfoundMeRoutes());
+  app.use('/api/users/me/study', studyMeRoutes());
   app.use('/api/users', userRoutes({ redis, limiters }));
   app.use('/api/campus', campusRoutes());
   app.use('/api/buildings', buildingRoutes());
   app.use('/api/pois', poiRoutes());
   app.use('/api/feedback', feedbackRoutes({ limiters }));
   app.use('/api/stats', statsRoutes({ redis, limiters }));
+  app.use('/api/reports', reportRoutes({ limiters }));
+  app.use('/api/luck', luckRoutes({ limiters, publish }));
+  app.use('/api/lost-items', lostfoundRoutes({ limiters }));
+  app.use('/api/study', studyRoutes({ redis, limiters, publish }));
+  // Vé nối websocket (infra/realtime.js). Khách cũng lấy được: kênh hiện có chỉ chứa dữ liệu công khai.
+  app.post('/api/realtime/ticket', limiters.realtimeTicket, async (req, res) => {
+    const ticket = await issueTicket(redis, { userId: req.user?.id ?? null });
+    res.json({ ticket, path: WS_PATH, expiresIn: TICKET_TTL_S });
+  });
 
   // TẠM THỜI – chỉ bật khi đo TRUST_PROXY trên môi trường thật (DEBUG_PROXY=true), đo xong tắt.
   // So `ip` với IP thật của máy bạn: khớp và `secure: true` là TRUST_PROXY đúng.

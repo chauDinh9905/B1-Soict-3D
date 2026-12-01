@@ -39,7 +39,25 @@ try {
   await mkdir(join(OUT, 'buildings'), { recursive: true });
   await writeFile(join(OUT, 'campus.json'), formatJson({ name: 'Đại học Bách khoa Hà Nội', buildings: ids }));
   for (const id of ids) await writeFile(join(OUT, 'buildings', `${id}.json`), formatJson(await getBuilding(id)));
-  console.log(`[export-content] đã ghi ${ids.length} tòa nhà vào ${OUT}`);
+  // Môn học và góc học là NỘI DUNG (admin sửa được) → xuất ra JSON. Nội dung do người dùng tạo (đồ thất lạc,
+  // xin vía, phiên học, báo cáo) KHÔNG BAO GIỜ được xuất – không có bản tĩnh dự phòng (docs/decisions/007).
+  const { rows: courses } = await query('SELECT code, name, name_en, credits, unit FROM courses WHERE enabled ORDER BY sort_order, code');
+  await writeFile(join(OUT, 'courses.json'), formatJson(courses.map((c) => ({
+    code: c.code, name: c.name, nameEn: c.name_en, credits: c.credits, unit: c.unit,
+  }))));
+  await mkdir(join(OUT, 'study'), { recursive: true });
+  for (const id of ids) {
+    const { rows } = await query('SELECT * FROM study_spots WHERE building_id = $1 AND enabled ORDER BY sort_order, id', [id]);
+    if (!rows.length) continue;
+    await writeFile(join(OUT, 'study', `${id}.json`), formatJson({
+      buildingId: id,
+      spots: rows.map((p) => ({
+        id: p.id, name: p.name, description: p.description, interiorId: p.interior_id, view: p.view,
+        ...(p.position && { position: p.position }), ...(p.target && { target: p.target }), defaultSound: p.default_sound,
+      })),
+    }));
+  }
+  console.log(`[export-content] đã ghi ${ids.length} tòa nhà, ${courses.length} môn học vào ${OUT}`);
 } catch (err) {
   console.error('[export-content]', err.message);
   process.exitCode = 1;

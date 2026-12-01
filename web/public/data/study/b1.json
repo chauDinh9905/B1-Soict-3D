@@ -1,0 +1,37 @@
+{
+  "buildingId": "b1",
+  "spots": [
+    {
+      "id": "b1-sanh",
+      "name": "Bàn đá sảnh B1",
+      "description": "Góc sảnh tầng 1, nhìn ra cửa chính. TODO (nhóm nội dung): kiểm tra lại mô tả.",
+      "interiorId": "sanh",
+      "view": "Cam_SanhEntry",
+      "defaultSound": "fan"
+    },
+    {
+      "id": "b1-hanh-lang-t2",
+      "name": "Hành lang tầng 2",
+      "description": "Dãy ghế cạnh thang máy tầng 2, yên tĩnh giờ ra chơi.",
+      "interiorId": "lophoc",
+      "view": "Cam_LopHoc2Lifts34",
+      "defaultSound": "library"
+    },
+    {
+      "id": "b1-giang-duong",
+      "name": "Hàng ghế cuối giảng đường",
+      "description": "Chỗ quen của người đến sớm ôn bài trước giờ thi.",
+      "interiorId": "giangduong",
+      "view": "Cam_AudRear",
+      "defaultSound": "fan"
+    },
+    {
+      "id": "b1-bac-them",
+      "name": "Bậc thềm trước B1",
+      "description": "Ngoài trời, hợp với âm thanh mưa.",
+      "interiorId": null,
+      "view": "Cam_Porch",
+      "defaultSound": "rain"
+    }
+  ]
+}

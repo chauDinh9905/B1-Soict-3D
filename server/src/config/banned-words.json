@@ -1,0 +1,10 @@
+{
+  "_ghi_chu": "Danh sách NGẮN, cố tình chỉ gồm từ gần như chắc chắn xấu. So khớp NGUYÊN TỪ sau khi viết thường và nối chữ cái bị chèn ký tự (đ.m → đm). Không thêm từ ngắn dễ trùng từ vô hại (nhất là bản bỏ dấu). Lớp bảo vệ chính là báo cáo + tự ẩn. Sửa file này qua PR rồi deploy.",
+  "words": [
+    "đm", "đmm", "dmm", "vcl", "vkl", "clgt", "đcm", "dcm",
+    "địt", "đụ", "lồn", "buồi", "cặc", "đéo", "đĩ",
+    "óc chó", "thằng chó", "mặt lồn", "ngu như chó",
+    "fuck", "fucking", "shit", "bitch",
+    "tài xỉu", "cá độ", "nạp thẻ nhận", "kiếm tiền online", "vay tiền nhanh"
+  ]
+}

@@ -22,6 +22,7 @@ export async function setup() {
   const server = createApp({ redis }).listen(0);
   await new Promise((ok) => server.once('listening', ok));
   return {
+    server,
     base: `http://127.0.0.1:${server.address().port}`,
     async teardown() {
       server.closeAllConnections();
@@ -33,7 +34,9 @@ export async function setup() {
 
 /** Xóa dữ liệu người dùng + bộ đếm rate limit giữa các test (giữ nguyên nội dung đã seed). */
 export async function reset() {
-  await query('TRUNCATE users, login_events, outbox, feedback, visits RESTART IDENTITY CASCADE');
+  // CASCADE: xóa luôn nội dung người dùng tạo (lost_items, luck_wishes, luck_gifts, study_sessions, reports…).
+  await query('TRUNCATE users, login_events, outbox, feedback, visits, luck_gifts RESTART IDENTITY CASCADE');
+  await query('UPDATE courses SET wish_count = 0, luck_count = 0');
   await redis.flushDb();
 }
 
@@ -84,3 +87,14 @@ export function fakeMailbox() {
     },
   };
 }
+
+/** Đăng ký + (mặc định) đánh dấu email đã xác thực. Trả trình duyệt đã đăng nhập. */
+export async function signedIn(base, email, { verified = true, displayName } = {}) {
+  const b = browser(base);
+  await b.req('POST', '/api/auth/register', { email, password: PASSWORD, ...(displayName && { displayName }) });
+  if (verified) await query('UPDATE users SET email_verified_at = now() WHERE lower(email) = lower($1)', [email]);
+  return b;
+}
+
+/** Ngày theo giờ Việt Nam, lệch `days` ngày so với hôm nay (YYYY-MM-DD). */
+export const vnDate = (days = 0) => new Date(Date.now() + 7 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);

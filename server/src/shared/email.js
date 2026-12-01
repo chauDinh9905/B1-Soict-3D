@@ -21,6 +21,7 @@ export function brevoRequest(msg, { from, apiKey, url = BREVO_URL }) {
         subject: msg.subject,
         textContent: msg.text,
         htmlContent: msg.html,
+        ...(msg.replyTo && { replyTo: parseAddress(msg.replyTo) }),
       }),
     },
   };

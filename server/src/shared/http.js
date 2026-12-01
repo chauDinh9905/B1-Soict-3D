@@ -6,3 +6,9 @@
 // Đánh đổi: admin sửa POI thì người xem thấy sau tối đa ~90 giây. Trang quản trị cập nhật danh sách từ
 // chính response của POST/PUT/DELETE, không phụ thuộc GET (có thể đang được CDN cache).
 export const CONTENT_CACHE = 'public, max-age=30, stale-while-revalidate=60';
+
+/**
+ * Cache ngắn cho dữ liệu công khai thay đổi thường xuyên (số vía, tin đồ thất lạc, số người đang học).
+ * Chỉ dùng cho GET nằm trong PUBLIC_READ của app.js (không chạy session → không Set-Cookie).
+ */
+export const publicCache = (seconds) => `public, max-age=${seconds}, stale-while-revalidate=${seconds * 2}`;
