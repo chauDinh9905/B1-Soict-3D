@@ -1,27 +1,102 @@
-import express from 'express';
-import cors from 'cors';
+import express, { Router } from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import { randomUUID } from 'node:crypto';
 import { config } from './config.js';
+import { logger } from './infra/logger.js';
+import { query } from './infra/db.js';
+import { createSessionMiddleware, absoluteTimeout } from './middleware/session.js';
+import { sameOrigin } from './middleware/sameOrigin.js';
+import { originSecret } from './middleware/originSecret.js';
+import { createLimiters } from './middleware/rateLimit.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { loadCurrentUser } from './modules/auth/service.js';
+import { authRoutes } from './modules/auth/routes.js';
 import { campusRoutes } from './modules/campus/routes.js';
 import { buildingRoutes } from './modules/buildings/routes.js';
 import { poiRoutes } from './modules/pois/routes.js';
 import { feedbackRoutes } from './modules/feedback/routes.js';
 import { statsRoutes } from './modules/stats/routes.js';
+import { userRoutes } from './modules/users/routes.js';
 
-/** Tạo app nhưng KHÔNG listen – để test gọi thẳng được. */
-export function createApp(db) {
+// Đọc nội dung công khai: không cần biết ai đang xem → không chạy session (không đọc/ghi Redis,
+// không đọc users, KHÔNG Set-Cookie). Nhờ vậy response cache được an toàn (Cache-Control: public):
+// response có Set-Cookie mà bị CDN cache thì phiên đăng nhập của người này có thể bị trả cho người khác.
+const PUBLIC_READ = /^\/api\/(health|campus|buildings|areas)(\/|$)/;
+export const isPublicRead = (req) => (req.method === 'GET' || req.method === 'HEAD') && PUBLIC_READ.test(req.path);
+
+// x-request-id từ client chỉ được nhận nếu ngắn và an toàn để ghi log.
+const SAFE_REQUEST_ID = /^[\w-]{1,64}$/;
+
+/**
+ * Tạo app nhưng KHÔNG listen – để test gọi thẳng. redis phải đã connect (rate limit nạp script khi tạo).
+ * isClosing(): true khi tiến trình đang tắt êm → /readyz trả 503 để bộ cân bằng tải ngừng gửi request.
+ */
+export function createApp({ redis, isClosing = () => false }) {
   const app = express();
-  app.use(cors({ origin: config.corsOrigin }));
-  app.use(express.json({ limit: '100kb' }));
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.TRUST_PROXY);     // đứng sau Vercel / host: cần để cookie Secure và req.ip đúng
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true }));
-  app.use('/api/campus', campusRoutes(db));
-  app.use('/api/buildings', buildingRoutes(db));
-  app.use('/api/pois', poiRoutes(db));
-  app.use('/api/feedback', feedbackRoutes(db));
-  app.use('/api/stats', statsRoutes(db));
+  // Kiểm tra sức khỏe – đặt trước mọi thứ khác, không cần session.
+  app.get('/healthz', (_req, res) => res.json({ ok: true }));              // còn sống (không gọi CSDL)
+  app.get('/readyz', async (_req, res) => {                                // sẵn sàng nhận request
+    if (isClosing()) return res.status(503).json({ ok: false, closing: true });
+    try {
+      await query('SELECT 1');
+      await redis.ping();
+      res.json({ ok: true });
+    } catch {
+      res.status(503).json({ ok: false });
+    }
+  });
 
-  app.use('/api', (_req, res) => res.status(404).json({ error: 'Không có đường dẫn này' }));
+  app.use(pinoHttp({
+    logger,
+    genReqId: (req, res) => {
+      const given = req.headers['x-request-id'];
+      const id = typeof given === 'string' && SAFE_REQUEST_ID.test(given) ? given : randomUUID();
+      res.setHeader('x-request-id', id);
+      return id;
+    },
+  }));
+  app.use(originSecret(config.ORIGIN_SECRETS));
+  app.use(helmet());
+  // Mặc định KHÔNG cho cache response API: Vercel CDN giữ lại response của backend theo Cache-Control
+  // (mặc định với project tạo từ 6/4/2026). Dữ liệu riêng (/auth/me, /users/me…) tuyệt đối không được cache.
+  // Route nội dung công khai tự đặt lại Cache-Control: public (shared/http.js).
+  app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  app.use(express.json({ limit: '20kb' }));
+  app.use('/api', sameOrigin);
+  const sessionStack = Router();
+  sessionStack.use(createSessionMiddleware(redis), absoluteTimeout, loadCurrentUser);
+  app.use((req, res, next) => (isPublicRead(req) ? next() : sessionStack(req, res, next)));
+
+  const limiters = createLimiters(redis);
+  app.get('/api/health', (_req, res) => res.json({ ok: true }));            // giữ cho tương thích cũ
+  app.use('/api/auth', authRoutes({ redis, limiters }));
+  app.use('/api/users', userRoutes({ redis, limiters }));
+  app.use('/api/campus', campusRoutes());
+  app.use('/api/buildings', buildingRoutes());
+  app.use('/api/pois', poiRoutes());
+  app.use('/api/feedback', feedbackRoutes({ limiters }));
+  app.use('/api/stats', statsRoutes({ redis, limiters }));
+
+  // TẠM THỜI – chỉ bật khi đo TRUST_PROXY trên môi trường thật (DEBUG_PROXY=true), đo xong tắt.
+  // So `ip` với IP thật của máy bạn: khớp và `secure: true` là TRUST_PROXY đúng.
+  if (config.DEBUG_PROXY) {
+    app.get('/api/_debug/proxy', (req, res) => res.json({
+      ip: req.ip,
+      ips: req.ips,
+      secure: req.secure,
+      protocol: req.protocol,
+      trustProxy: config.TRUST_PROXY,
+      xForwardedFor: req.get('x-forwarded-for') ?? null,
+      xForwardedProto: req.get('x-forwarded-proto') ?? null,
+      forwardedHeaderNames: Object.keys(req.headers).filter((h) => h.startsWith('x-')),
+    }));
+  }
+
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Không có đường dẫn này', code: 'NOT_FOUND' }));
   app.use(errorHandler);
   return app;
 }
