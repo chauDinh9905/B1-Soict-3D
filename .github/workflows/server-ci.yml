@@ -28,7 +28,7 @@ jobs:
       ADMIN_TOKEN: token-cu-chi-de-test
     steps:
       - uses: actions/checkout@v7          # không cần LFS: test không đọc model
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
