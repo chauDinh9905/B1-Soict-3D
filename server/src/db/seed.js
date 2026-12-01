@@ -34,10 +34,11 @@ export async function seed({ force = false, allowProduction = false } = {}) {
     await c.query('DELETE FROM buildings');
     for (const [i, b] of buildings.entries()) {
       await c.query(
-        `INSERT INTO buildings (id, name, description, model, lat, lon, rotation_deg, placeholder, views, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        `INSERT INTO buildings (id, name, description, model, lat, lon, rotation_deg, placeholder, views, interiors, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [b.id, b.name, b.description ?? null, b.model, b.origin.lat, b.origin.lon, b.rotationDeg ?? 0,
-          JSON.stringify(b.placeholder?.size ?? null), JSON.stringify(b.views ?? []), i],
+          JSON.stringify(b.placeholder?.size ?? null), JSON.stringify(b.views ?? []),
+          JSON.stringify(b.interiors ?? []), i],
       );
       for (const p of b.pois ?? []) {
         await c.query(
