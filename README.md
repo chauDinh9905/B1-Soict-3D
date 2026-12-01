@@ -31,11 +31,33 @@ Chạy test backend: `cd server && cp .env.test.example .env.test && npm test` (
 
 Chạy cả API trong Docker: `cp server/.env.docker.example server/.env.docker && docker compose --profile full up --build`.
 
+## Các model 3D đã xuất (`web/public/models/buildings/b1/`)
+| File `.glb` | Nội dung | Nguồn (.blend → collection) | Dựng bằng |
+|---|---|---|---|
+| `b1.glb` | Vỏ ngoài B1: các cánh nhà, tháp thang tròn, sảnh chính (vành, mái đón xe, cửa), mái, camera `Cam_Ref/Aerial/Lobby/Porch` (**không** gồm giảng đường) | `blender/buildings/b1/B1.blend` → `B1_Building`, loại `B1_Auditorium` | `build_b1.py` |
+| `b1_sanh.glb` | **Sảnh trong** tầng 1: sảnh thông tầng, quầy lễ tân, cầu thang, thang máy, hành lang cánh nhà, camera `Cam_Sanh*` | `blender/buildings/b1/B1_Sanh.blend` → `B1_Sanh` | `build_sanh.py` |
+| `b1_giangduong.glb` | **Giảng đường** tầng 3–4 trong vành: ghế bậc thang, ban công, sân khấu, bảng, camera `Cam_Aud*` | `blender/buildings/b1/B1.blend` → `B1_Auditorium` (collection con của `B1_Building`) | `build_b1.py` (cùng file với vỏ ngoài) |
+
+Ba model **dùng chung một hệ tọa độ** (cùng `layout.py`), web gắn thẳng vào tòa nhà, không cần dịch. Khai báo trong `web/public/data/buildings/b1.json` (`model` và `interiors`); phòng trong (`sanh`, `giangduong`) nạp nền sau vỏ ngoài và có nút "Vào …" trong bảng xem model.
+Khi sửa code Blender phải **xuất lại glb** và commit cùng. `.glb` lưu bằng git thường (không qua LFS).
+
 ## Dựng và xuất model (chạy từ thư mục gốc repo)
 ```bash
-blender -b blender/buildings/b1/B1.blend -P blender/buildings/b1/build_b1.py
-blender -b blender/buildings/b1/B1.blend -P blender/tools/export_glb.py -- B1_OSM web/public/models/buildings/b1/b1.glb
+# Vỏ ngoài + giảng đường: dựng một lần, xuất ra HAI glb
+blender -b blender/buildings/b1/B1.blend -P blender/buildings/b1/build_b1.py --python-expr "import bpy; bpy.ops.wm.save_mainfile()"
+blender -b blender/buildings/b1/B1.blend -P blender/tools/export_glb.py -- B1_Building web/public/models/buildings/b1/b1.glb exclude=B1_Auditorium
+blender -b blender/buildings/b1/B1.blend -P blender/tools/export_glb.py -- B1_Auditorium web/public/models/buildings/b1/b1_giangduong.glb noextra
+
+# Sảnh trong -> b1_sanh.glb (tự lưu B1_Sanh.blend)
+blender -b blender/buildings/b1/B1_Sanh.blend -P blender/buildings/b1/build_sanh.py
+blender -b blender/buildings/b1/B1_Sanh.blend -P blender/tools/export_glb.py -- B1_Sanh web/public/models/buildings/b1/b1_sanh.glb
+
+# Render kiểm tra (không lưu .blend) -> blender/renders/
+blender -b blender/buildings/b1/B1.blend -P blender/tools/render_views.py -- Cam_Ref Cam_Lobby Cam_Porch Cam_Aerial
+blender -b blender/buildings/b1/B1_Sanh.blend -P blender/tools/render_views.py -- Cam_SanhEntry Cam_SanhPlan
 ```
+Quên `exclude=` thì giảng đường bị xuất trùng vào `b1.glb`.
+Thứ tự khi sửa sảnh/giảng đường: sửa code `blender/buildings/b1/b1/` → dựng → xuất glb → xem ảnh render. Quy ước nhóm: `.blend` chỉ một người sửa tại một thời điểm, ưu tiên sửa script Python rồi chạy lại. Ghi chú thiết kế chi tiết: `.claude/CLAUDE.md`.
 
 ## Thư mục
 | Thư mục | Dùng cho |
