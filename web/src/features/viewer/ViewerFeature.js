@@ -16,6 +16,17 @@ const LABELS = {
   Cam_SanhLifts12: 'Thang máy 1–2',
   Cam_SanhCorrW: 'Hành lang tây cạnh thang 1–2',  Cam_SanhBack: 'Lối ra cửa sau',
   Cam_SanhPlan: 'Sảnh – nhìn từ trên',
+  Cam_LopHoc2Lifts34: 'Tầng 2 – thang máy 3–4',
+  Cam_LopHoc2Lifts12: 'Tầng 2 – thang máy 1–2, hành lang tây',
+  Cam_LopHoc2Stair: 'Tầng 2 – đầu cầu thang',
+  Cam_LopHoc2Pass: 'Tầng 2 – lối đi cầu thang',
+  Cam_LopHoc2West: 'Tầng 2 – góc tây nam',
+  Cam_LopHoc2Corr: 'Tầng 2 – hành lang đông',
+  Cam_LopHoc2Plan: 'Tầng 2 – nhìn từ trên',
+  Cam_LopHoc3Lifts12: 'Tầng 3 – thang máy 1–2',
+  Cam_LopHoc3Hall: 'Tầng 3 – sảnh thang máy',
+  Cam_LopHoc3Door: 'Tầng 3 – cửa giảng đường',
+  Cam_LopHoc3Plan: 'Tầng 3 – nhìn từ trên',
   Cam_AudStage: 'Giảng đường – sân khấu',
   Cam_AudBoard: 'Giảng đường – bảng',
   Cam_AudRear: 'Giảng đường – cuối phòng',
@@ -25,6 +36,7 @@ const LABELS = {
 const GROUPS = [
   { title: 'Bên ngoài', test: /^Cam_(Ref|Aerial|Lobby|Porch)$/ },
   { title: 'Sảnh B1', test: /^Cam_Sanh/ },
+  { title: 'Tầng 2–3 B1', test: /^Cam_LopHoc/ },
   { title: 'Giảng đường B1', test: /^Cam_Aud/ },
 ];
 

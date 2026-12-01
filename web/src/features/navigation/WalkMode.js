@@ -110,7 +110,9 @@ export class WalkMode {
 
   /**
    * Đặt người đứng tại (x,z) trên sàn gần nhất bên dưới độ cao fromY (mặc định: tầm mắt hiện tại).
-   * Giới hạn 3.5 m để không đáp lên mái/trần khi đang ở góc nhìn từ trên cao.
+   * fromY là độ cao một camera dựng sẵn: nếu ngay dưới nó (≤ 3 m) có sàn thì đứng ở đó, nên camera trong nhà
+   * ở tầng trên (tầng 2–3, giảng đường) đưa người lên đúng tầng. Không thì tìm từ 3.5 m xuống, để góc nhìn
+   * trên cao không đáp lên mái/trần.
    */
   placeAt(x, z, yaw, pitch, fromY) {
     const cam = this.ctx.engine.camera;
@@ -118,8 +120,8 @@ export class WalkMode {
       _euler.set(pitch ?? 0, yaw, 0, 'YXZ');
       cam.quaternion.setFromEuler(_euler);
     }
-    const startY = Math.min((fromY ?? cam.position.y) + 0.3, 3.5);
-    const y = this.sampleFloor(x, z, startY);
+    let y = fromY === undefined ? null : this.sampleFloor(x, z, fromY + 0.3);
+    if (y === null || fromY - y > 3) y = this.sampleFloor(x, z, Math.min((fromY ?? cam.position.y) + 0.3, 3.5));
     this.floorY = y;
     this.feetY = y;
     cam.position.set(x, y + this.ctx.config.WALK.eyeHeight, z);

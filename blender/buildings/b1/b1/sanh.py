@@ -45,7 +45,7 @@ T = 0.35                    # dày tường quạt
 Z0 = LANDING_Z              # cốt sàn trong nhà = chiếu nghỉ ngoài cửa (5 bậc)
 ZC = Z0 + 3.6               # trần thấp: sảnh sau, hành lang
 ZA = level_top(2) - 0.46    # trần thông tầng, dưới đáy sàn giảng đường (7.70) để không trùng mặt
-ZS = Z0 + 6.6               # trần giếng cầu thang
+ZS = level_top(1) - 0.06    # tường giếng cầu thang dừng ở đáy sàn tầng 2; phần trên giếng thuộc lophoc.py
 D_OPEN = 4.3                # mặt lỗ mở từ sảnh thông tầng vào sảnh sau
 UPPER_T = 0.6               # dày mảng tường trên lỗ mở
 WALL = 0.25                 # tường trong
@@ -513,8 +513,9 @@ class Hall:
         return clip(poly, self.fr.w(R104_X[0], 0.0), self.fr.rt)
 
 
-def lift_door(mb, f, sc, qo, label, lab_s, right, out):
-    """Một cửa thang máy trong lỗ tường f(s, q) (q vào trong tường, mặt tường ở qo); số tầng ghi ở lab_s."""
+def lift_door(mb, f, sc, qo, label, lab_s, right, out, Z0=Z0):
+    """Một cửa thang máy trong lỗ tường f(s, q) (q vào trong tường, mặt tường ở qo); số tầng ghi ở lab_s.
+    Z0: cốt sàn (mặc định tầng 1; lophoc.py truyền cốt tầng 2, 3)."""
     a, b = sc - LIFT_W / 2, sc + LIFT_W / 2
     for sa, sb in ((a - 0.06, a), (b, b + 0.06)):
         prism(mb, quad(f, sa, sb, qo - 0.05, qo + 0.13), Z0, Z0 + LIFT_H + 0.06, 'B1_Steel')
@@ -527,16 +528,16 @@ def lift_door(mb, f, sc, qo, label, lab_s, right, out):
     text_mesh(mb, label, 0.16, f(lab_s, qo - 0.03), right, out, Z0 + LIFT_H - 0.3, 'B1_Steel', align='CENTER')
 
 
-def lift_wall(lifts, marble, f, pairs, right, out, mrange):
-    """Hai thang cạnh nhau trên một tường: cửa, số ghi ở khoảng giữa hai cửa, nút gọi, ốp đá."""
+def lift_wall(lifts, marble, f, pairs, right, out, mrange, Z0=Z0, ZC=ZC, mat='B1_SanhMarble'):
+    """Hai thang cạnh nhau trên một tường: cửa, số ghi ở khoảng giữa hai cửa, nút gọi, ốp (Z0 -> ZC, vật liệu mat)."""
     (l0, s0), (l1, s1) = sorted(pairs, key=lambda p: p[1])
     gap = LIFT_W / 2 + 0.2
-    lift_door(lifts, f, s0, 0.0, l0, s0 + gap, right, out)
-    lift_door(lifts, f, s1, 0.0, l1, s1 - gap, right, out)
+    lift_door(lifts, f, s0, 0.0, l0, s0 + gap, right, out, Z0)
+    lift_door(lifts, f, s1, 0.0, l1, s1 - gap, right, out, Z0)
     sm = (s0 + s1) / 2
     prism(lifts, quad(f, sm - 0.06, sm + 0.06, -0.05, -0.03), Z0 + 1.0, Z0 + 1.45, 'B1_Steel')       # nút gọi
     holes = [(sc - LIFT_W / 2, sc + LIFT_W / 2, Z0 - 0.01, Z0 + LIFT_H) for _, sc in pairs]
-    wall_run(marble, f, mrange[0], mrange[1], -0.03, 0.0, Z0, ZC, 'B1_SanhMarble', holes)
+    wall_run(marble, f, mrange[0], mrange[1], -0.03, 0.0, Z0, ZC, mat, holes)
 
 
 def build_hall(g, h, coll, ceil, lights, hall, lifts, doors, rnd):
@@ -623,7 +624,7 @@ def build_hall(g, h, coll, ceil, lights, hall, lifts, doors, rnd):
     bd = (h.XB + BACK_DOOR_A[0], h.XB + BACK_DOOR_A[1])
     wall_run(hall, h.fb, R104_X[0], h.XS, 0.0, WALL, Z0, ZC + 0.08, 'B1_SanhPaint', [(bd[0], bd[1], Z0 - 0.01, Z0 + 3.0)])
     wall_run(hall, h.fb, h.XS, h.XE + WALL, 0.0, WALL, Z0, ZS, 'B1_SanhPaint',
-             [(h.XB + 2.4, h.XB + 5.2, Z0 + 2.5, Z0 + 4.5)])
+             [(h.XB + 2.4, h.XB + 5.2, Z0 + 2.5, Z0 + 3.55)])      # cửa sổ chiếu nghỉ, dưới sàn tầng 2
 
     # phòng 104: tường đông nhìn ra lối đi cửa sau (cửa sổ lớn, cửa đôi, cửa sổ nhỏ, cửa hẹp), tường tây 1 cửa
     x0r, x1r = R104_X
@@ -773,14 +774,10 @@ def build_stair(g, h, coll, ceil, lights, hall, doors):
     PLAN_LABELS.append(('Cầu thang', r(sum(STAIR_A1) / 2 + 1.0, 3.0)))
     PLAN_LABELS.append(('Cửa sau', r(sum(BACK_DOOR_A) / 2, REAR_B - 0.6)))
     fn = r
-    # giếng thang: mép bắc + tường phía lối đi (trên trần thấp), đoạn sau kín tới sàn, cột ở chân thang
-    prism(hall, quad(fn, PASS_A, REAR_A, 0.0, WALL), ZC + 0.08, ZS, 'B1_SanhPaint')
+    # giếng thang: đoạn tường phía lối đi kín tới sàn, cột ở chân thang. Giếng hở lên tầng 2: mép bắc, phần trên
+    # tường và trần giếng nằm trong lophoc.py (dựng cùng file), nên ở đây tường chỉ cao tới đáy sàn tầng 2 (ZS)
     prism(hall, quad(fn, PASS_A, PASS_A + 0.15, STAIR_B0 + 1.8, REAR_B), Z0, ZS, 'B1_SanhPaint')
-    prism(hall, quad(fn, PASS_A, PASS_A + 0.15, WALL, STAIR_B0 + 1.8), ZC + 0.08, ZS, 'B1_SanhPaint')
     prism(hall, quad(fn, PASS_A - 0.25, PASS_A + 0.15, STAIR_B0 + 1.4, STAIR_B0 + 1.8), Z0, ZC, 'B1_SanhPaint')  # cột
-    prism(ceil, quad(fn, PASS_A, REAR_A, 0.0, REAR_B), ZS, ZS + 0.1, 'B1_SanhCeiling')
-    for aa, bb in ((3.5, 2.0), (5.1, 4.2)):
-        cylinder(lights, r(aa, bb), 0.08, ZS - 0.01, ZS, 'B1_Downlight', 12)
 
     # cửa sau (thép kính, ô thoáng hoa sắt) + cửa sổ trên chiếu nghỉ, trong lỗ tường sau (build_hall)
     ff = lambda s, w: r(s, REAR_B + w)
@@ -797,7 +794,7 @@ def build_stair(g, h, coll, ceil, lights, hall, doors):
         seg = [ff(a0, 0.08), ff(a0 + (a1d - a0d) / 4, 0.08)]
         stair.face([(seg[0].x, seg[0].y, Z0 + 2.43), (seg[1].x, seg[1].y, Z0 + 2.67),
                     (seg[1].x, seg[1].y, Z0 + 2.7), (seg[0].x, seg[0].y, Z0 + 2.46)], 'B1_SanhSteelDark')
-    door(doors, ff, 2.4, 5.2, 0.0, Z0 + 2.5, Z0 + 4.5, 'B1_SanhAluGrey', 'B1_SanhDaylight', 3)
+    door(doors, ff, 2.4, 5.2, 0.0, Z0 + 2.5, Z0 + 3.55, 'B1_SanhAluGrey', 'B1_SanhDaylight', 3)
 
     # cầu thang chữ U: vế 1 lên về phía b lớn, chiếu nghỉ, vế 2 quay lại
     rise = STORY / 2 / N_RISE

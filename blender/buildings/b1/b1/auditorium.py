@@ -17,6 +17,8 @@ from .materials import principled
 from .meshkit import MB, collection, prism
 
 WALL_T = 0.35
+DOOR_R = (1.0, 2.1)   # side doors to the floor-3 corridors: radii (from the stage wall R_CUT) of their jambs
+DOOR_H = 2.1
 STAGE_H = 0.45
 STAGE_DEPTH = 1.6      # platform depth in front of the board (m)
 STAGE_MARGIN = 0.6     # platform extends this far past each end of the board (m)
@@ -48,6 +50,7 @@ def make_auditorium_materials():
     principled('B1_AudBoard', (0.015, 0.05, 0.055), 0.45)        # blue-black chalkboard under the projection screen
     principled('B1_AudConcrete', (0.55, 0.55, 0.54), 0.9)        # balcony parapet
     principled('B1_AudGlass', (0.35, 0.45, 0.5), 0.1)
+    principled('B1_AudDoorWhite', (0.88, 0.88, 0.86), 0.4)
     principled('B1_AudSign', (0.05, 0.6, 0.2), 0.4, emission=((0.1, 0.9, 0.3), 2.0))
     principled('B1_AudSpeaker', (0.02, 0.02, 0.025), 0.6)
     principled('B1_AudScreen', (0.92, 0.92, 0.94), 0.5, emission=((0.9, 0.92, 0.95), 0.6))
@@ -158,7 +161,9 @@ def build_auditorium(root, info):
     r_back = r_row0 + n_orch * ROW_T                # rear cross-aisle at the last row's level, up to the rear wall
     if r_back < fan.R_IN - 0.05:
         prism(shell, fan.ring(r_back, fan.R_IN), z0, z_last, 'B1_AudFloor')
-    # walls (all outline edges), wood lower / cream upper, plus vertical battens
+    # walls (all outline edges), wood lower / cream upper, plus vertical battens.
+    # The two side walls get a door opening next to the stage, to the floor-3 corridors (lophoc.py; photo tầng 3)
+    door_pts = [(fan.edge_pt(ed, fan.R_CUT + DOOR_R[0]), fan.edge_pt(ed, fan.R_CUT + DOOR_R[1])) for ed in (0, 1)]
     n_edges = len(outline)
     for i in range(n_edges):
         a, b = outline[i], outline[(i + 1) % n_edges]
@@ -168,12 +173,27 @@ def build_auditorium(root, info):
         nrm = Vector((e.y, -e.x)).normalized()
         if nrm.dot(a - cen) < 0:
             nrm = -nrm
-        prism(shell, [a, b, b + nrm * WALL_T, a + nrm * WALL_T], z0, ztop, 'B1_AudWall')
-        prism(shell, [a, b, b - nrm * 0.06, a - nrm * 0.06], z0, z0 + 4.6, 'B1_AudWood')
         length = e.length
         u = e / length
+        gap = None
+        for da, db in door_pts:
+            ta, tb = (da - a).dot(u), (db - a).dot(u)
+            if abs((da - a).cross(u)) < 0.05 and 0 < min(ta, tb) and max(ta, tb) < length:
+                gap = (min(ta, tb), max(ta, tb))
+        spans = [(0.0, length)] if gap is None else [(0.0, gap[0]), (gap[1], length)]
+        for t0, t1 in spans:
+            pa, pb = a + u * t0, a + u * t1
+            prism(shell, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0, ztop, 'B1_AudWall')
+            prism(shell, [pa, pb, pb - nrm * 0.06, pa - nrm * 0.06], z0, z0 + 4.6, 'B1_AudWood')
+        if gap:                                     # lintel over the opening, threshold across the wall
+            pa, pb = a + u * gap[0], a + u * gap[1]
+            prism(shell, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0 + DOOR_H, ztop, 'B1_AudWall')
+            prism(shell, [pa, pb, pb - nrm * 0.06, pa - nrm * 0.06], z0 + DOOR_H, z0 + 4.6, 'B1_AudWood')
+            prism(shell, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0 - 0.06, z0, 'B1_AudFloor')
         for k in range(int(length / 0.9)):
             s = 0.45 + k * 0.9
+            if gap and gap[0] - 0.1 < s < gap[1] + 0.05:
+                continue
             prism(shell, [a + u * s, a + u * (s + 0.05), a + u * (s + 0.05) - nrm * 0.11, a + u * s - nrm * 0.11],
                   z0, z0 + 4.6, 'B1_AudWood')
     shell.build(coll)
@@ -215,18 +235,25 @@ def build_auditorium(root, info):
         prism(front, [fan.pol(fan.R_CUT + 0.15, th0 + ang - 0.025), fan.pol(fan.R_CUT + 0.15, th0 + ang + 0.025),
                       fan.pol(fan.R_CUT + 0.6, th0 + ang + 0.025), fan.pol(fan.R_CUT + 0.6, th0 + ang - 0.025)],
               z0 + STAGE_H + 3.4, z0 + STAGE_H + 4.4, 'B1_AudSpeaker')
-    for k, ed in enumerate((0, 1)):                 # side doors next to the stage
-        a = fan.edge_pt(ed, fan.R_CUT + 1.0)
-        b = fan.edge_pt(ed, fan.R_CUT + 2.1)
+    leaves = MB('B1_AudDoors')     # door leaves: own object, the web walks through them (noCollide)
+    for k, (a, b) in enumerate(door_pts):           # side doors next to the stage, in the wall openings
         inw = (cen - a)
         nin = Vector((-(b - a).y, (b - a).x)).normalized()
         if nin.dot(inw) < 0:
             nin = -nin
-        prism(front, [a, b, b + nin * 0.1, a + nin * 0.1], z0, z0 + 2.1, 'B1_AudFrame')
         u = (b - a) / (b - a).length
-        for s0, s1 in ((0.08, 0.52), (0.58, 1.02)):     # two glazed leaves
-            prism(front, [a + u * s0, a + u * s1, a + u * s1 + nin * 0.13, a + u * s0 + nin * 0.13],
-                  z0 + 0.1, z0 + 2.0, 'B1_AudGlass')
+        L_ = (b - a).length
+        mid = -nin * (WALL_T / 2)                       # white uPVC 2-leaf door in the middle of the wall (photo tầng 3)
+
+        def dpr(mb, s0, s1, t, za, zb, mat):
+            prism(mb, [a + u * s0 + mid - nin * t, a + u * s1 + mid - nin * t,
+                       a + u * s1 + mid + nin * t, a + u * s0 + mid + nin * t], za, zb, mat)
+        for s0, s1 in ((0.0, 0.06), (L_ - 0.06, L_)):
+            dpr(front, s0, s1, WALL_T / 2, z0, z0 + DOOR_H, 'B1_AudDoorWhite')
+        dpr(front, 0.0, L_, WALL_T / 2, z0 + DOOR_H - 0.06, z0 + DOOR_H, 'B1_AudDoorWhite')
+        for s0, s1 in ((0.06, L_ / 2 - 0.01), (L_ / 2 + 0.01, L_ - 0.06)):   # each leaf: panel below, glass above
+            dpr(leaves, s0, s1, 0.03, z0, z0 + DOOR_H - 0.06, 'B1_AudDoorWhite')
+            dpr(leaves, s0 + 0.08, s1 - 0.08, 0.04, z0 + 0.95, z0 + DOOR_H - 0.16, 'B1_AudGlass')
         c = (a + b) / 2
         prism(front, [c - u * 0.3, c + u * 0.3, c + u * 0.3 + nin * 0.12, c - u * 0.3 + nin * 0.12],
               z0 + 2.25, z0 + 2.45, 'B1_AudSign')                           # EXIT sign
@@ -234,7 +261,7 @@ def build_auditorium(root, info):
     TILE, DEPTH, PANEL_W = 0.8, 0.16, 3.2
     for ed in (0, 1):
         u = (fan.edge_pt(ed, fan.R_CUT + 6.2) - fan.edge_pt(ed, fan.R_CUT + 0.5)).normalized()
-        cd = (fan.edge_pt(ed, fan.R_CUT + 1.0) + fan.edge_pt(ed, fan.R_CUT + 2.1)) / 2   # door centre
+        cd = (fan.edge_pt(ed, fan.R_CUT + DOOR_R[0]) + fan.edge_pt(ed, fan.R_CUT + DOOR_R[1])) / 2   # door centre
         a = cd - u * PANEL_W / 2                     # column of diamonds exactly above the door
         b = a + u * PANEL_W
         nin = Vector((-u.y, u.x))
@@ -253,6 +280,9 @@ def build_auditorium(root, info):
                 for k in range(4):
                     front.face([c[k], c[(k + 1) % 4], apex], 'B1_AudWood', (nin.x, nin.y, 0.0))
     front.build(coll)
+    ob = leaves.build(coll)
+    if ob:
+        ob['noCollide'] = 1      # glTF extras -> userData.noCollide: WalkMode walks through the leaves
 
     # ---------------- seating ----------------
     desks, chairs = MB('B1_AudDesks'), MB('B1_AudChairs')

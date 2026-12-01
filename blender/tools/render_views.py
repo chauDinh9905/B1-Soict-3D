@@ -3,6 +3,7 @@
 Chạy từ thư mục gốc repo (Windows và Linux như nhau):
     blender -b blender/buildings/b1/B1.blend -P blender/tools/render_views.py -- Cam_Ref Cam_Lobby Cam_Porch Cam_Aerial
     blender -b blender/buildings/b1/B1_Sanh.blend -P blender/tools/render_views.py -- Cam_SanhEntry Cam_SanhHust
+    blender -b blender/buildings/b1/B1_Sanh.blend -P blender/tools/render_views.py -- Cam_LopHoc2Lifts34 Cam_LopHoc2Plan
 File đang mở quyết định dựng gì: B1_Sanh.blend -> build_sanh.py, còn lại -> build_b1.py.
 Có thể đặt một file .osm ngay sau "--" nếu không dùng blender/data/map.osm.
 Script này không lưu .blend.
@@ -26,11 +27,20 @@ out_dir = os.path.join(BLENDER_DIR, 'renders')
 os.makedirs(out_dir, exist_ok=True)
 for name in cams:
     if SANH:
-        plan = name == 'Cam_SanhPlan'
-        bpy.data.collections['B1_Sanh_Ref'].hide_render = plan     # mặt tiền: hiện khi nhìn trong nhà
+        plan = name.endswith('Plan')
+        lv = int(name[10]) if name.startswith('Cam_LopHoc') else 1     # tầng của camera (Cam_LopHoc2..., Cam_LopHoc3...)
+        ref = bpy.data.collections['B1_Sanh_Ref']
+        ref.hide_render = False
+        aud = set(bpy.data.collections['B1_Auditorium'].all_objects)
+        for ob in ref.all_objects:   # mặt tiền, vành, giảng đường: hiện khi nhìn trong nhà; mặt bằng tầng 3 giữ giảng đường
+            ob.hide_render = plan and not (lv == 3 and ob in aud and 'Ceiling' not in ob.name)
         for ob in bpy.data.collections['B1_Sanh'].objects:
             if 'Ceiling' in ob.name or ob.name in ('B1_SanhLights', 'B1_SanhReception'):
-                ob.hide_render = plan and ob.name != 'B1_SanhReception'
+                ob.hide_render = plan and lv == 1 and ob.name != 'B1_SanhReception'
+        for ob in bpy.data.collections['B1_LopHoc'].objects:            # mặt bằng tầng n: bỏ tầng trên và trần tầng n
+            if ob.name.startswith('B1_LopHoc'):
+                olv = int(ob.name[9])
+                ob.hide_render = plan and (olv > lv or (olv == lv and 'Ceiling' in ob.name))
         scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.0 if plan else 0.35
     else:
         inside = name.startswith('Cam_Aud')   # interior shots: hide the exterior shell

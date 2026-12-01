@@ -17,7 +17,23 @@
   ],
   "views": ["Cam_Ref", "Cam_Aerial", "Cam_Lobby", "Cam_Porch"],
   "interiors": [
-    { "id": "sanh", "name": "Sảnh B1", "model": "models/buildings/b1/b1_sanh.glb", "entry": "Cam_SanhEntry" },
-    { "id": "giangduong", "name": "Giảng đường B1", "model": "models/buildings/b1/b1_giangduong.glb", "entry": "Cam_AudRear" }
+    {
+      "id": "sanh",
+      "name": "Sảnh B1",
+      "entry": "Cam_SanhEntry",
+      "model": "models/buildings/b1/b1_sanh.glb"
+    },
+    {
+      "id": "lophoc",
+      "name": "Tầng 2–3 B1",
+      "entry": "Cam_LopHoc2Lifts34",
+      "model": "models/buildings/b1/b1_lophoc.glb"
+    },
+    {
+      "id": "giangduong",
+      "name": "Giảng đường B1",
+      "entry": "Cam_AudRear",
+      "model": "models/buildings/b1/b1_giangduong.glb"
+    }
   ]
 }

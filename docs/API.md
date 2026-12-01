@@ -47,6 +47,7 @@ Hình dạng `GET /campus` và `GET /buildings/:id` phải **giống hệt** fil
   "views": ["Cam_Ref", "Cam_Aerial", "Cam_Lobby", "Cam_Porch"],
   "interiors": [
     { "id": "sanh", "name": "Sảnh B1", "model": "models/buildings/b1/b1_sanh.glb", "entry": "Cam_SanhEntry" },
+    { "id": "lophoc", "name": "Tầng 2–3 B1", "model": "models/buildings/b1/b1_lophoc.glb", "entry": "Cam_LopHoc2Lifts34" },
     { "id": "giangduong", "name": "Giảng đường B1", "model": "models/buildings/b1/b1_giangduong.glb", "entry": "Cam_AudRear" }
   ]
 }

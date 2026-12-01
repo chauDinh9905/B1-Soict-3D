@@ -11,13 +11,14 @@ blender -b blender/buildings/b1/B1.blend -P blender/buildings/b1/build_b1.py
 ```
 - Script chỉ dựng lại collection `B1_OSM`; chạy lại nhiều lần không nhân đôi object (đã kiểm tra). Muốn lưu thì thêm `--python-expr "import bpy; bpy.ops.wm.save_mainfile()"`.
 - Dựng + render: `blender -b blender/buildings/b1/B1.blend -P blender/tools/render_views.py -- Cam_Ref Cam_Lobby Cam_Porch Cam_Aerial` → ảnh vào `blender/renders/`. Script này không lưu .blend.
-- Xuất cho web (3 glb, lệnh đầy đủ ở `README.md` gốc): `export_glb.py -- B1_Building .../b1.glb exclude=B1_Auditorium`, `export_glb.py -- B1_Auditorium .../b1_giangduong.glb noextra`, và sảnh `-- B1_Sanh .../b1_sanh.glb`.
+- Xuất cho web (4 glb, lệnh đầy đủ ở `README.md` gốc): `export_glb.py -- B1_Building .../b1.glb exclude=B1_Auditorium`, `export_glb.py -- B1_Auditorium .../b1_giangduong.glb noextra`, sảnh `-- B1_Sanh .../b1_sanh.glb noextra` và tầng 2–3 `-- B1_LopHoc .../b1_lophoc.glb noextra` (hai cái sau từ `B1_Sanh.blend`).
 - Camera: `Cam_Ref` (gần góc chụp ref.jpg), `Cam_Aerial`, `Cam_Lobby` (nhìn thẳng vành sảnh), `Cam_Porch` (dưới mái đón xe). Giảng đường: `Cam_AudStage`, `Cam_AudBalcony`, `Cam_AudRear`, `Cam_AudBoard`, `Cam_AudPlan`.
 - Bản cũ trước khi tách module: `blender/buildings/b1/_backup/`.
 
 ## Nguồn gốc code (gộp 2026-11-20)
 - Vỏ ngoài (`config`, `layout`, `wings`, `tower`, `rooftop`, `lobby`, `scene`) lấy từ nhánh thiết kế lượt 6–14 của user (repo cũ `B1Web`, khi đó chưa commit). Dựng từ code này ra **đúng** model user chốt (đã so từng object).
 - Sảnh trong (`sanh.py`, `main_sanh.py`, `build_sanh.py`), giảng đường (`auditorium.py`), web viewer: từ bản của Kevin, đã chỉnh cho footprint tham số (xem mục Sảnh trong).
+- Tầng 2–3 (`lophoc.py`, 2026-12-01): ý bố cục và cửa giảng đường từ bản của Ninh (dựng trên OSM cũ), viết lại trên footprint tham số, thang lấy theo tầng 1 (user chốt).
 
 ## Cấu trúc code
 - `blender/buildings/b1/build_b1.py` – entry, nạp lại package `blender/buildings/b1/b1/` mỗi lần chạy.
@@ -81,3 +82,15 @@ blender -b blender/buildings/b1/B1.blend -P blender/buildings/b1/build_b1.py
 - Xuất thành model riêng `b1_giangduong.glb` (collection `B1_Auditorium`, khai báo trong `interiors` của `b1.json`, vào bằng `Cam_AudRear`); `b1.glb` loại nó bằng `exclude=`.
 - Tầng 3–4 trong vành (sàn `level_top(2)` = 8.1 m). Tường cong phía sau đứng ngay sau mặt trong tường vành (`RING_T`), không che cửa sổ vành.
 - Mọi bán kính tính tương đối theo quạt: hàng ghế đầu cách tường sân khấu `ROW0_GAP`; số hàng tầng dưới tự tính, giới hạn để dưới sàn ban công còn `HEADROOM` = 2.2 m; phần còn lại tới tường sau là lối đi ngang ở cao độ hàng cuối. Ban công 5 hàng sát tường sau. Đèn/camera đặt theo tỉ lệ sâu hội trường (`rr(f)`).
+
+## Tầng 2–3 (`b1/lophoc.py`, trong `B1_Sanh.blend`)
+- Collection `B1_LopHoc` dựng cùng sảnh (`main_sanh.run`) vì giếng thang và thang máy nối thẳng từ tầng 1. Xuất `b1_lophoc.glb` (interior `lophoc`, vào bằng `Cam_LopHoc2Lifts34`). Ảnh ref nằm ngoài repo (thư mục "2nd, 3rd" của user, 9 ảnh); mỗi camera ghi tên ảnh nó bám theo.
+- **Thang lấy theo tầng 1** (user chốt): sảnh thang máy chồng thẳng lên sảnh sau (`sanh.Hall`): thang 3–4 tường đông, thang 1–2 tường chéo tây + cửa đơn, 2 cửa đôi trên cạnh P3–P4, phòng giữa trên phòng 104 (cửa đôi ra lối đi), cửa sổ cuối lối đi. Cầu thang chữ U cùng vị trí vế tầng 1, `u_flights` lặp mỗi tầng; dừng ở tầng 3 (lan can quanh giếng), tầng 4+ chưa làm.
+- (User vẽ trên ảnh chụp web, giải pháp tạm, không theo ref) Tầng 2–3: góc tây nam bên trái nhìn từ cầu thang **lấp bằng tường xéo** từ góc khối phòng giữa tới tường 2 cửa đôi (`SEAL_S`), 2 cửa đôi dồn sang đoạn còn lại (`LH_WEST_DOORS`), bỏ cửa sổ tây của phòng giữa; sàn/trần cắt theo tường. Tầng 1 giữ nguyên.
+- `sanh.ZS` = đáy sàn tầng 2: tường giếng thang tầng 1 dừng ở đó, phần trên giếng thuộc `lophoc.py` (trước đây sảnh tự đóng hộp giếng tới 7.35 m, đâm xuyên tầng 2). Cửa sổ chiếu nghỉ tầng 1 hạ xuống dưới sàn tầng 2.
+- Tầng 2: sàn gạch xám, ốp đá trắng vân vàng (`B1_SanhMarble`); tầng 3: sàn gạch kem, ốp nâu (`B1_LHLiftBrown`). Trần thả ô 0.6 m (`textures/ceiling_grid.jpg`), đèn panel. Gạch/trần dùng UV theo trục sảnh hoặc trục hành lang (`plan_uv`), không theo trục thế giới.
+- Phía bắc sảnh: tầng 2 là mảng tường trên lỗ mở sảnh thông tầng (d = `D_OPEN - UPPER_T`); tầng 3 là mặt sau tường sân khấu (r = `R_CUT - WALL_T`), sàn tầng 3 cắt bỏ phần giảng đường.
+- Hành lang dọc mặt trước mỗi cánh (q ∈ [0, `CORR`]) tới hết cánh (`ARM_LEN`), cuối là cột cửa sổ mặt hồi. Phòng học chưa dựng bên trong: mỗi nhịp `BAY_W` một cửa đóng trên tường ngoài hành lang. Cửa sổ mặt đứng (sau cuối vành) là tấm sáng + khung theo vị trí cụm cửa sổ vỏ ngoài.
+- Lớp tường trong dọc mặt trước ở q ∈ [`SK0`, `SK1`] = [0.05, 0.08]: không trùng mặt với kính vỏ ngoài (q = 0) hay tường sảnh/giảng đường. Đầu tường kem mặt tiền sảnh (`Lobby_F1_Walls`, cao tới 8.1 m) lấn ~0.5 m vào hành lang tầng 2 chỗ vành gặp cánh: bọc bằng trụ `PIER`, **không sửa vỏ ngoài**.
+- Cửa giảng đường (ảnh tầng 3 của Ninh): lỗ trong tường bên cạnh sân khấu (`auditorium.DOOR_R`), cửa nhựa trắng 2 cánh giữa bề dày tường; cánh cửa là object `B1_AudDoors` có `noCollide`, web đi xuyên được. Phải xuất lại cả `b1_giangduong.glb` khi đổi.
+- Web: `WalkMode.placeAt` đứng trên sàn ngay dưới camera dựng sẵn nếu sàn cách ≤ 3 m (trước đây luôn tìm từ 3.5 m xuống nên camera tầng trên rơi về tầng 1).
