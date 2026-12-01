@@ -9,12 +9,14 @@ import { config } from '../config.js';
 // hàng trăm người chung một IP công khai. Vì vậy giới hạn THEO IP để rộng; bảo vệ chính chống dò
 // mật khẩu là giới hạn theo cặp (IP, email) và chỉ đếm lần SAI.
 const MIN = 60 * 1000;
+const DAY = 24 * 60 * MIN;
 
-function limiter(redis, name, { windowMs, limit, key, skipSuccessfulRequests = false }) {
+function limiter(redis, name, { windowMs, limit, key, skipSuccessfulRequests = false, skipFailedRequests = false }) {
   return rateLimit({
     windowMs,
     limit: Math.ceil(limit * config.RATE_LIMIT_SCALE),
     skipSuccessfulRequests,              // true: request trả mã < 400 được "trả lại" lượt
+    skipFailedRequests,                  // true: request lỗi (≥ 400) được trả lại lượt – hạn mức đếm số nội dung ĐĂNG ĐƯỢC
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     keyGenerator: key ?? ((req) => ipKeyGenerator(req.ip)),
@@ -40,6 +42,14 @@ export const LIMITS = Object.freeze({
   verifyResend: { windowMs: 60 * MIN, limit: 3 },      // theo tài khoản
   passwordChange: { windowMs: 60 * MIN, limit: 5 },    // theo tài khoản
   deleteAccount: { windowMs: 60 * MIN, limit: 5 },     // theo tài khoản
+  // Nội dung do người dùng tạo (docs/decisions/007) – theo tài khoản, trừ studyStart / realtimeTicket.
+  report: { windowMs: DAY, limit: 20 },
+  luckWish: { windowMs: 60 * MIN, limit: 30 },         // số lượt xin đang mở còn bị chặn ở 10 (luck/service.js)
+  luckGift: { windowMs: DAY, limit: 50 },
+  lostCreate: { windowMs: DAY, limit: 5 },
+  lostContact: { windowMs: DAY, limit: 10 },
+  studyStart: { windowMs: 10 * MIN, limit: 60 },       // theo tài khoản; khách: theo IP (rộng vì NAT)
+  realtimeTicket: { windowMs: 10 * MIN, limit: 300 },  // theo IP (NAT); mỗi lần nối websocket một vé
 });
 
 const perUser = (req) => `u:${req.user?.id ?? ip(req)}`;
@@ -60,5 +70,12 @@ export function createLimiters(redis) {
     verifyResend: limiter(redis, 'verify-resend', { ...LIMITS.verifyResend, key: perUser }),
     passwordChange: limiter(redis, 'pw-change', { ...LIMITS.passwordChange, key: perUser }),
     deleteAccount: limiter(redis, 'delete-account', { ...LIMITS.deleteAccount, key: perUser }),
+    report: limiter(redis, 'report', { ...LIMITS.report, key: perUser, skipFailedRequests: true }),
+    luckWish: limiter(redis, 'luck-wish', { ...LIMITS.luckWish, key: perUser, skipFailedRequests: true }),
+    luckGift: limiter(redis, 'luck-gift', { ...LIMITS.luckGift, key: perUser, skipFailedRequests: true }),
+    lostCreate: limiter(redis, 'lost-create', { ...LIMITS.lostCreate, key: perUser, skipFailedRequests: true }),
+    lostContact: limiter(redis, 'lost-contact', { ...LIMITS.lostContact, key: perUser, skipFailedRequests: true }),
+    studyStart: limiter(redis, 'study-start', { ...LIMITS.studyStart, key: perUser }),
+    realtimeTicket: limiter(redis, 'rt-ticket', LIMITS.realtimeTicket),
   };
 }

@@ -47,6 +47,12 @@ const schema = z.object({
   ORIGIN_SECRETS: z.string().default(''),
   // TẠM THỜI khi deploy: bật GET /api/_debug/proxy để đo TRUST_PROXY (xem docs/BACKEND_PLAN.md mục 19, tuần 8). Đo xong tắt ngay.
   DEBUG_PROXY: z.enum(['true', 'false']).default('false'),
+  // Khóa HMAC cho định danh "người đang học" trên Redis (study/live.js) – Redis không lưu id thật của ai.
+  // Bỏ trống ở dev/test = dùng khóa đầu của SESSION_SECRETS. Production BẮT BUỘC đặt riêng (≥ 32 ký tự).
+  PRESENCE_SECRET: z.string().optional(),
+  // Websocket /ws (infra/realtime.js): giới hạn kết nối để chịu tải.
+  WS_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(100_000).default(2000),   // mỗi bản sao
+  WS_MAX_PER_IP: z.coerce.number().int().min(1).max(10_000).default(50),          // Wi-Fi trường / KTX dùng NAT
   // TẠM THỜI: chuỗi quản trị cũ, còn chấp nhận đến khi trang admin chuyển sang đăng nhập (tuần 8) rồi XÓA.
   ADMIN_TOKEN: z.string().optional(),
 }).superRefine((e, ctx) => {
@@ -70,6 +76,9 @@ const schema = z.object({
   if (e.MAIL_TRANSPORT === 'brevo' && !e.MAIL_API_KEY) bad('MAIL_API_KEY', 'MAIL_TRANSPORT=brevo cần MAIL_API_KEY');
   for (const k of list(e.ORIGIN_SECRETS)) {
     if (k.length < 32) { bad('ORIGIN_SECRETS', 'Mỗi khóa trong ORIGIN_SECRETS cần ít nhất 32 ký tự'); break; }
+  }
+  if (!e.PRESENCE_SECRET || e.PRESENCE_SECRET.length < 32 || PLACEHOLDER_SECRET.test(e.PRESENCE_SECRET)) {
+    bad('PRESENCE_SECRET', 'Production phải đặt PRESENCE_SECRET riêng, ngẫu nhiên, ≥ 32 ký tự');
   }
   if (e.RATE_LIMIT_SCALE > 1) bad('RATE_LIMIT_SCALE', 'Không được nới rate limit ở production (chỉ dùng khi đo tải)');
 });
@@ -98,6 +107,7 @@ function load() {
     ...e,
     isProd: e.NODE_ENV === 'production',
     SESSION_SECRETS: list(e.SESSION_SECRETS),
+    PRESENCE_SECRET: e.PRESENCE_SECRET || list(e.SESSION_SECRETS)[0],
     APP_ORIGINS: list(e.APP_ORIGINS),
     ORIGIN_SECRETS: list(e.ORIGIN_SECRETS),
     RUN_MIGRATIONS: e.RUN_MIGRATIONS === 'true',

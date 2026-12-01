@@ -8,10 +8,13 @@ const toRegex = (pattern) =>
   new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9-]+')}$`, 'i');
 const allowed = config.APP_ORIGINS.map(toRegex);
 
+/** Origin có nằm trong APP_ORIGINS không – dùng chung cho websocket (infra/realtime.js). */
+export const isAllowedOrigin = (origin) => Boolean(origin) && allowed.some((re) => re.test(origin));
+
 export function sameOrigin(req, res, next) {
   if (SAFE.has(req.method)) return next();
   const origin = req.get('origin');
-  if (!origin || !allowed.some((re) => re.test(origin))) {
+  if (!isAllowedOrigin(origin)) {
     return res.status(403).json({ error: 'Nguồn yêu cầu không hợp lệ', code: 'BAD_ORIGIN' });
   }
   const hasBody = Number(req.get('content-length') ?? 0) > 0 || req.get('transfer-encoding');

@@ -17,7 +17,7 @@ async function sendHttp(msg) {
   const res = await fetch(config.MAIL_API_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${config.MAIL_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: config.MAIL_FROM, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html }),
+    body: JSON.stringify({ from: config.MAIL_FROM, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html, ...(msg.replyTo && { reply_to: msg.replyTo }) }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`Gửi email lỗi: HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
@@ -29,7 +29,7 @@ async function sendBrevo(msg) {
   if (!res.ok) throw new Error(`Brevo lỗi: HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
 }
 
-/** Gửi một email { to, subject, text, html }. Ném lỗi nếu thất bại – worker outbox sẽ thử lại. */
+/** Gửi một email { to, subject, text, html, replyTo? }. Ném lỗi nếu thất bại – worker outbox sẽ thử lại. */
 export async function sendMail(msg) {
   switch (config.MAIL_TRANSPORT) {
     case 'smtp':

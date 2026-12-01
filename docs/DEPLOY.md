@@ -194,10 +194,11 @@ Chạy trên máy, **lưu vào trình quản lý mật khẩu hoặc ghi chú ri
 ```bash
 # Mỗi lệnh chạy 2 lần: một cho staging, một cho production
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # SESSION_SECRETS
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # PRESENCE_SECRET
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"         # ORIGIN_SECRET
 ```
 
-Bốn giá trị: `SESSION_SECRETS` staging, `SESSION_SECRETS` production, `ORIGIN_SECRET` staging, `ORIGIN_SECRET` production. **Staging và production không dùng chung bí mật.**
+Sáu giá trị: `SESSION_SECRETS`, `PRESENCE_SECRET`, `ORIGIN_SECRET`, mỗi thứ một bản staging và một bản production. **Staging và production không dùng chung bí mật.**
 
 ### 3.3 Neon (Postgres)
 
@@ -276,6 +277,7 @@ Làm **staging trước**, kiểm tra xong mới làm production.
 | `REDIS_URL` | Upstash staging | Upstash production |
 | `SESSION_SECRETS` | bí mật staging | bí mật production |
 | `ORIGIN_SECRETS` | `ORIGIN_SECRET` staging | `ORIGIN_SECRET` production |
+| `PRESENCE_SECRET` | bí mật staging | bí mật production |
 | `APP_ORIGINS` | `https://b1-soict-3-d-*.vercel.app` | `https://b1-soict-3-d.vercel.app` |
 | `APP_URL` | URL preview cố định của nhánh `dev` (mục 3.8) | `https://b1-soict-3-d.vercel.app` |
 | `TRUST_PROXY` | `2` (tạm, đo lại ở mục 3.9) | `2` (tạm) |
@@ -288,6 +290,10 @@ Làm **staging trước**, kiểm tra xong mới làm production.
 | `LOG_LEVEL` | `info` | `info` |
 | `DEBUG_PROXY` | `true` (chỉ trong lúc đo, mục 3.9) | `false` |
 | `ADMIN_TOKEN` | **không đặt** | **không đặt** |
+
+**Websocket (`/ws`, xem `docs/decisions/008`):** rewrite của Vercel không chuyển tiếp websocket, nên frontend nối thẳng
+URL Render. Đặt biến build `VITE_WS_URL=wss://<tên service>.onrender.com` cho project Vercel (staging / production tương ứng).
+`APP_ORIGINS` đã đủ cho bắt tay (server kiểm tra header `Origin`). Không cần mở thêm cổng: websocket dùng chung cổng HTTP.
 
 `RUN_MIGRATIONS=true` an toàn vì migration dùng `DATABASE_URL_DIRECT` và có `pg_advisory_lock`.
 

@@ -5,10 +5,12 @@ import { AppError } from '../shared/errors.js';
 export function errorHandler(err, req, res, _next) {
   if (err instanceof AppError) return res.status(err.status).json({ error: err.message, code: err.code });
   if (err instanceof ZodError) {
-    const first = err.issues[0];
-    return res.status(400).json({
+    // Nội dung có từ cấm (shared/text.js) → 422 CONTENT_REJECTED; mọi lỗi dữ liệu khác → 400 VALIDATION.
+    const rejected = err.issues.find((i) => i.params?.code === 'CONTENT_REJECTED');
+    const first = rejected ?? err.issues[0];
+    return res.status(rejected ? 422 : 400).json({
       error: first?.message ?? 'Dữ liệu không hợp lệ',
-      code: 'VALIDATION',
+      code: rejected ? 'CONTENT_REJECTED' : 'VALIDATION',
       fields: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
     });
   }
