@@ -27,7 +27,7 @@ jobs:
       CONTENT_DIR: ../web/public/data
       ADMIN_TOKEN: token-cu-chi-de-test
     steps:
-      - uses: actions/checkout@v4          # không cần LFS: test không đọc model
+      - uses: actions/checkout@v7          # không cần LFS: test không đọc model
       - uses: actions/setup-node@v4
         with:
           node-version: 22
