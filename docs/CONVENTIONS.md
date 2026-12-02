@@ -21,9 +21,15 @@
 | Tiền tố | Ý nghĩa | Web xử lý |
 |---|---|---|
 | `B1_...` | Mesh hiển thị của nhà B1 | Hiển thị |
-| `COL_...` | Mesh va chạm đơn giản (hộp) | Ẩn, dùng cho đi bộ |
+| `COL_...` | Mesh va chạm đơn giản (sàn, tường; không ghế/chi tiết). Sàn: `COL_<Phong>_Floor*`, tường: `COL_<Phong>_Wall*` | Ẩn, dùng cho đi bộ. **Chọn theo từng file glb:** file nào có `COL_*` thì chỉ dùng chúng, file không có thì dùng mesh hiển thị |
 | `POI_...` | Empty đánh dấu điểm thông tin | Gắn hotspot |
 | `Cam_...` | Camera góc nhìn đẹp | Nút góc nhìn / tour |
+| `Spawn_...` | Empty: chỗ người/avatar xuất hiện (`Spawn_Sanh`, `Spawn_GiangDuong`), đặt đúng mặt sàn | Đặt avatar ở đó, nhìn theo hướng của empty |
+| `Portal_<Tu>To<Den>` | Empty: vòng dịch chuyển, custom property `target` (tên `Spawn_*` đích) và `radius` (m) | Avatar bước vào bán kính thì dịch chuyển tới `target` (đang ở file glb khác) |
+
+Hướng của `Spawn_*` / `Portal_*`: **hướng nhìn = trục −Z cục bộ của node trong Three.js** (cùng quy ước camera; trong Blender là trục +Y cục bộ của empty, mũi tên empty chỉ hướng đó). Lấy yaw bằng `new THREE.Vector3(0, 0, -1).applyQuaternion(node.getWorldQuaternion(q))`; **không** dùng `getWorldDirection` (cho empty nó trả +Z).
+
+Hiện có: `Spawn_GiangDuong` + `Portal_GiangDuongToSanh` (trong `b1_giangduong.glb`). Còn thiếu ở `b1_sanh.glb`: `Spawn_Sanh`, `Portal_SanhToGiangDuong` (đích `Spawn_GiangDuong`), `COL_Sanh_*`.
 
 Mỗi tòa nhà xuất **một** file: `web/public/models/buildings/<id>/<id>.glb`, `<id>` viết thường (`b1`, `c1`).
 

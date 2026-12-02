@@ -54,24 +54,28 @@ export class WalkMode {
   }
 
   /**
-   * Mesh dùng để va chạm / đứng lên. Ưu tiên mesh COL_* nếu Blender có xuất; không thì lấy mọi mesh
-   * tòa nhà trừ đồ nội thất và vật liệu trong suốt.
+   * Mesh dùng để va chạm / đứng lên, chọn RIÊNG TỪNG MODEL (glb vỏ ngoài, mỗi phòng một glb): model nào có mesh
+   * COL_* thì chỉ dùng COL_*; model chưa có thì lấy mọi mesh trừ đồ nội thất và vật liệu trong suốt.
+   * (Chọn chung cả tòa nhà thì một model có COL_* làm các model còn lại mất va chạm.)
    */
   collectSolids() {
-    const col = [];
-    const list = [];
+    const solids = [];
     for (const b of this.ctx.world.buildings.values()) {
       b.root.updateMatrixWorld(true);
-      b.root.traverse((o) => {
-        if (!o.isMesh) return;
-        if (o.name.startsWith('COL_')) { col.push(o); return; }
-        if (SKIP_NAME.test(o.name) || SKIP_NAME.test(o.parent?.name ?? '') || WalkMode.passable(o)) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        if (mats.every((m) => m.transparent || m.opacity < 1 || m.transmission > 0)) return;
-        list.push(o);
-      });
+      for (const part of b.root.children) {   // glb vỏ ngoài (hoặc khối tạm) và Interior_<id>
+        const col = [];
+        const list = [];
+        part.traverse((o) => {
+          if (!o.isMesh) return;
+          if (o.name.startsWith('COL_')) { col.push(o); return; }
+          if (SKIP_NAME.test(o.name) || SKIP_NAME.test(o.parent?.name ?? '') || WalkMode.passable(o)) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          if (mats.every((m) => m.transparent || m.opacity < 1 || m.transmission > 0)) return;
+          list.push(o);
+        });
+        solids.push(...(col.length ? col : list));
+      }
     }
-    const solids = col.length ? col : list;
     this.materials = [...new Set(solids.flatMap((o) => (Array.isArray(o.material) ? o.material : [o.material])))];
     return solids;
   }

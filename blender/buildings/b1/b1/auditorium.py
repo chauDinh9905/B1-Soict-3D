@@ -152,15 +152,24 @@ def build_auditorium(root, info):
     n_orch = max(1, min(n_fit, n_head))
     z_last = z0 + FLOOR0 + (n_orch - 1) * ORCH_RISE
 
+    # Collision proxies (COL_*): the same floors and walls without seats, battens or decoration.
+    # The web's WalkMode uses them instead of the visible meshes of this model (hidden in the browser).
+    col_f, col_w = MB('COL_Aud_Floor'), MB('COL_Aud_Wall')
+    CM = 'B1_AudFloor'                              # any material: cleared before export
+
     # ---------------- shell ----------------
     shell = MB('B1_AudShell')
     prism(shell, outline, z0 - 0.4, z0, 'B1_AudFloor')
+    prism(col_f, outline, z0 - 0.4, z0, CM)
     for i in range(n_orch):                         # stepped orchestra floor
         r0 = r_row0 + i * ROW_T
-        prism(shell, fan.ring(r0, min(r0 + ROW_T, fan.R_IN)), z0, z0 + FLOOR0 + i * ORCH_RISE, 'B1_AudFloor')
+        poly, top = fan.ring(r0, min(r0 + ROW_T, fan.R_IN)), z0 + FLOOR0 + i * ORCH_RISE
+        prism(shell, poly, z0, top, 'B1_AudFloor')
+        prism(col_f, poly, z0, top, CM)
     r_back = r_row0 + n_orch * ROW_T                # rear cross-aisle at the last row's level, up to the rear wall
     if r_back < fan.R_IN - 0.05:
         prism(shell, fan.ring(r_back, fan.R_IN), z0, z_last, 'B1_AudFloor')
+        prism(col_f, fan.ring(r_back, fan.R_IN), z0, z_last, CM)
     # walls (all outline edges), wood lower / cream upper, plus vertical battens.
     # The two side walls get a door opening next to the stage, to the floor-3 corridors (lophoc.py; photo tầng 3)
     door_pts = [(fan.edge_pt(ed, fan.R_CUT + DOOR_R[0]), fan.edge_pt(ed, fan.R_CUT + DOOR_R[1])) for ed in (0, 1)]
@@ -185,11 +194,13 @@ def build_auditorium(root, info):
             pa, pb = a + u * t0, a + u * t1
             prism(shell, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0, ztop, 'B1_AudWall')
             prism(shell, [pa, pb, pb - nrm * 0.06, pa - nrm * 0.06], z0, z0 + 4.6, 'B1_AudWood')
+            prism(col_w, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0, ztop, CM)
         if gap:                                     # lintel over the opening, threshold across the wall
             pa, pb = a + u * gap[0], a + u * gap[1]
             prism(shell, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0 + DOOR_H, ztop, 'B1_AudWall')
             prism(shell, [pa, pb, pb - nrm * 0.06, pa - nrm * 0.06], z0 + DOOR_H, z0 + 4.6, 'B1_AudWood')
             prism(shell, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0 - 0.06, z0, 'B1_AudFloor')
+            prism(col_f, [pa, pb, pb + nrm * WALL_T, pa + nrm * WALL_T], z0 - 0.06, z0, CM)   # threshold: walk out to the corridor
         for k in range(int(length / 0.9)):
             s = 0.45 + k * 0.9
             if gap and gap[0] - 0.1 < s < gap[1] + 0.05:
@@ -216,8 +227,10 @@ def build_auditorium(root, info):
         return fan.arc(r1, t0, t1, 0.2) + fan.arc(r0, t1, t0, 0.2)
 
     prism(stage, sector(fan.R_CUT, r_front, -sa, sa), z0, z0 + STAGE_H, 'B1_AudStageWood')
+    prism(col_f, sector(fan.R_CUT, r_front, -sa, sa), z0, z0 + STAGE_H, CM)
     for ra, rb, hz in ((r_front, r_front + 0.3, 0.30), (r_front + 0.3, r_front + 0.6, 0.15)):
         prism(stage, sector(ra, rb, sa - 0.14, sa), z0, z0 + hz, 'B1_AudStageWood')                     # 2 steps
+        prism(col_f, sector(ra, rb, sa - 0.14, sa), z0, z0 + hz, CM)
     pol = fan.pol
     stage.build(coll)
 
@@ -331,10 +344,13 @@ def build_auditorium(root, info):
     prism(bal, fan.ring(r_edge - 0.05, r_edge + 0.12), z0 + BAL_Z, z0 + BAL_Z + 1.0, 'B1_AudConcrete')  # parapet
     prism(bal, fan.ring(r_edge - 0.05, r_edge + 0.12), z0 + BAL_Z + 1.0, z0 + BAL_Z + 1.06, 'B1_AudRail')
     prism(bal, fan.ring(r_edge - 0.05, r_edge + 0.25), z0 + BAL_Z - SLAB_T - 0.6, z0 + BAL_Z - SLAB_T + 0.01, 'B1_AudConcrete')  # fascia hanging below the deck
+    prism(col_f, fan.ring(r_edge, fan.R_IN), z0 + BAL_Z - SLAB_T, z0 + BAL_Z, CM)
+    prism(col_w, fan.ring(r_edge - 0.05, r_edge + 0.12), z0 + BAL_Z, z0 + BAL_Z + 1.06, CM)            # parapet
     rows_r0 = r_edge + 0.45
     for i in range(N_BAL):
         r = rows_r0 + i * ROW_T
         prism(bal, fan.ring(r, r + ROW_T), z0 + BAL_Z, z0 + BAL_Z + (i + 1) * BAL_RISE, 'B1_AudFloor')
+        prism(col_f, fan.ring(r, r + ROW_T), z0 + BAL_Z, z0 + BAL_Z + (i + 1) * BAL_RISE, CM)
     bal.build(coll)
     desks, chairs = MB('B1_AudBalDesks'), MB('B1_AudBalChairs')
     for i in range(N_BAL):
@@ -380,4 +396,34 @@ def build_auditorium(root, info):
     cam('Cam_AudRear', r_last, -0.45, z_last + 1.7, rr(0.3), 0.25, z0 + 3.5, 16)
     cam('Cam_AudBoard', r_last - 1.0, -0.35, z_last + 1.6, fan.R_CUT + 1.0, 0.05, z0 + 2.8, 22)
     cam('Cam_AudPlan', rr(0.5), 0.0, z0 + 44.0 * depth / 11.5, rr(0.5), 0.0, z0, 38)   # 11.5 m = first hall depth
+
+    # ---------------- collision proxies, spawn and portal (web: WalkMode / avatar) ----------------
+    for mb in (col_f, col_w):
+        ob = mb.build(coll)
+        ob.data.materials.clear()                   # no material: the browser never draws them
+        ob.hide_render = True
+        ob.display_type = 'WIRE'
+
+    def marker(name, p, heading, **props):
+        """Empty on the floor at p (x, y, z), looking along `heading` (its local +Y; -Z in three.js, like a camera)."""
+        ob = bpy.data.objects.new(name, None)
+        ob.empty_display_type = 'SINGLE_ARROW'
+        ob.empty_display_size = 0.8
+        ob.location = p
+        ob.rotation_euler = Vector((heading.x, heading.y, 0.0)).to_track_quat('Y', 'Z').to_euler()
+        for k, v in props.items():
+            ob[k] = v
+        coll.objects.link(ob)
+
+    # Arrival point: on the floor between the stage and the first row, looking at the seats (away from the centre C).
+    ps = fan.pol(fan.R_CUT + 2.6, th0)
+    marker('Spawn_GiangDuong', (ps.x, ps.y, z0), ps - C)
+    # Exit: just inside the east side door (EXIT sign), looking at it. Entering the circle takes the avatar to Spawn_Sanh.
+    da, db = max(door_pts, key=lambda d: d[0].x + d[1].x)
+    dc = (da + db) / 2
+    nin = Vector((-(db - da).y, (db - da).x)).normalized()
+    if nin.dot(cen - dc) < 0:
+        nin = -nin
+    pp = dc + nin * 1.2
+    marker('Portal_GiangDuongToSanh', (pp.x, pp.y, z0), -nin, target='Spawn_Sanh', radius=1.0)
     return coll
