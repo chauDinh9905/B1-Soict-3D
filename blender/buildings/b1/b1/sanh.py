@@ -32,6 +32,7 @@ import bpy
 from mathutils import Vector
 
 from .auditorium import fan_of
+from .collision import collect, marker
 from .config import level_top
 from .lobby import BANK_Z, LANDING_Z, NS, REC, SHOP_WALL_D, f1_layout, lerp_arc, unit_split
 from .materials import image_material, principled
@@ -899,6 +900,43 @@ def add_lights_and_cameras(g, h, coll):
     cam('Cam_SanhPlan', fr.w(X_C, 1.0), 62.0, fr.w(X_C, 1.0), 0.0, 30)
 
 
+def stair_panels(h, z0, story):
+    """Tấm chắn va chạm (vô hình) quanh một tầng cầu thang chữ U, để không bước hụt: hai mép khe giữa hai vế, mép tây
+    vế 1, và tấm bịt đầu các khe (khe rộng ~0.2 m không có sàn, một tia va chạm của web lọt qua được)."""
+    (a0, a1), (c0, _) = STAIR_A1, STAIR_A2
+    b0, b1, top = STAIR_B0, STAIR_B0 + N_RISE * TREAD, 1.25
+
+    def face(aa, ba, ab, bb, lo0, lo1, hi0, hi1):
+        p, q = h.r(aa, ba), h.r(ab, bb)
+        return [(p.x, p.y, lo0), (q.x, q.y, lo1), (q.x, q.y, hi1), (p.x, p.y, hi0)]
+
+    zl, zt = z0 + story / 2, z0 + story + top
+    out = [face(a, b0, a, b1, z0, zl, zt, zl + top) for a in (a1, c0)]           # hai mép khe giữa: từ vế 1 tới quá vế 2
+    out.append(face(a1 - 0.05, b0, c0 + 0.05, b0, z0, z0, zt, zt))               # bịt hai đầu khe giữa
+    out.append(face(a1 - 0.05, b1, c0 + 0.05, b1, z0, z0, zl + top, zl + top))
+    out.append(face(a0 - 0.02, b0, a0 - 0.02, b1, z0, zl, z0 + top, zl + top))   # mép tây vế 1
+    out.append(face(PASS_A - 0.04, b0, a0 + 0.02, b0, z0, z0, z0 + top, z0 + top))
+    return out
+
+
+def add_collision(g, h, coll):
+    """COL_Sanh_*, Spawn_Sanh, Portal_SanhToGiangDuong. Kính (B1_SanhGlass) không va chạm, như WalkMode vẫn làm."""
+    collect(coll, 'COL_Sanh_Floor', [('B1_SanhFloor', None), ('B1_SanhHallFloor', None), ('B1_SanhCorrFloor', None),
+                                     ('B1_SanhStair', {'B1_SanhStairStone'})])
+    fr = g.fr
+    collect(coll, 'COL_Sanh_Wall', [
+        ('B1_SanhWalls', None), ('B1_SanhHall', None), ('B1_SanhMarble', None),
+        ('B1_SanhLifts', {'B1_Steel'}),
+        ('B1_SanhReception', {'B1_SanhLogo', 'B1_SanhCounter', 'B1_SanhDeskTop'}),       # bỏ chữ đồng
+        ('B1_SanhDoors', {'B1_SanhAlu', 'B1_SanhFrosted', 'B1_SanhAluGrey', 'B1_GlassDark', 'B1_Steel',
+                          'B1_SanhSteelDark', 'B1_SanhDaylight'}),
+        ('B1_SanhStair', {'B1_SanhPaint'})], panels=stair_panels(h, Z0, STORY))
+    ps = g.lay['c0'] + g.lay['n'] * (REC - 3.5)            # trong cửa chính, nhìn quầy lễ tân
+    marker(coll, 'Spawn_Sanh', ps, Z0, fr.w(X_C, COUNTER_D) - ps)
+    d3 = dict(LIFTS_E)['3']                                # cổng lên giảng đường (tầng 3): trước cửa thang máy 3
+    marker(coll, 'Portal_SanhToGiangDuong', fr.w(h.XE - 1.0, d3), Z0, fr.rt, target='Spawn_GiangDuong', radius=0.8)
+
+
 def build_sanh(parent, info, arc):
     """Dựng sảnh vào collection B1_Sanh (thứ được xuất ra web)."""
     PLAN_LABELS.clear()
@@ -918,6 +956,7 @@ def build_sanh(parent, info, arc):
     for mb in (hall, lifts, doors, ceil, lights):
         mb.build(coll)
     add_lights_and_cameras(g, h, coll)
+    add_collision(g, h, coll)
     print(f'Sảnh sau: XE={h.XE:.2f} XW={h.XW:.2f} góc d={h.dE:.2f}/{h.dW:.2f} chân thang d={HALL_S + REAR_B - STAIR_B0:.2f}')
     p3, p4 = g.fr.loc(h.P3), g.fr.loc(h.P4)
     print(f'Phần tây: P3=({p3[0]:.2f}, {g.fr.dd(h.P3):.2f}) P4=({p4[0]:.2f}, {g.fr.dd(h.P4):.2f}) '

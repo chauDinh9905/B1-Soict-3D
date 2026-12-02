@@ -156,7 +156,7 @@ def wing_names(info):
     return names
 
 
-def build_wings(info, coll, lay):
+def build_wings(info, coll, lay, col):
     """info: lay.build_parts(); lay (the layout module) also names the edges getting the gable treatment
     (END_EDGES, window column at gable_win_t), the sign (SIGN_EDGE) and a plain wall without parapet
     (PLAIN_EDGES, the corner bays behind the stair tower)."""
@@ -166,6 +166,7 @@ def build_wings(info, coll, lay):
             by_edge.setdefault(frozenset((p['refs'][i], p['refs'][(i + 1) % len(p['refs'])])), []).append(p)
 
     rnd = random.Random(7)
+    # col: collision MB, one plain quad per facade edge (the windows alone are 50k triangles)
     lobby = info[ENTRANCE_PART]['pts'] if ENTRANCE_PART in info else None
     for wid, name in wing_names(info).items():
         p = info[wid]
@@ -180,6 +181,7 @@ def build_wings(info, coll, lay):
                 continue
             a, b = pts[i], pts[(i + 1) % n_pts]
             n = right_normal(b - a)
+            col.face([V3(a, z0), V3(b, z0), V3(b, p['h']), V3(a, p['h'])], 'B1_Wall', (n.x, n.y, 0.0))
             ext = (corner_ext(pts[i - 1], a, b), corner_ext(a, b, pts[(i + 2) % n_pts]))
             if key in lay.END_EDGES:
                 win_t = lay.gable_win_t(ra, rb)

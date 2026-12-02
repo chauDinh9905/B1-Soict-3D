@@ -11,4 +11,4 @@ Mọi thứ riêng của nhà B1.
 | `_backup/` | Bản cũ trước các lần đổi lớn |
 
 File glb xuất ra: `web/public/models/buildings/b1/` (xem `README.md` gốc repo).
-Việc giai đoạn 1: thêm collection `B1_Collision` chứa các hộp `COL_*` và các Empty `POI_*` cho hotspot.
+Va chạm `COL_*`, `Spawn_*`, `Portal_*`: `b1/collision.py` (xem `docs/CONVENTIONS.md` mục 3). Chưa có Empty `POI_*` cho hotspot.

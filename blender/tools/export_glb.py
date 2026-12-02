@@ -5,7 +5,7 @@ Chạy từ thư mục gốc repo (Windows và Linux như nhau):
 
 Chỉ xuất object nằm TRONG collection chỉ định (kể cả collection con):
 - mesh hiển thị (bỏ object tắt render),
-- các object đặc biệt Cam_*, POI_*, COL_*, ROOM_*, DOOR_* của RIÊNG khối đó, kể cả khi tắt render.
+- các object đặc biệt Cam_*, POI_*, COL_*, ROOM_*, DOOR_*, Spawn_*, Portal_* của RIÊNG khối đó, kể cả khi tắt render.
 Bản cũ lấy Cam_/POI_/COL_ của cả file .blend nên xuất theo tầng bị trùng – đã sửa.
 
 Script cũng cảnh báo DOOR_* có cha (tọa độ trong .glb sẽ là tọa độ cục bộ, script manifest đọc sai).
@@ -26,7 +26,7 @@ import sys
 
 import bpy
 
-SPECIAL = ('Cam_', 'POI_', 'COL_', 'ROOM_', 'DOOR_')
+SPECIAL = ('Cam_', 'POI_', 'COL_', 'ROOM_', 'DOOR_', 'Spawn_', 'Portal_')
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if len(args) < 2:
