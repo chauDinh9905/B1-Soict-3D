@@ -13,6 +13,7 @@ import { TourFeature } from '../features/tour/TourFeature.js';
 import { MinimapFeature } from '../features/minimap/MinimapFeature.js';
 import { FeedbackFeature } from '../features/feedback/FeedbackFeature.js';
 import { AuthFeature } from '../features/auth/AuthFeature.js';
+import { LostItemsFeature } from '../features/lost-items/LostItemsFeature.js';
 import { setupDebug } from '../shared/debug.js';
 
 /**
@@ -29,6 +30,7 @@ const FEATURES = [
   MinimapFeature,
   FeedbackFeature,
   AuthFeature,
+  LostItemsFeature,        // sau NavigationFeature: update() chiếu ghim 3D lên màn hình sau khi camera đã di chuyển
 ];
 
 export class App {

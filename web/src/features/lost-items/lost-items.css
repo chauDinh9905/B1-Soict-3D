@@ -1,0 +1,91 @@
+@import '../../styles/tokens.css';
+
+/* Nút mở bảng: vòng 50 px + nhãn bên dưới (docs/UI.md 5.3) */
+.lost-fab { position: absolute; right: 16px; bottom: max(24px, env(safe-area-inset-bottom)); z-index: var(--z-hud); display: grid;
+  justify-items: center; gap: 8px; width: 82px; padding: 0; border: 0; background: none; color: var(--on-dark-2);
+  font: 700 12px/1 var(--font); cursor: pointer; text-shadow: 0 1px 3px black; }
+.lost-fab[hidden] { display: none; }
+.lost-fab__ring { display: grid; place-items: center; width: 50px; height: 50px; border-radius: var(--r-round);
+  border: 1px solid var(--glass-line); background: var(--glass); backdrop-filter: var(--blur); color: white; }
+.lost-fab:hover .lost-fab__ring, .lost-fab:focus-visible .lost-fab__ring { border-color: var(--gold); color: var(--gold); }
+.lost-fab:hover .lost-fab__text, .lost-fab:focus-visible .lost-fab__text { color: white; }
+
+/* Bảng chức năng: kính tối đặc, bo --r-panel, viền dưới tiêu đề mảnh đỏ (docs/UI.md 6.4) */
+.lost-panel { position: absolute; top: 16px; right: 16px; bottom: 16px; z-index: var(--z-panel); display: flex; flex-direction: column;
+  width: min(380px, calc(100% - 32px)); border: 1px solid var(--glass-line); border-radius: var(--r-panel); overflow: hidden;
+  background: var(--glass-solid); color: white; font: 400 15px/1.35 var(--font); }
+.lost-panel[hidden] { display: none; }
+.lost-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--red); }
+.lost-head h2 { margin: 0; font-size: 16px; font-weight: 900; }
+.lost-x { width: var(--touch); height: var(--touch); margin: -8px -8px -8px 0; border: 0; background: none; color: white; font-size: 26px; cursor: pointer; }
+.lost-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--glass-line); }
+.lost-tabs[hidden] { display: none; }
+.lost-tabs button { min-height: var(--touch); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--on-dark-2);
+  font: 700 13px var(--font); cursor: pointer; }
+.lost-tabs button.is-on { color: white; border-bottom-color: var(--gold); }
+.lost-body { flex: 1; overflow: auto; padding: 14px 16px 18px; }
+
+.lost-note { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-btn); background: color-mix(in srgb, white 10%, transparent); font-size: 14px; }
+.lost-note[hidden] { display: none; }
+.lost-note.is-bad { border-left: 3px solid var(--red); }
+.lost-empty, .lost-hint { margin: 8px 0; color: var(--on-dark); font-size: 12px; line-height: 1.45; }
+.lost-empty { font-size: 14px; }
+
+.lost-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.lost-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--glass-line); border-radius: var(--r-pill); background: none;
+  color: var(--on-dark); font: 700 12px var(--font); cursor: pointer; }
+.lost-chip.is-on { border-color: var(--gold); color: white; background: color-mix(in srgb, var(--gold) 16%, transparent); }
+
+.lost-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lost-card { display: grid; gap: 4px; width: 100%; padding: 10px 12px; border: 1px solid var(--glass-line); border-radius: var(--r-btn);
+  background: color-mix(in srgb, white 6%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lost-card:hover { border-color: var(--gold); }
+.lost-card__top { display: flex; align-items: center; gap: 8px; }
+.lost-card__top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lost-card__meta { color: var(--on-dark); font-size: 12px; }
+.lost-badge { flex: none; padding: 2px 8px; border-radius: 10px; background: var(--gold); color: var(--navy); font: 900 11px var(--font); }
+
+.lost-detail__head { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.lost-detail__head h3 { margin: 0; font-size: 18px; font-weight: 900; overflow-wrap: anywhere; }
+.lost-desc { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.lost-form { display: grid; gap: 12px; }
+.lost-field { display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: var(--on-dark-2); }
+.lost-form input[type='text'], .lost-form input[type='date'], .lost-form textarea, .lost-form select, .lost-filter select {
+  width: 100%; min-height: var(--touch); padding: 10px 12px; border: 1px solid var(--glass-line); border-radius: var(--r-btn);
+  background: color-mix(in srgb, white 8%, transparent); color: white; font: 400 15px var(--font); }
+.lost-filter select { width: auto; min-height: 36px; padding: 0 10px; font-size: 12px; }
+.lost-form select option, .lost-filter select option { color: var(--ink); }
+.lost-form textarea { resize: vertical; }
+.lost-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.lost-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--gold); }
+.lost-place { display: grid; gap: 4px; padding: 12px; border: 1px dashed var(--glass-line); border-radius: var(--r-btn); }
+.lost-gate { display: grid; gap: 10px; justify-items: start; padding: 12px; border-radius: var(--r-btn); background: color-mix(in srgb, white 8%, transparent); }
+.lost-gate p { margin: 0; }
+.lost-more { margin-top: 12px; }
+
+/* Nút pill: mỗi màn hình một nút đỏ chính (docs/UI.md 5.4) */
+.lost-actions { display: grid; gap: 10px; margin-top: 16px; }
+.lost-actions--row { grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 8px; }
+.lost-pill { min-height: 46px; padding: 0 20px; border: 1px solid var(--glass-line); border-radius: var(--r-pill); background: var(--glass);
+  color: white; font: 900 13px var(--font); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.lost-pill--main { border-color: var(--red); background: var(--red); box-shadow: 0 8px 30px color-mix(in srgb, var(--red) 50%, transparent); }
+.lost-pill:disabled { opacity: .55; cursor: progress; }
+.lost-actions--row .lost-pill { padding: 0 8px; font-size: 11px; letter-spacing: .04em; }
+.lost-link { padding: 8px 0; border: 0; background: none; color: var(--gold); font: 700 13px var(--font); cursor: pointer; }
+.lost-link--quiet { color: var(--on-dark); font-weight: 400; text-decoration: underline; }
+.lost-mine { display: grid; gap: 4px; }
+.lost-mine__row { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+
+.is-picking { cursor: crosshair; }
+.lost-panel :focus-visible, .lost-fab:focus-visible, .pin:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .lost-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 70%; border-radius: var(--r-panel) var(--r-panel) 0 0;
+    padding-bottom: env(safe-area-inset-bottom); }
+  .lost-fab { right: 14px; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 160px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lost-panel { animation: lost-in .18s ease-out; }
+  @keyframes lost-in { from { opacity: 0; transform: translateY(8px); } }
+}
