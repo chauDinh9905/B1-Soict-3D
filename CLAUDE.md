@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Tổng quan
-Website 3D tham quan khuôn viên ĐH Bách khoa Hà Nội. Giai đoạn 1 chỉ có nhà B1 và khu vực xung quanh. Kế hoạch đầy đủ: `docs/PLAN.md`. Hợp đồng API: `docs/API.md`. Quy ước: `docs/CONVENTIONS.md`.
+Website 3D tham quan khuôn viên ĐH Bách khoa Hà Nội. Giai đoạn 1 chỉ có nhà B1 và khu vực xung quanh. Kế hoạch đầy đủ: `docs/PLAN.md`. Hợp đồng API: `docs/API.md`. Quy ước: `docs/CONVENTIONS.md`. **Giao diện web (màu, font, thành phần, bố cục): đọc `docs/UI.md` trước khi viết HTML/CSS cho feature** (bản nháp, chờ nhóm duyệt).
 
 Ba tầng, mỗi tầng một thư mục: `blender/` (làm khối 3D, Python) → xuất `.glb` → `web/` (Three.js + Vite) ↔ `server/` (Express + SQLite). Chi tiết mô hình B1 (tên object, camera, hướng bắc, cụm cửa sổ) nằm trong `.claude/CLAUDE.md`; đọc file đó trước khi sửa `blender/`.
 
