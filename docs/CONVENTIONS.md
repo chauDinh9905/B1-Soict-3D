@@ -29,7 +29,16 @@
 
 Hướng của `Spawn_*` / `Portal_*`: **hướng nhìn = trục −Z cục bộ của node trong Three.js** (cùng quy ước camera; trong Blender là trục +Y cục bộ của empty, mũi tên empty chỉ hướng đó). Lấy yaw bằng `new THREE.Vector3(0, 0, -1).applyQuaternion(node.getWorldQuaternion(q))`; **không** dùng `getWorldDirection` (cho empty nó trả +Z).
 
-Hiện có: `Spawn_GiangDuong` + `Portal_GiangDuongToSanh` (trong `b1_giangduong.glb`). Còn thiếu ở `b1_sanh.glb`: `Spawn_Sanh`, `Portal_SanhToGiangDuong` (đích `Spawn_GiangDuong`), `COL_Sanh_*`.
+Hiện có (2026-12-02), cả 4 glb của B1 đều có `COL_*`:
+
+| glb | Sàn / tường | Điểm đánh dấu |
+|---|---|---|
+| `b1.glb` | `COL_Ngoai_Floor` (thềm), `COL_Ngoai_Wall` (mặt tiền tầng 1–2, kính chặn, **cửa chính mở**), `COL_Ngoai_Wing` (cánh nhà) | |
+| `b1_sanh.glb` | `COL_Sanh_Floor`, `COL_Sanh_Wall` | `Spawn_Sanh`, `Portal_SanhToGiangDuong` (trước cửa thang máy 3) |
+| `b1_lophoc.glb` | `COL_LopHoc2_*`, `COL_LopHoc3_*` | |
+| `b1_giangduong.glb` | `COL_Aud_Floor`, `COL_Aud_Wall` | `Spawn_GiangDuong`, `Portal_GiangDuongToSanh` (cửa phụ phía đông; cửa phụ phía tây đi bộ ra hành lang tầng 3) |
+
+`COL_*` của sàn phải **chồng mí** giữa các mảnh (`collision.pad_floor`), lan can và khe cầu thang phải có tấm chắn kín (`rail_panel`, `sanh.stair_panels`); thiếu thì người rơi xuyên tầng.
 
 Mỗi tòa nhà xuất **một** file: `web/public/models/buildings/<id>/<id>.glb`, `<id>` viết thường (`b1`, `c1`).
 

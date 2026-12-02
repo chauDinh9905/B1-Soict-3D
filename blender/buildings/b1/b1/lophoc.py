@@ -28,13 +28,15 @@ from mathutils import Vector
 from . import layout
 from .auditorium import DOOR_H, DOOR_R, fan_of
 from .auditorium import WALL_T as AUD_T
+from .collision import collect, rail_panel
 from .config import FLOOR_H, PIL_W, level_top
 from .lobby import BASE_H
 from .materials import image_material, principled
 from .meshkit import MB, box_uv, collection, prism
 from .sanh import (CORR, D_OPEN, DOOR_W1, HALL_S, LIFTS_E, LIFTS_W, LOGO_D, MARBLE_D, MARBLE_W, N_RISE,
                    PASS_A, R104_X, REAR_A, REAR_B, STAIR_A1, STAIR_A2, STAIR_B0, TREAD, UPPER_T, WALL,
-                   Geo, Hall, clip, door, inside, lift_wall, make_sanh_materials, quad, seg_rect, wall_run)
+                   Geo, Hall, clip, door, inside, lift_wall, make_sanh_materials, quad, seg_rect, stair_panels,
+                   wall_run)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.join(os.path.dirname(HERE), 'textures')
@@ -132,8 +134,9 @@ def clip_disc(poly, c, r, n=144):
     return poly
 
 
-def guard(mb, p, q, z, h=0.95):
-    """Lan can thép sơn tối, 3 thanh ngang, tay vịn gỗ (ảnh 44030907, a57e602b)."""
+def guard(mb, p, q, z, panels, h=0.95):
+    """Lan can thép sơn tối, 3 thanh ngang, tay vịn gỗ (ảnh 44030907, a57e602b). panels: nhận tấm chắn va chạm."""
+    panels.append(rail_panel(p, q, z, z))
     L = (q - p).length
     d = (q - p) / L
     n = max(1, int(L / 0.7))
@@ -196,6 +199,7 @@ def u_flights(stair, rails, h, z0, story):
 class Floor:
     def __init__(self, g, h, fan, lv):
         self.g, self.h, self.fan, self.lv = g, h, fan, lv
+        self.panels = []          # tấm chắn va chạm theo lan can (COL_LopHoc*_Wall)
         self.st = STYLE[lv]
         self.zf = level_top(lv - 1)
         self.zc = self.zf + CEIL_H
@@ -294,14 +298,17 @@ class Floor:
             prism(mb['FloorHall'], quad(fn, PASS_A, REAR_A, 0.0, STAIR_B0), zf - 0.3, zf, st['floor'])
         if not self.top:
             u_flights(mb['Stair'], mb['Rails'], h, zf, level_top(self.lv) - zf)
+            self.panels += stair_panels(h, zf, level_top(self.lv) - zf)
             # mép giếng phía sảnh và phía lối đi: dầm che khoảng giữa trần và sàn tầng trên
             zc = self.zc
             prism(mb['Walls'], quad(fn, PASS_A, REAR_A, 0.0, 0.1), zc, self.zwell, st['wall'])
             prism(mb['Walls'], quad(fn, PASS_A, PASS_A + 0.1, 0.0, STAIR_B0 + 1.8), zc, self.zwell, st['wall'])
         # lan can: cạnh lối đi (ảnh a57e602b); tầng trên cùng thêm mép đầu giếng (vế đi lên chưa làm)
-        guard(mb['Rails'], fn(PASS_A - 0.04, STAIR_B0), fn(PASS_A - 0.04, STAIR_B0 + 1.8), zf)
+        guard(mb['Rails'], fn(PASS_A - 0.04, STAIR_B0), fn(PASS_A - 0.04, STAIR_B0 + 1.8), zf, self.panels)
         if self.top:
-            guard(mb['Rails'], fn(PASS_A - 0.04, STAIR_B0 - 0.04), fn(STAIR_A2[0] - 0.05, STAIR_B0 - 0.04), zf)
+            guard(mb['Rails'], fn(PASS_A - 0.04, STAIR_B0 - 0.04), fn(STAIR_A2[0] - 0.05, STAIR_B0 - 0.04), zf, self.panels)
+            for a in (PASS_A - 0.04, STAIR_A2[0] - 0.05):      # bịt kẽ 4 cm ở hai đầu lan can này
+                self.panels.append(rail_panel(fn(a, STAIR_B0 - 0.04), fn(a, STAIR_B0 + 0.3), zf, zf))
 
     def build_hall_walls(self):
         g, h, fr, st, mb = self.g, self.h, self.g.fr, self.st, self.mb
@@ -523,7 +530,14 @@ def build_lophoc(parent, info, arc):
     g = Geo(fan, arc)
     h = Hall(g)
     coll = collection(parent, 'B1_LopHoc')
+    floors = {lv: Floor(g, h, fan, lv) for lv in LEVELS}
+    for fl in floors.values():
+        fl.build(coll)
     for lv in LEVELS:
-        Floor(g, h, fan, lv).build(coll)
+        n = f'B1_LopHoc{lv}_'
+        stair = [(n + 'Stair', None)] if n + 'Stair' in coll.objects else []      # tầng 3: hết cầu thang
+        collect(coll, f'COL_LopHoc{lv}_Floor', [(n + k, None) for k in ('FloorHall', 'FloorCorr0', 'FloorCorr1')] + stair)
+        collect(coll, f'COL_LopHoc{lv}_Wall', [(n + k, None) for k in ('Walls', 'Clad', 'Doors', 'Windows')] +
+                [(n + 'Lifts', {'B1_Steel'})], panels=floors[lv].panels)
     add_lights_and_cameras(g, h, fan, coll)
     return coll

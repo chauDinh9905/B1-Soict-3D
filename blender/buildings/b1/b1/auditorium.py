@@ -12,6 +12,7 @@ import bpy
 from mathutils import Vector
 
 from . import config
+from .collision import finish, marker, pad_floor
 from .config import ENTRANCE_PART, level_top
 from .materials import principled
 from .meshkit import MB, collection, prism
@@ -398,26 +399,12 @@ def build_auditorium(root, info):
     cam('Cam_AudPlan', rr(0.5), 0.0, z0 + 44.0 * depth / 11.5, rr(0.5), 0.0, z0, 38)   # 11.5 m = first hall depth
 
     # ---------------- collision proxies, spawn and portal (web: WalkMode / avatar) ----------------
-    for mb in (col_f, col_w):
-        ob = mb.build(coll)
-        ob.data.materials.clear()                   # no material: the browser never draws them
-        ob.hide_render = True
-        ob.display_type = 'WIRE'
-
-    def marker(name, p, heading, **props):
-        """Empty on the floor at p (x, y, z), looking along `heading` (its local +Y; -Z in three.js, like a camera)."""
-        ob = bpy.data.objects.new(name, None)
-        ob.empty_display_type = 'SINGLE_ARROW'
-        ob.empty_display_size = 0.8
-        ob.location = p
-        ob.rotation_euler = Vector((heading.x, heading.y, 0.0)).to_track_quat('Y', 'Z').to_euler()
-        for k, v in props.items():
-            ob[k] = v
-        coll.objects.link(ob)
+    finish(pad_floor(col_f.build(coll)))
+    finish(col_w.build(coll))
 
     # Arrival point: on the floor between the stage and the first row, looking at the seats (away from the centre C).
     ps = fan.pol(fan.R_CUT + 2.6, th0)
-    marker('Spawn_GiangDuong', (ps.x, ps.y, z0), ps - C)
+    marker(coll, 'Spawn_GiangDuong', ps, z0, ps - C)
     # Exit: just inside the east side door (EXIT sign), looking at it. Entering the circle takes the avatar to Spawn_Sanh.
     da, db = max(door_pts, key=lambda d: d[0].x + d[1].x)
     dc = (da + db) / 2
@@ -425,5 +412,5 @@ def build_auditorium(root, info):
     if nin.dot(cen - dc) < 0:
         nin = -nin
     pp = dc + nin * 1.2
-    marker('Portal_GiangDuongToSanh', (pp.x, pp.y, z0), -nin, target='Spawn_Sanh', radius=1.0)
+    marker(coll, 'Portal_GiangDuongToSanh', pp, z0, -nin, target='Spawn_Sanh', radius=1.0)
     return coll
