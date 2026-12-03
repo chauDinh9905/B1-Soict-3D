@@ -45,6 +45,7 @@ export class NavigationFeature {
     this.off = [
       bus.on('nav:mode', (m) => this.setMode(m)),
       bus.on('nav:noclip', (on) => { this.walk.noclip = !!on; }),
+      bus.on('walk:view', (view) => this.walk.setView(view)),
       bus.on('camera:flyTo', ({ position, target }) => this.flyTo(position, target)),
       // Xoay quanh tâm thật của tòa nhà thay vì điểm cố định
       bus.on('building:loaded', (b) => {

@@ -7,6 +7,8 @@ const SKIP_NAME = /Chair|Desk|Plant|Bench|Downlight|Joint|Pattern|Sign|ACUnit|Ma
 const RADIUS = 0.35;     // bán kính "thân người"
 const STEP_UP = 0.5;     // bước lên được bậc cao tối đa
 const LOOK_KEYS = 1.8;   // rad/s khi xoay bằng phím mũi tên
+const THIRD_DISTANCE = 3.6;
+const THIRD_HEIGHT = 0.1;
 
 const _dir = new THREE.Vector3();
 const _fwd = new THREE.Vector3();
@@ -15,6 +17,7 @@ const _move = new THREE.Vector3();
 const _origin = new THREE.Vector3();
 const _down = new THREE.Vector3(0, -1, 0);
 const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _cameraOffset = new THREE.Vector3();
 
 /**
  * Đi bộ góc nhìn thứ nhất.
@@ -34,6 +37,14 @@ export class WalkMode {
     this.solids = [];
     this.floorY = 0;   // độ cao sàn đang đứng (mượt)
     this.feetY = 0;
+    this.position = ctx.engine.camera.position.clone(); // vị trí mắt, độc lập với camera góc nhìn thứ ba
+    this.facing = 0; // model Blender quay mặt theo +Z sau khi xuất glTF
+    this.view = 'third';
+    this.avatar = null;
+    this.mixer = null;
+    this.actions = {};
+    this.action = null;
+    this.avatarPromise = null;
     this.controls = new PointerLockControls(ctx.engine.camera, ctx.engine.renderer.domElement);
     this.canvas = ctx.engine.renderer.domElement;
     this._onKey = (e) => this.onKey(e, true);
@@ -93,6 +104,7 @@ export class WalkMode {
     _euler.z = 0;
     cam.quaternion.setFromEuler(_euler);
     this.placeAt(cam.position.x, cam.position.z);
+    this.loadAvatar();
     window.addEventListener('keydown', this._onKey);
     window.addEventListener('keyup', this._onKeyUp);
     window.addEventListener('blur', this._onBlur);
@@ -109,7 +121,72 @@ export class WalkMode {
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('blur', this._onBlur);
     this.canvas.removeEventListener('click', this._onClick);
+    if (this.avatar) this.avatar.visible = false;
+    this.ctx.engine.camera.position.copy(this.position);
     this.ctx.bus.emit('walk:state', { active: false });
+  }
+
+  async loadAvatar() {
+    if (this.avatarPromise) return this.avatarPromise;
+    this.avatarPromise = this.ctx.assets.loadGLTF('/models/characters/HUST_Character.glb').then((gltf) => {
+      this.avatar = gltf.scene;
+      this.avatar.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      this.ctx.engine.scene.add(this.avatar);
+      this.mixer = new THREE.AnimationMixer(this.avatar);
+      for (const clip of gltf.animations) this.actions[clip.name] = this.mixer.clipAction(clip);
+      this.playAction('Idle');
+      this.syncAvatar();
+    }).catch((error) => {
+      this.avatarPromise = null;
+      console.error('Không tải được model nhân vật:', error);
+    });
+    return this.avatarPromise;
+  }
+
+  playAction(name) {
+    const next = this.actions[name] ?? this.actions.Idle;
+    if (!next || next === this.action) return;
+    next.reset().fadeIn(0.18).play();
+    this.action?.fadeOut(0.18);
+    this.action = next;
+  }
+
+  setView(view) {
+    if (view !== 'first' && view !== 'third') return;
+    this.view = view;
+    if (this.enabled) this.updateCamera();
+    this.syncAvatar();
+    this.ctx.bus.emit('walk:viewChanged', view);
+  }
+
+  updateCamera() {
+    const cam = this.ctx.engine.camera;
+    if (this.view === 'first') {
+      cam.position.copy(this.position);
+      return;
+    }
+    cam.getWorldDirection(_cameraOffset);
+    _cameraOffset.y = 0;
+    _cameraOffset.normalize().multiplyScalar(-THIRD_DISTANCE);
+    _cameraOffset.y = THIRD_HEIGHT;
+    if (!this.noclip && this.solidList.length) {
+      const distance = _cameraOffset.length();
+      const sides = this.materials.map((m) => m.side);
+      this.materials.forEach((m) => { m.side = THREE.DoubleSide; });
+      this.raycaster.set(this.position, _cameraOffset.clone().normalize());
+      this.raycaster.far = distance;
+      const hit = this.raycaster.intersectObjects(this.solidList, false)[0];
+      this.materials.forEach((m, i) => { m.side = sides[i]; });
+      if (hit) _cameraOffset.multiplyScalar(Math.max(0.05, hit.distance - 0.2) / distance);
+    }
+    cam.position.copy(this.position).add(_cameraOffset);
+  }
+
+  syncAvatar() {
+    if (!this.avatar) return;
+    this.avatar.visible = this.enabled && this.view === 'third';
+    this.avatar.position.set(this.position.x, this.feetY, this.position.z);
+    this.avatar.rotation.y = this.facing;
   }
 
   /**
@@ -125,10 +202,14 @@ export class WalkMode {
       cam.quaternion.setFromEuler(_euler);
     }
     let y = fromY === undefined ? null : this.sampleFloor(x, z, fromY + 0.3);
-    if (y === null || fromY - y > 3) y = this.sampleFloor(x, z, Math.min((fromY ?? cam.position.y) + 0.3, 3.5));
+    if (y === null || fromY - y > 3) y = this.sampleFloor(x, z, Math.min((fromY ?? this.position.y) + 0.3, 3.5));
     this.floorY = y;
     this.feetY = y;
-    cam.position.set(x, y + this.ctx.config.WALK.eyeHeight, z);
+    this.position.set(x, y + this.ctx.config.WALK.eyeHeight, z);
+    cam.getWorldDirection(_fwd);
+    this.facing = Math.atan2(_fwd.x, _fwd.z);
+    this.updateCamera();
+    this.syncAvatar();
   }
 
   /** Độ cao sàn tại (x,z), tìm từ độ cao fromY đi xuống; không thấy thì 0 (mặt đất). */
@@ -145,6 +226,10 @@ export class WalkMode {
   onKey(e, down) {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.code;
+    if (k === 'KeyV') {
+      if (down && !e.repeat) this.setView(this.view === 'first' ? 'third' : 'first');
+      return;
+    }
     if (!/^(KeyW|KeyA|KeyS|KeyD|ShiftLeft|ShiftRight|Arrow(Up|Down|Left|Right))$/.test(k)) return;
     if (k.startsWith('Arrow')) e.preventDefault();
     if (down) this.keys.add(k); else this.keys.delete(k);
@@ -191,6 +276,8 @@ export class WalkMode {
     _right.crossVectors(_fwd, cam.up).normalize();
     const f = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
     const r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+    const startX = this.position.x;
+    const startZ = this.position.z;
     if (f || r) {
       _move.set(0, 0, 0).addScaledVector(_fwd, f).addScaledVector(_right, r).normalize();
       const v = k.has('ShiftLeft') || k.has('ShiftRight') ? runSpeed : speed;
@@ -201,20 +288,34 @@ export class WalkMode {
         if (Math.abs(comp) < 1e-6) continue;
         _dir.set(0, 0, 0);
         _dir[axis] = Math.sign(comp);
-        if (!this.blocked(cam.position, _dir, Math.abs(comp))) cam.position[axis] += comp;
+        if (!this.blocked(this.position, _dir, Math.abs(comp))) {
+          this.position[axis] += comp;
+        }
       }
     }
+    const dx = this.position.x - startX;
+    const dz = this.position.z - startZ;
+    const moved = dx * dx + dz * dz > 1e-10;
+    if (moved) this.facing = Math.atan2(dx, dz);
 
     // Bám sàn: tìm sàn dưới chân (lên được bậc ≤ STEP_UP), hạ xuống mượt
-    const target = this.sampleFloor(cam.position.x, cam.position.z, this.feetY + STEP_UP);
+    const target = this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP);
     this.floorY = damp(this.floorY, target, target > this.floorY ? 18 : 10, dt);
     this.feetY = this.floorY;
-    cam.position.y = this.feetY + eyeHeight;
+    this.position.y = this.feetY + eyeHeight;
+    this.updateCamera();
+    this.syncAvatar();
+    this.playAction(moved ? (k.has('ShiftLeft') || k.has('ShiftRight') ? 'Run' : 'Walk') : 'Idle');
+    this.mixer?.update(dt);
   }
 
   dispose() {
     this.offs.forEach((f) => f());
     this.disable();
     this.controls.dispose();
+    if (this.avatar) {
+      this.mixer?.stopAllAction();
+      this.ctx.engine.scene.remove(this.avatar);
+    }
   }
 }

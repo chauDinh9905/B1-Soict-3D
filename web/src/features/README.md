@@ -12,7 +12,7 @@ CSS riêng của feature để cạnh nó (`hotspots.css`) và import trong file
 | Feature | Trạng thái | Phụ trách |
 |---|---|---|
 | loading | chạy được (bản tối thiểu) | |
-| navigation | orbit chạy được, walk = TODO | |
+| navigation | orbit; đi bộ WASD với nhân vật nam, animation và góc nhìn thứ nhất/thứ ba | |
 | hotspots | TODO | |
 | info-panel | TODO | |
 | tour | TODO | |

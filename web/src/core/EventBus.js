@@ -7,6 +7,7 @@
  *   poi:click   poi              camera:flyTo {position,target}
  *   nav:mode    'orbit'|'walk'     nav:modeChanged  'orbit'|'walk'  (đã đổi xong)
  *   nav:noclip  boolean            walk:state {active}
+ *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
  */

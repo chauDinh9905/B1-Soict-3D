@@ -7,6 +7,16 @@
 .viewer button:not(.viewer__fold) { font: inherit; padding: 6px 10px; border: 1px solid var(--c-line); background: #fff; cursor: pointer; text-align: left; }
 .viewer button:not(.viewer__fold):hover { border-color: var(--c-accent); }
 .viewer__modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.viewer__perspective { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.viewer__perspective[hidden] { display: none; }
+.viewer__perspective button { text-align: center !important; font-size: .8rem !important; }
+.viewer__walk-guide { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--c-line); background: #f5f8fa; font-size: .8rem; line-height: 1.45; }
+.viewer__walk-guide[hidden] { display: none; }
+.viewer__guide-head { display: flex; align-items: center; justify-content: space-between; }
+.viewer__walk-guide p { margin: 0; }
+.viewer__walk-guide kbd { padding: 1px 4px; border: 1px solid var(--c-line); border-radius: 3px; background: #fff; font: inherit; font-weight: 600; }
+.viewer button.viewer__guide-close { padding: 0 5px; border: 0; background: transparent; font-size: 1.2rem; line-height: 1; }
+.viewer button.viewer__exit-walk { width: 100%; text-align: center; border-color: var(--c-accent); color: var(--c-accent); font-weight: 600; }
 .viewer__modes button { text-align: center; }
 .viewer button.is-on { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
 .viewer__hint { margin: 0; font-size: .8rem; line-height: 1.4; color: #4a5964; }

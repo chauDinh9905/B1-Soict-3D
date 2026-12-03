@@ -46,7 +46,7 @@ const _ray = new THREE.Raycaster();
 
 /**
  * Bảng xem model: chuyển Xoay / Đi bộ, nhảy tới các camera dựng sẵn, bật xuyên tường.
- * Chỉ phát/nghe sự kiện: 'nav:mode', 'nav:noclip', 'nav:modeChanged', 'camera:flyTo'.
+ * Chỉ phát/nghe sự kiện điều hướng và camera qua bus.
  */
 export class ViewerFeature {
   init(ctx) {
@@ -65,6 +65,20 @@ export class ViewerFeature {
           <button type="button" data-mode="orbit" class="is-on">Xoay quanh</button>
           <button type="button" data-mode="walk">Đi bộ</button>
         </div>
+        <div class="viewer__perspective" role="group" aria-label="Góc nhìn khi đi bộ" hidden>
+          <button type="button" data-view="first">Góc nhìn thứ nhất</button>
+          <button type="button" data-view="third" class="is-on">Góc nhìn thứ ba</button>
+        </div>
+        <div class="viewer__walk-guide" hidden>
+          <div class="viewer__guide-head">
+            <strong>Điều khiển đi bộ</strong>
+            <button type="button" class="viewer__guide-close" aria-label="Tắt hướng dẫn đi bộ">×</button>
+          </div>
+          <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để đi, giữ <kbd>Shift</kbd> để chạy.</p>
+          <p>Rê chuột để nhìn. Nhấn <kbd>V</kbd> để đổi góc nhìn thứ nhất / thứ ba, hoặc nhấn <kbd>Esc</kbd> rồi chọn nút góc nhìn phía trên.</p>
+          <p>Nhấn <kbd>Esc</kbd> để thả chuột trước khi bấm các nút.</p>
+          <button type="button" class="viewer__exit-walk">Thoát đi bộ</button>
+        </div>
         <p class="viewer__hint"></p>
         <label class="viewer__noclip"><input type="checkbox" /> Xuyên tường (khi đi bộ bị kẹt)</label>
         <div class="viewer__rooms"></div>
@@ -75,18 +89,29 @@ export class ViewerFeature {
     this.hint = this.el.querySelector('.viewer__hint');
     this.views = this.el.querySelector('.viewer__views');
     this.rooms = this.el.querySelector('.viewer__rooms');
+    this.perspective = this.el.querySelector('.viewer__perspective');
+    this.walkGuide = this.el.querySelector('.viewer__walk-guide');
     this.roomBtns = {};
     this.setHint('orbit');
 
     this.el.querySelector('.viewer__fold').addEventListener('click', () => this.el.classList.toggle('is-folded'));
     this.el.querySelectorAll('[data-mode]').forEach((b) =>
       b.addEventListener('click', () => bus.emit('nav:mode', b.dataset.mode)));
+    this.el.querySelectorAll('[data-view]').forEach((b) =>
+      b.addEventListener('click', () => bus.emit('walk:view', b.dataset.view)));
+    this.el.querySelector('.viewer__guide-close').addEventListener('click', () => { this.walkGuide.hidden = true; });
+    this.el.querySelector('.viewer__exit-walk').addEventListener('click', () => bus.emit('nav:mode', 'orbit'));
     this.el.querySelector('input').addEventListener('change', (e) => bus.emit('nav:noclip', e.target.checked));
 
     this.off = [
       bus.on('nav:modeChanged', (m) => {
         this.el.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === m));
+        this.perspective.hidden = m !== 'walk';
+        this.walkGuide.hidden = m !== 'walk';
         this.setHint(m);
+      }),
+      bus.on('walk:viewChanged', (view) => {
+        this.el.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('is-on', b.dataset.view === view));
       }),
       bus.on('building:loaded', (b) => { this.buildRooms(b); this.buildViews(b); }),
       bus.on('interior:loaded', ({ building, id }) => {
@@ -117,7 +142,7 @@ export class ViewerFeature {
 
   setHint(mode) {
     this.hint.textContent = mode === 'walk'
-      ? 'Click vào màn hình để khóa chuột, rê chuột để nhìn. W A S D đi, Shift chạy, ←↑→↓ xoay, Esc thả chuột.'
+      ? 'Click vào màn hình để khóa chuột. Phím mũi tên xoay khi chưa khóa chuột.'
       : 'Kéo chuột trái xoay, chuột phải di chuyển, lăn chuột để zoom.';
   }
 
