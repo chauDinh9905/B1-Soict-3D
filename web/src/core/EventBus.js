@@ -10,6 +10,7 @@
  *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
+ *   ui:panel {id}                  (một feature vừa mở bảng `.ui-panel`; feature khác nghe và tự đóng bảng của mình)
  */
 export class EventBus {
   constructor() { this.map = new Map(); }

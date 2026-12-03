@@ -8,7 +8,7 @@ Bản nháp ngày 2026-12-02, soạn từ ba ảnh mẫu trong `docs/ui/`. **Tr�
 | [`ui/6-trang-chu.png`](ui/6-trang-chu.png) | Trang chủ, icon điều hướng, nền fade tối, cảnh chiều tối |
 | [`ui/7-mobile-di-trong-sanh.png`](ui/7-mobile-di-trong-sanh.png) | Giao diện khi đang đi trong sảnh trên điện thoại |
 
-Nguồn dựng ảnh (HTML, font Lato, logo, ảnh nền) **chưa nằm trong repo**; Nam giữ. Cần font hoặc logo thì hỏi Nam, hoặc đợi PR hạ tầng giao diện (mục 9, việc 1).
+Font Lato đã nằm trong repo (`web/src/assets/fonts/`). Các file nguồn dựng ảnh mẫu còn lại (HTML mẫu, logo, ảnh nền) **chưa nằm trong repo**; Nam giữ.
 
 ---
 
@@ -79,7 +79,7 @@ Quy tắc phụ: vàng trên nền sáng chỉ được làm **nền** của ô 
 | Ghi chú | 12 px | 400 | |
 | Số đếm | 15 px | 900 | `font-variant-numeric: tabular-nums` |
 
-**Đặt file font:** `web/src/assets/fonts/` + `web/src/styles/fonts.css` (`@font-face`, `font-display: swap`, đường dẫn tương đối để Vite xử lý; **không** đặt trong `public/` rồi gọi `/fonts/…` vì `vite.config.js` dùng `base: './'`). Mỗi file TTF nặng ~650 KB; nên đổi sang **woff2 rút gọn Latin + Việt** (khoảng vài chục KB) trước khi deploy. *Chưa làm, cần công cụ `pyftsubset`.*
+**Đặt file font:** `web/src/assets/fonts/` + `web/src/styles/fonts.css` (`@font-face`, `font-display: swap`, đường dẫn tương đối để Vite xử lý; **không** đặt trong `public/` rồi gọi `/fonts/…` vì `vite.config.js` dùng `base: './'`). **Đã làm (2026-12-04):** 3 file woff2 rút gọn Latin + Việt, tổng ~107 KB (TTF gốc ~1,98 MB), đủ 134 chữ có dấu; lệnh dựng lại ở `web/src/assets/fonts/README.md`.
 
 ---
 
@@ -229,7 +229,7 @@ Góc mobile trong sảnh: lấy `Cam_SanhEntry`, hạ độ cao mắt về 2,4 m
 
 | # | Việc | Người đề xuất | Ghi chú |
 |---|---|---|---|
-| 1 | `tokens.css`, `fonts.css`, `ui.css`, `icons.js`; thay biến cũ trong `global.css` | Nam, **Ninh duyệt** | Là hạ tầng dùng chung; PR nhỏ, merge trước mọi PR giao diện |
+| 1 | `tokens.css`, `fonts.css`, `ui.css`, `icons.js`; thay biến cũ trong `global.css` | Nam, **Ninh duyệt** | **Đã làm** (nhánh `feature/ui-tokens`). Xem thử: `/ui-kit.html` khi `npm run dev`. Biến cũ `--c-*` còn là bí danh tạm |
 | 2 | Đổi `study`, `via` sang bảng kính tối + hàng icon | Nam | Hiện là bảng trắng, chiếm góc |
 | 3 | Đổi `viewer` (bảng "Xem model") | Nam | Gom vào icon "Đi dạo" / "Giảng đường" thay cho bảng dài bên trái |
 | 4 | Trang chủ (landing) + `applyDusk` | Nam | Hiện web mở thẳng vào cảnh 3D, chưa có trang chủ |

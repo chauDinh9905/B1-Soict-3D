@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>UI kit – Tham quan 3D B1</title>
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <style>
+      /* Trang xem thử thành phần (chỉ khi `npm run dev`, không vào bản build). Nền giả cảnh chiều tối thay cho 3D. */
+      body { background: linear-gradient(to bottom, var(--dark), var(--navy) 45%, var(--muted) 80%, var(--gold)); }
+      .kit-hero { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px;
+        text-align: center; color: #fff; padding: 0 24px; z-index: var(--z-hud); }
+      .kit-hero h1 { margin: 0; font: 900 clamp(40px, 11vw, 84px)/1.02 var(--font); letter-spacing: -0.022em; }
+      .kit-hero h1 em { font-style: normal; color: var(--gold); }
+      .kit-hero p { margin: 0; max-width: 520px; color: var(--on-dark); font-size: 16px; line-height: 1.55; }
+      .kit-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+      .kit-corner { position: absolute; top: 22px; display: flex; align-items: center; gap: 10px; z-index: var(--z-hud); }
+      .kit-tools { position: absolute; left: 24px; top: 90px; display: flex; gap: 12px; z-index: var(--z-hud); }
+    </style>
+  </head>
+  <body>
+    <div id="ui">
+      <div class="ui-fade ui-fade--top"></div>
+      <div class="ui-fade ui-fade--bottom"></div>
+      <div class="ui-fade ui-fade--right"></div>
+      <div class="kit-corner" style="left: 24px"><span class="ui-brand">Bách khoa 3D</span></div>
+      <div class="kit-corner" style="right: 24px"><button class="ui-pill ui-pill--secondary ui-pill--sm" data-icon="user">Đăng nhập</button></div>
+      <div class="kit-tools">
+        <button class="ui-round ui-glass" aria-label="Quay lại" data-icon="back"></button>
+        <button class="ui-round ui-glass" aria-label="Bản đồ" data-icon="map"></button>
+        <button class="ui-round ui-round--lg ui-glass" aria-label="Chạy" data-icon="run"></button>
+      </div>
+      <section class="kit-hero">
+        <span class="ui-eyebrow">Đại học Bách khoa Hà Nội</span>
+        <h1>Bách khoa, ghé <em>lúc nào</em><br />cũng được.</h1>
+        <p>Đi dạo quanh nhà B1, vào giảng đường, cùng học và xin vía trước mùa thi. Chữ thử: ạ ả ấ ầ ẩ ẫ ậ ắ ằ ẳ ẵ ặ ẹ ẻ ẽ ế ề ể ễ ệ ỉ ị ọ ỏ ố ồ ổ ỗ ộ ớ ờ ở ỡ ợ ụ ủ ứ ừ ử ữ ự ỳ ỵ ỷ ỹ Đ đ.</p>
+        <div class="kit-row">
+          <button class="ui-pill ui-pill--primary" data-icon-after="arrowRight">Vào tham quan</button>
+          <button class="ui-pill ui-pill--secondary" data-icon="orbit">Xem toàn cảnh</button>
+        </div>
+        <div class="kit-row" style="align-items: flex-end; height: 70px">
+          <div class="ui-pin" style="position: relative; transform: none"><span class="ui-pin__label">Quầy lễ tân</span><span class="ui-pin__stem"></span><span class="ui-pin__dot"></span></div>
+          <div class="ui-area"><small>Đang ở</small>Sảnh tầng 1</div>
+          <span class="ui-count">1.284</span>
+        </div>
+      </section>
+      <ul class="ui-side">
+        <li><button class="ui-side__item"><span class="ui-round ui-glass" data-icon="study"></span>Cùng học</button></li>
+        <li><button class="ui-side__item"><span class="ui-round ui-glass" data-icon="luck"></span>Xin vía</button></li>
+        <li><button class="ui-side__item"><span class="ui-round ui-glass" data-icon="lost"><span class="ui-badge">3</span></span>Thất lạc</button></li>
+      </ul>
+      <nav class="ui-nav" aria-label="Điều hướng">
+        <button class="ui-nav__item" aria-current="page"><span class="ui-nav__ring" data-icon="home"></span>Trang chủ</button>
+        <button class="ui-nav__item"><span class="ui-nav__ring" data-icon="walk"></span>Đi dạo</button>
+        <button class="ui-nav__item"><span class="ui-nav__ring" data-icon="auditorium"></span>Giảng đường</button>
+        <button class="ui-nav__item"><span class="ui-nav__ring" data-icon="study"></span>Cùng học</button>
+        <button class="ui-nav__item"><span class="ui-nav__ring" data-icon="luck"></span>Xin vía</button>
+        <button class="ui-nav__item"><span class="ui-nav__ring" data-icon="lost"></span>Thất lạc</button>
+      </nav>
+      <aside class="ui-panel" id="kit-panel" hidden>
+        <header class="ui-panel__head"><h2>Cùng học</h2><button class="ui-round ui-panel__close" aria-label="Đóng" data-icon="close"></button></header>
+        <div class="ui-panel__body">
+          <p>Bảng chức năng (tạm, chưa có mẫu – docs/UI.md mục 6.4). Đang học ở góc này: <span class="ui-count">12</span></p>
+          <p class="ui-note">Mở từ icon, một bảng một lúc; nút đỏ duy nhất của màn hình nằm trong bảng.</p>
+          <button class="ui-pill ui-pill--primary" data-icon="timer">Bắt đầu 25 phút</button>
+        </div>
+      </aside>
+    </div>
+    <script type="module">
+      import { icon, ICONS } from '/src/ui/icons.js';
+      for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
+      for (const el of document.querySelectorAll('[data-icon-after]')) el.insertAdjacentHTML('beforeend', icon(el.dataset.iconAfter));
+      const panel = document.getElementById('kit-panel');
+      document.querySelectorAll('.ui-nav__item, .ui-side__item').forEach((b) => (b.onclick = () => {
+        document.querySelectorAll('.ui-nav__item').forEach((x) => x.removeAttribute('aria-current'));
+        if (b.classList.contains('ui-nav__item')) b.setAttribute('aria-current', 'page');
+        panel.hidden = !/Cùng học/.test(b.textContent);
+      }));
+      panel.querySelector('.ui-panel__close').onclick = () => { panel.hidden = true; };
+      if (location.hash === '#panel') panel.hidden = false;
+      window.__icons = Object.keys(ICONS);
+    </script>
+  </body>
+</html>

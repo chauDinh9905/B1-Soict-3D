@@ -1,12 +1,17 @@
+@import './fonts.css';
+@import './tokens.css';
+@import '../ui/ui.css';
+
+/* Bí danh TẠM cho CSS cũ (loading, viewer, panel trắng) – xoá khi mọi feature đã chuyển sang biến mới (docs/UI.md mục 4). */
 :root {
-  --c-bg: #e9eef2;
-  --c-text: #1d2a33;
-  --c-line: #c6d0d8;
-  --c-accent: #b3141b;   /* đỏ Bách khoa – chỉnh theo bộ nhận diện của trường */
-  --font: system-ui, "Segoe UI", Roboto, sans-serif;
+  --c-bg: var(--paper);
+  --c-text: var(--ink);
+  --c-line: var(--line);
+  --c-accent: var(--red);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font); color: var(--c-text); }
+html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font); color: var(--c-text);
+  -webkit-font-smoothing: antialiased; }
 #viewport { position: fixed; inset: 0; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
