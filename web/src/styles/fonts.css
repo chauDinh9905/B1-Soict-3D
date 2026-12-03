@@ -1,0 +1,8 @@
+/* Lato 2.015 (OFL), rút gọn còn Latin + tiếng Việt: xem web/src/assets/fonts/README.md.
+   Không dùng Google Fonts: bản đó thiếu dải U+1EA0–1EF9 (ạ, ả, ấ…) nên chữ có dấu rơi sang font khác. */
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../assets/fonts/Lato-Regular.woff2') format('woff2'); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../assets/fonts/Lato-Bold.woff2') format('woff2'); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 900; font-display: swap;
+  src: url('../assets/fonts/Lato-Black.woff2') format('woff2'); }

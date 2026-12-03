@@ -1,0 +1,19 @@
+/* Biến thiết kế dùng chung – nguồn: docs/UI.md mục 2–4. Feature KHÔNG viết mã màu riêng, chỉ dùng biến ở đây. */
+:root {
+  /* màu */
+  --navy: #003366;  --red: #C02034;  --gold: #E59C0A;  --dark: #030A1C;
+  --ink: #1A2433;   --muted: #5C6778; --paper: #F3F5F8; --line: #D5DCE6;
+  --on-dark: #C9D6EC; --on-dark-2: #B9C8E0;
+  /* kính mờ tối */
+  --glass: rgb(4 18 42 / .42);
+  --glass-solid: rgb(4 18 42 / .88);      /* bảng lớn, máy yếu */
+  --glass-line: rgb(255 255 255 / .18);
+  --blur: blur(10px);
+  /* chữ */
+  --font: "Lato", system-ui, "Segoe UI", sans-serif;
+  /* hình */
+  --r-panel: 14px; --r-btn: 10px; --r-pill: 50px; --r-round: 50%;
+  --touch: 44px;
+  /* tầng */
+  --z-fade: 1; --z-hud: 2; --z-panel: 3; --z-toast: 10; --z-loading: 100;
+}

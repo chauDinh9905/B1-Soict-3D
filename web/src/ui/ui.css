@@ -1,0 +1,117 @@
+/*
+ * Thành phần giao diện dùng chung (docs/UI.md mục 5). Feature dùng các class này, không chép lại số đo.
+ * Mã màu chỉ được viết tay ở dải gradient nền fade (docs/UI.md mục 8, quy tắc 1); còn lại dùng biến tokens.css.
+ * Xem tất cả trên một trang: chạy `npm run dev` rồi mở /ui-kit.html.
+ */
+
+/* ---------- 5.1 Nền fade tối: thay cho thanh cố định, nằm trên cảnh 3D, dưới icon ---------- */
+.ui-fade { position: absolute; left: 0; right: 0; z-index: var(--z-fade); pointer-events: none; }
+#ui > .ui-fade { pointer-events: none; }                 /* #ui > * bật lại chuột cho mọi con trực tiếp */
+.ui-fade--top { top: 0; height: 200px; background: linear-gradient(to bottom, rgb(2 8 24 / .85), transparent); }
+.ui-fade--bottom { bottom: 0; height: 270px;
+  background: linear-gradient(to bottom, transparent, rgb(3 10 28 / .72) 45%, rgb(3 10 28 / .97)); }
+.ui-fade--right { display: none; }
+
+/* ---------- 5.2 Kính mờ: chỉ cho vật nhỏ. Bảng lớn dùng --solid (làm mờ vùng rộng tốn GPU) ---------- */
+.ui-glass { background: var(--glass); border: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: #fff; }
+.ui-glass--solid { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ui-glass { background: var(--glass-solid); }
+}
+
+/* ---------- 5.3 Hàng icon điều hướng ---------- */
+.ui-nav { position: absolute; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: var(--z-hud); display: flex; justify-content: center; gap: 46px; margin: 0; padding: 0; list-style: none; }
+.ui-nav__item { width: 82px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0;
+  border: 0; background: none; color: var(--on-dark-2); font: 700 12px/1.2 var(--font); text-align: center;
+  cursor: pointer; }
+.ui-nav__ring { width: 50px; height: 50px; display: grid; place-items: center; border-radius: var(--r-round);
+  border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .05); color: #fff;
+  transition: border-color .15s, color .15s, box-shadow .15s; }
+.ui-nav__ring svg { width: 22px; height: 22px; }
+.ui-nav__item:hover .ui-nav__ring { border-color: rgb(255 255 255 / .45); }
+.ui-nav__item.is-active, .ui-nav__item[aria-current="page"] { color: #fff; }
+.ui-nav__item.is-active .ui-nav__ring, .ui-nav__item[aria-current="page"] .ui-nav__ring {
+  border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 4px rgb(229 156 10 / .16); }
+
+/* ---------- 5.4 Nút pill. Mỗi màn hình chỉ MỘT nút --primary ---------- */
+.ui-pill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 28px;
+  border: 1px solid transparent; border-radius: var(--r-pill); color: #fff; text-decoration: none; cursor: pointer;
+  font: 900 13px/1 var(--font); text-transform: uppercase; letter-spacing: .14em; transition: filter .15s; }
+.ui-pill svg { width: 17px; height: 17px; flex: none; }
+.ui-pill--primary { background: var(--red); box-shadow: 0 8px 30px rgb(192 32 52 / .5); }
+.ui-pill--primary:hover { filter: brightness(1.08); }
+.ui-pill--secondary { background: var(--glass); border-color: var(--glass-line);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.ui-pill--secondary:hover { border-color: rgb(255 255 255 / .4); }
+.ui-pill--sm { height: 36px; padding: 0 18px; font-size: 12px; letter-spacing: .08em; text-transform: none; }
+
+/* ---------- 5.5 Nút tròn: quay lại, bản đồ, chạy ---------- */
+.ui-round { position: relative; width: var(--touch); height: var(--touch); display: grid; place-items: center; padding: 0;
+  border-radius: var(--r-round); color: #fff; cursor: pointer; }
+.ui-round svg { width: 22px; height: 22px; }
+.ui-round--lg { width: 64px; height: 64px; }
+.ui-round--lg svg { width: 28px; height: 28px; }
+
+/* ---------- 5.6 Cột icon bên phải (điện thoại) + huy hiệu số ---------- */
+.ui-side { position: absolute; right: calc(14px + env(safe-area-inset-right)); top: 62%; transform: translateY(-50%);
+  z-index: var(--z-hud); display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ui-side__item { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: 0;
+  background: none; color: #fff; font: 700 11px/1.2 var(--font); text-shadow: 0 1px 3px rgb(0 0 0 / .8); cursor: pointer; }
+.ui-badge { position: absolute; top: -5px; right: -6px; z-index: 1; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 10px; background: var(--gold); color: var(--navy); font: 900 11px/20px var(--font);
+  text-align: center; text-shadow: none; font-variant-numeric: tabular-nums; }
+
+/* ---------- 5.7 Nhãn gắn vào vật trong cảnh (đặt bằng Anchor3D; điểm neo là chấm vàng) ---------- */
+.ui-pin { position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%);
+  pointer-events: none; }
+.ui-pin__label { padding: 5px 11px; border-radius: var(--r-pill); background: rgb(0 51 102 / .92);
+  border: 1px solid rgb(255 255 255 / .25); color: #fff; font: 700 12px/1.2 var(--font); white-space: nowrap;
+  pointer-events: auto; cursor: pointer; }
+.ui-pin__stem { width: 1px; height: 22px; background: #fff; }
+.ui-pin__dot { width: 11px; height: 11px; margin-bottom: -5.5px; border-radius: var(--r-round); background: var(--gold);
+  box-shadow: 0 0 0 5px rgb(229 156 10 / .3); }
+
+/* ---------- 6.4 Bảng chức năng (TẠM, chưa có mẫu): một bảng một lúc, phát ui:panel { id } khi mở ---------- */
+.ui-panel { position: absolute; top: 16px; right: 16px; bottom: 16px; width: min(380px, calc(100% - 32px));
+  z-index: var(--z-panel); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-panel);
+  background: var(--glass-solid); border: 1px solid var(--glass-line); color: #fff; font: 400 15px/1.35 var(--font); }
+.ui-panel[hidden] { display: none; }
+.ui-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px;
+  border-bottom: 2px solid var(--red); }
+.ui-panel__head h2 { margin: 0; font: 900 16px/1.2 var(--font); }
+.ui-panel__close { border: 0; background: none; color: var(--on-dark); }
+.ui-panel__close:hover { color: #fff; }
+.ui-panel__body { flex: 1; overflow: auto; padding: 16px 18px; }
+
+/* ---------- chữ ---------- */
+.ui-eyebrow { color: var(--gold); font: 700 12px/1.2 var(--font); text-transform: uppercase; letter-spacing: .42em; }
+.ui-brand { color: #fff; font: 900 13px/1 var(--font); text-transform: uppercase; letter-spacing: .24em; }
+.ui-area { color: #fff; font: 900 17px/1.2 var(--font); text-align: center; }
+.ui-area small { display: block; color: var(--gold); font: 700 11px/1.4 var(--font); text-transform: uppercase; letter-spacing: .2em; }
+.ui-count { display: inline-block; min-width: 1.6em; padding: 1px 7px; border-radius: 6px; background: var(--gold);
+  color: var(--navy); font: 900 15px/1.4 var(--font); text-align: center; font-variant-numeric: tabular-nums; }
+.ui-note { color: var(--on-dark); font: 400 12px/1.4 var(--font); }
+.ui-hint { color: var(--on-dark-2); font: 400 12px/1.4 var(--font); text-align: center; }
+
+/* ---------- điện thoại: điểm ngắt duy nhất 700px ---------- */
+@media (max-width: 700px) {
+  .ui-fade--top { height: 190px;
+    background: linear-gradient(to bottom, rgb(2 10 28 / .88), rgb(2 10 28 / .45) 55%, transparent); }
+  .ui-fade--bottom { height: 330px;
+    background: linear-gradient(to bottom, transparent, rgb(2 10 28 / .6) 45%, rgb(2 10 28 / .93)); }
+  .ui-fade--right { display: block; top: 0; bottom: 0; left: auto; width: 110px;
+    background: radial-gradient(ellipse 100% 55% at 100% 62%, rgb(2 10 28 / .72), transparent); }
+  .ui-nav { gap: 0; justify-content: space-around; padding: 0 8px; }
+  .ui-nav__item { width: auto; flex: 1 1 0; max-width: 82px; font-size: 11px; }
+  .ui-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 70vh;
+    border-radius: var(--r-panel) var(--r-panel) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+:where(.ui-nav__item, .ui-pill, .ui-round, .ui-side__item, .ui-pin__label):focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-nav__ring, .ui-pill { transition: none; }
+}
