@@ -127,7 +127,7 @@ export class LostItemsFeature {
   }
 
   /** Camera đang nằm trong hộp bao của phòng dựng riêng (sảnh, tầng 2–3, giảng đường), nới 2 m. */
-  cameraInside(interiorId) {
+  cameraInside(interiorId, pos = this.ctx.engine.camera.position) {
     let box = this.boxes.get(interiorId);
     if (!box) {
       const root = this.building.interiors[interiorId]?.root;
@@ -135,7 +135,7 @@ export class LostItemsFeature {
       box = new THREE.Box3().setFromObject(root).expandByScalar(2);
       this.boxes.set(interiorId, box);
     }
-    return box.containsPoint(this.ctx.engine.camera.position);
+    return box.containsPoint(pos);
   }
 
   update() { this.anchors.update(); }
@@ -192,14 +192,17 @@ export class LostItemsFeature {
 
   cancelPick() { this.pick?.(); this.pick = null; }
 
-  /** Chỗ đang đứng khi ở chế độ Đi bộ (chân người chơi = mắt trừ chiều cao mắt); orbit thì không có "chỗ đứng". */
+  /**
+   * Chỗ người chơi đang đứng (chân), hỏi NavigationFeature qua 'walk:locate' vì góc nhìn thứ ba đặt camera
+   * sau lưng người chơi; orbit thì không có "chỗ đứng".
+   */
   standHere() {
     if (this.navMode !== 'walk') return null;
-    const cam = this.ctx.engine.camera;
-    const local = this.building.root.worldToLocal(cam.position.clone());
-    local.y -= this.ctx.config.WALK.eyeHeight;
-    const id = Object.keys(this.building.interiors).find((k) => this.cameraInside(k)) ?? null;
-    return this.placeFrom(local, id);
+    let feet = null;
+    this.ctx.bus.emit('walk:locate', (eye, feetY) => { feet = new THREE.Vector3(eye.x, feetY, eye.z); });
+    if (!feet) return null;
+    const id = Object.keys(this.building.interiors).find((k) => this.cameraInside(k, feet)) ?? null;
+    return this.placeFrom(this.building.root.worldToLocal(feet.clone()), id);
   }
 
   dispose() {
