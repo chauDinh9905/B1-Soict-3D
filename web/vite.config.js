@@ -6,7 +6,10 @@ export default defineConfig({
   server: {
     open: true,
     // Khi dev: mọi request /api/... chuyển sang server Express ở cổng 3000
-    proxy: { '/api': 'http://localhost:3000' },
+    proxy: {
+      '/api': 'http://localhost:3000',
+      '/ws': { target: 'ws://localhost:3000', ws: true },
+    },
   },
   build: {
     rollupOptions: {

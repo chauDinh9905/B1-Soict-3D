@@ -8,7 +8,7 @@ export const registerBody = z
     path: ['password'],
   });
 
-// Đăng nhập: chỉ kiểm tra hình dạng, KHÔNG báo "mật khẩu quá ngắn" (tránh lộ quy tắc, tránh khóa người dùng cũ).
+// Đăng nhập vẫn nhận tối đa 128 ký tự để tài khoản tạo trước giới hạn mới (64) không bị khóa.
 export const loginBody = z.object({
   email: z.string().trim().toLowerCase().max(254),
   password: z.string().min(1).max(128),

@@ -84,6 +84,12 @@ export class ApiClient {
   register({ email, password, displayName }) { return this._post('/auth/register', { email, password, displayName }); }
   login({ email, password }) { return this._post('/auth/login', { email, password }); }
   logout() { return this._post('/auth/logout'); }
+  verifyEmail(token) { return this._post('/auth/verify-email', { token }); }
+  resendVerification() { return this._post('/auth/verify-email/resend'); }
+
+  // Hạ tầng realtime (Mai); các API lost/luck/study còn lại do Ninh nối thêm.
+  getRealtimeTicket() { return this._post('/realtime/ticket'); }
+  getStudyLive(buildingId) { return this._send('GET', `/study/live?building=${encodeURIComponent(buildingId)}`); }
 
   /** User đang đăng nhập, hoặc null (chưa đăng nhập / backend tắt). */
   async me() {

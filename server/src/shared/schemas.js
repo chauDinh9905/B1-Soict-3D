@@ -7,7 +7,7 @@ export const email = z.string().trim().toLowerCase().max(254).pipe(z.email({ mes
 export const password = z
   .string()
   .min(10, 'Mật khẩu cần ít nhất 10 ký tự')
-  .max(128, 'Mật khẩu tối đa 128 ký tự');
+  .max(64, 'Mật khẩu tối đa 64 ký tự');
 
 export const displayName = z.string().trim().min(1).max(60);
 

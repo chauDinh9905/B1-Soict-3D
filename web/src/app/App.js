@@ -3,6 +3,7 @@ import { Engine } from '../core/Engine.js';
 import { EventBus } from '../core/EventBus.js';
 import { AssetLoader } from '../core/AssetLoader.js';
 import { ApiClient } from '../core/ApiClient.js';
+import { RealtimeClient } from '../core/RealtimeClient.js';
 import { World } from '../world/World.js';
 import { LoadingFeature } from '../features/loading/LoadingFeature.js';
 import { NavigationFeature } from '../features/navigation/NavigationFeature.js';
@@ -37,9 +38,12 @@ export class App {
     this.engine = new Engine(viewport, CONFIG.CAMERA);
     this.assets = new AssetLoader(this.bus);
     this.api = new ApiClient(CONFIG);
+    this.realtime = new RealtimeClient({ api: this.api, bus: this.bus, url: CONFIG.WS_URL });
+    this.bus.on('auth:changed', () => this.realtime.reconnect());
     this.world = new World(this.engine.scene, this.assets, this.api, this.bus, this.engine.renderer);
     // ctx là "túi đồ nghề" truyền cho mọi feature
-    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api, world: this.world, uiRoot };
+    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api,
+      realtime: this.realtime, world: this.world, uiRoot };
     this.features = FEATURES.map((F) => new F());
   }
 

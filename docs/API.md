@@ -92,7 +92,7 @@ trong glb phòng, nơi người xem được đưa tới khi bấm "Vào …". K
 
 Quy tắc:
 - Email được cắt khoảng trắng và chuyển chữ thường; không phân biệt hoa/thường khi kiểm tra trùng.
-- Mật khẩu 10–128 ký tự, không được trùng email. Không ép chữ hoa / ký tự đặc biệt.
+- Mật khẩu mới (đăng ký, đổi, đặt lại) 10–64 ký tự, không được trùng email. Không ép chữ hoa / ký tự đặc biệt và không tự cắt chuỗi. Đăng nhập, xác nhận mật khẩu cũ khi đổi/xóa tài khoản vẫn nhận tối đa 128 ký tự cho tài khoản đã tạo trước thay đổi này.
 - Đăng nhập sai luôn trả **cùng một** thông báo, dù email có tồn tại hay không.
 - Giới hạn: đăng nhập sai 5 lần / 15 phút cho mỗi (IP, email) – **chỉ đếm lần sai**; 200 lần / 15 phút cho mỗi IP; đăng ký 30 lần / giờ cho mỗi IP.
   Ngưỡng theo IP để rộng vì Wi-Fi trường, ký túc xá, 4G dùng chung IP công khai (NAT). Ngưỡng nằm ở `server/src/middleware/rateLimit.js`.
@@ -218,3 +218,8 @@ Chi tiết lý do: `docs/decisions/008-dem-nguoi-dang-hoc-va-websocket.md`.
 Mã đóng: `4001` chưa auth / quá 5 giây, `4003` vé sai / hết hạn / đã dùng, `4400` tin nhắn sai, `1001` server khởi động lại → nối lại (lấy vé mới).
 Bắt tay bị từ chối: `403` Origin không thuộc `APP_ORIGINS`, `429` quá số kết nối mỗi IP, `503` server đầy / đang tắt.
 Frontend nối lại với thời gian chờ tăng dần (1, 2, 4… tối đa 60 giây); trong lúc mất kết nối, polling `GET /study/live` mỗi 60 giây.
+
+Frontend đã có `ctx.realtime.subscribe(channel, onEvents)` dùng chung kết nối (tối đa 5 kênh);
+`onEvents` nhận mảng sự kiện, hàm trả về dùng để hủy đăng ký khi đổi môn/đóng feature.
+Đổi trạng thái auth lấy vé mới và giữ lại các kênh đang nghe. Dev dùng proxy `/ws` của Vite;
+production đặt `VITE_WS_URL` theo `web/.env.example`.

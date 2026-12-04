@@ -9,6 +9,10 @@
  *   nav:noclip  boolean            walk:state {active}
  *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
  *   auth:changed user|null         (đăng nhập / đăng xuất)
+ *   auth:open                     (mở bảng tài khoản; feature cần đăng nhập/xác thực phát sự kiện này)
+ *   realtime:status {state}        ('idle'|'connecting'|'ready'|'polling')
+ *   realtime:event {channel,events,source}  (source: 'ws'|'poll'; Study và Luck dùng chung ctx.realtime)
+ *   realtime:error {code}          (server từ chối đăng ký kênh)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
  *   ui:panel {id}                  (một feature vừa mở bảng `.ui-panel`; feature khác nghe và tự đóng bảng của mình)
  */

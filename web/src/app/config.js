@@ -7,6 +7,8 @@ export const CONFIG = {
   // (vite.config.js); khi deploy, web/vercel.json chuyển /api sang host backend. KHÔNG đặt VITE_API_URL trỏ sang
   // tên miền backend: cookie phiên sẽ thành cookie bên thứ ba (trình duyệt chặn) và backend không bật CORS.
   API_URL: import.meta.env.VITE_API_URL ?? '/api',
+  // Vercel không proxy WebSocket: production đặt wss://<backend>/ws. Dev đi qua Vite.
+  WS_URL: import.meta.env.VITE_WS_URL || (import.meta.env.DEV ? '/ws' : ''),
   // Dữ liệu tĩnh dự phòng khi backend chưa chạy / chưa deploy
   STATIC_DATA_URL: 'data',
   // Vị trí đầu lấy gần Cam_Ref trong Blender (x=-36, y_bắc=62 -> z=-62)

@@ -564,7 +564,7 @@ Cách làm thực tế là để **Vercel chuyển tiếp `/api/*`**. Khi đó t
 | # | Mục | Cách làm |
 |---|---|---|
 | 1 | Mật khẩu chỉ lưu dạng băm | scrypt, salt ngẫu nhiên cho từng mật khẩu (10.2) |
-| 2 | Quy tắc mật khẩu | Tối thiểu 10, tối đa 128 ký tự; **không ép** chữ hoa hay ký tự đặc biệt (độ dài quan trọng hơn độ phức tạp); không được trùng email. Chuẩn hóa Unicode NFKC trước khi băm |
+| 2 | Quy tắc mật khẩu | Mật khẩu mới 10–64 ký tự, không tự cắt; đăng nhập/xác nhận mật khẩu cũ vẫn nhận tới 128 để giữ tương thích. **Không ép** chữ hoa hay ký tự đặc biệt; không được trùng email. Chuẩn hóa Unicode NFKC trước khi băm |
 | 3 | Chống dò mật khẩu | Login: 5 lần / 15 phút cho mỗi cặp (IP, email) và 50 lần / 15 phút cho mỗi IP. Register: 5 lần / giờ cho mỗi IP. Forgot: 3 lần / giờ cho mỗi email. Bộ đếm để trên Redis |
 | 4 | Không lộ thông tin qua lỗi | Lỗi đăng nhập chung chung; hash giả cho email không tồn tại; `/password/forgot` luôn trả 202 |
 | 5 | Session fixation | `regenerate()` mỗi lần đăng nhập và mỗi lần đổi quyền |
@@ -1140,7 +1140,8 @@ Gia cố trước khi mở cho nhiều người (patch tuần 7, xem `docs/API.m
 - [x] `deploy/smoke.mjs`; endpoint tạm `GET /api/_debug/proxy` (bật bằng `DEBUG_PROXY=true`) để đo `TRUST_PROXY`.
 - [ ] Mở PR vào `dev` để CI chạy lần đầu; chạy thử `docker build` và `docker compose --profile full up --build`.
 - [ ] Đặc tả tải khối của Nam → migration `areas`, `rooms`, manifest (mốc 6/12).
-- [ ] TV4: form đăng nhập/đăng ký và trang quản trị POI (hiển thị bằng `textContent`) chạy với backend trên máy (qua proxy Vite).
+- [x] Mai: form đăng nhập/đăng ký/đăng xuất trên trang chính chạy với backend local qua Vite; khôi phục phiên sau reload. Kiểm tra ngày 4/12.
+- [ ] TV4: trang quản trị POI (hiển thị bằng `textContent`) chạy với backend trên máy.
 
 ### Tuần 8 (30/11–6/12) – Deploy giai đoạn A
 
@@ -1157,7 +1158,8 @@ Mốc: trên link Vercel, đăng ký → đóng trình duyệt → mở lại v�
 - [x] BE1: xác thực email; quên / đặt lại mật khẩu (xóa mọi session); đổi mật khẩu. Quyền admin yêu cầu email đã xác thực.
 - [x] BE2: kịch bản k6 (`deploy/k6/`), `npm run seed-load-users`.
 - [ ] BE2: lần đo k6 đầu tiên trên máy nhóm, ghi số liệu vào `deploy/k6/README.md`.
-- [ ] TV4: xử lý link `#verify=` và `#reset=` trên frontend (xem `docs/API.md`).
+- [x] Mai: xử lý link `#verify=` trên trang chính, gửi lại thư, hiển thị lỗi link đã dùng và cập nhật `/auth/me`; đã thử với email Mailpit local ngày 4/12.
+- [ ] TV4: xử lý link `#reset=` và form quên/đặt lại mật khẩu trên frontend (xem `docs/API.md`).
 
 ### Tuần 10 (14–20/12) – Giai đoạn B, phần 2
 
