@@ -34,11 +34,11 @@ const FEATURES = [
 ];
 
 export class App {
-  constructor({ viewport, uiRoot }) {
+  constructor({ viewport, uiRoot, api }) {
     this.bus = new EventBus();
     this.engine = new Engine(viewport, CONFIG.CAMERA);
     this.assets = new AssetLoader(this.bus);
-    this.api = new ApiClient(CONFIG);
+    this.api = api ?? new ApiClient(CONFIG);
     this.world = new World(this.engine.scene, this.assets, this.api, this.bus, this.engine.renderer);
     // ctx là "túi đồ nghề" truyền cho mọi feature
     this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api, world: this.world, uiRoot };
@@ -54,5 +54,15 @@ export class App {
     await this.world.load();
     this.api.trackVisit();
     this.bus.emit('world:ready', this.world);
+  }
+
+  setTheme(theme) {
+    const dark = theme === 'dark';
+    const sky = dark ? 0x122044 : 0xa9c4e8;
+    this.engine.scene.background.setHex(sky);
+    this.engine.scene.fog.color.setHex(sky);
+    this.engine.scene.environmentIntensity = dark ? 0.35 : 0.5;
+    this.world.lights.hemi.intensity = dark ? 0.7 : 1.2;
+    this.world.lights.sun.intensity = dark ? 1.3 : 2.5;
   }
 }

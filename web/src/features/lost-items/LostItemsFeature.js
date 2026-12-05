@@ -49,6 +49,7 @@ export class LostItemsFeature {
     this.off = [
       ctx.bus.on('world:ready', (world) => this.start(world)),
       ctx.bus.on('auth:changed', (u) => { this.user = u; this.loadMine(); }),
+      ctx.bus.on('home:openLost', () => { if (this.building) this.open(); }),
       ctx.bus.on('nav:modeChanged', (m) => { this.navMode = m; }),
       ctx.bus.on('ui:panel', ({ id }) => { if (id !== 'lost' && this.panel.isOpen) this.panel.close(); }),
     ];
