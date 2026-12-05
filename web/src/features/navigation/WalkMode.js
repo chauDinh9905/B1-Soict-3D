@@ -6,6 +6,7 @@ import { damp } from '../../shared/math.js';
 const SKIP_NAME = /Chair|Desk|Plant|Bench|Downlight|Joint|Pattern|Sign|ACUnit|Mast|WaterTank/i;
 const RADIUS = 0.35;     // bán kính "thân người"
 const STEP_UP = 0.5;     // bước lên được bậc cao tối đa
+const RUN_STEP = 0.12;   // chạy: mỗi lần di chuyển ngắn hơn chiều sâu bậc thang (0.28 m)
 const LOOK_KEYS = 1.8;   // rad/s khi xoay bằng phím mũi tên
 const THIRD_DISTANCE = 3.6;
 const THIRD_HEIGHT = 0.1;
@@ -279,18 +280,26 @@ export class WalkMode {
     const r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
     const startX = this.position.x;
     const startZ = this.position.z;
+    const running = k.has('ShiftLeft') || k.has('ShiftRight');
     if (f || r) {
       _move.set(0, 0, 0).addScaledVector(_fwd, f).addScaledVector(_right, r).normalize();
-      const v = k.has('ShiftLeft') || k.has('ShiftRight') ? this.runSpeed : speed;
-      const step = v * dt;
-      // Thử đi từng trục để trượt dọc theo tường thay vì dừng cứng
-      for (const axis of ['x', 'z']) {
-        const comp = _move[axis] * step;
-        if (Math.abs(comp) < 1e-6) continue;
-        _dir.set(0, 0, 0);
-        _dir[axis] = Math.sign(comp);
-        if (!this.blocked(this.position, _dir, Math.abs(comp))) {
-          this.position[axis] += comp;
+      const v = running ? this.runSpeed : speed;
+      const steps = running ? Math.max(1, Math.ceil(v * dt / RUN_STEP)) : 1;
+      const step = v * dt / steps;
+      for (let i = 0; i < steps; i++) {
+        // Thử từng trục để trượt dọc tường; khi chạy, kiểm tra từng đoạn để không bỏ qua bậc.
+        for (const axis of ['x', 'z']) {
+          const comp = _move[axis] * step;
+          if (Math.abs(comp) < 1e-6) continue;
+          _dir.set(0, 0, 0);
+          _dir[axis] = Math.sign(comp);
+          if (!this.blocked(this.position, _dir, Math.abs(comp))) {
+            this.position[axis] += comp;
+          }
+        }
+        if (running) {
+          // Chân bám đúng mặt bậc trước khi kiểm tra va chạm ở đoạn chạy tiếp theo.
+          this.feetY = this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP);
         }
       }
     }
@@ -299,14 +308,14 @@ export class WalkMode {
     const moved = dx * dx + dz * dz > 1e-10;
     if (moved) this.facing = Math.atan2(dx, dz);
 
-    // Bám sàn: tìm sàn dưới chân (lên được bậc ≤ STEP_UP), hạ xuống mượt
+    // Bám sàn: đi bộ chuyển độ cao mượt; chạy bám ngay mặt bậc sau các bước nhỏ.
     const target = this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP);
-    this.floorY = damp(this.floorY, target, target > this.floorY ? 18 : 10, dt);
+    this.floorY = running && (f || r) ? target : damp(this.floorY, target, target > this.floorY ? 18 : 10, dt);
     this.feetY = this.floorY;
     this.position.y = this.feetY + eyeHeight;
     this.updateCamera();
     this.syncAvatar();
-    this.playAction(moved ? (k.has('ShiftLeft') || k.has('ShiftRight') ? 'Run' : 'Walk') : 'Idle');
+    this.playAction(moved ? (running ? 'Run' : 'Walk') : 'Idle');
     this.mixer?.update(dt);
   }
 
