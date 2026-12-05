@@ -37,7 +37,7 @@
 
 /* Hàng icon chức năng dùng chung (ui/components/FuncBar.js): khoảng trống giữa các nút không chặn chuột của cảnh 3D. */
 #ui > .ui-funcs { pointer-events: none; }
-.ui-funcs .ui-nav__item { pointer-events: auto; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
+.ui-funcs .ui-nav__item { font-variant-numeric: tabular-nums; pointer-events: auto; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
 .ui-funcs .ui-nav__ring { background: var(--glass-solid); }
 
 /* ---------- 5.4 Nút pill. Mỗi màn hình chỉ MỘT nút --primary ---------- */

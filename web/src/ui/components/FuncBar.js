@@ -5,7 +5,7 @@ import { icon } from '../icons.js';
  * điện thoại: cột bên phải (5.6). Mọi feature dùng chung MỘT hàng: ai gọi trước thì tạo, `order` quyết định thứ tự.
  *
  *   this.btn = addFunc(ctx.uiRoot, { icon: 'luck', label: 'Xin vía', order: 20, onClick: () => this.open() });
- *   this.btn.setActive(true);  this.btn.remove();
+ *   this.btn.setActive(true);  this.btn.setLabel('24:59');  this.btn.remove();
  */
 export function addFunc(uiRoot, { icon: name, label, onClick, order = 0 }) {
   let bar = uiRoot.querySelector(':scope > .ui-funcs');
@@ -21,12 +21,15 @@ export function addFunc(uiRoot, { icon: name, label, onClick, order = 0 }) {
   el.style.order = order;
   el.setAttribute('aria-pressed', 'false');
   el.innerHTML = `<span class="ui-nav__ring">${icon(name)}</span>`;   // icon là hằng trong ui/icons.js
-  el.append(label);
+  const text = document.createElement('span');
+  text.textContent = label;
+  el.append(text);
   el.addEventListener('click', onClick);
   bar.appendChild(el);
   return {
     el,
     setActive(on) { el.classList.toggle('is-active', on); el.setAttribute('aria-pressed', String(on)); },
+    setLabel(t) { text.textContent = t; },
     remove() { el.remove(); if (!bar.childElementCount) bar.remove(); },
   };
 }

@@ -15,6 +15,7 @@ CSS riêng của feature để cạnh nó (`hotspots.css`) và import trong file
 | navigation | orbit; đi bộ WASD với nhân vật nam, animation và góc nhìn thứ nhất/thứ ba | |
 | hotspots | TODO | |
 | info-panel | TODO | |
+| study | chạy được: nút "Cùng học", chọn góc, Pomodoro + âm thanh nền, số người mỗi góc (hỏi lại mỗi 60 giây), ghim 3D | Nam |
 | via | chạy được: nút "Xin vía", danh sách môn, xin / cho vía, lượt của tôi, ghim trên bảng giảng đường | Nam |
 | tour | TODO | |
 | minimap | TODO | |
