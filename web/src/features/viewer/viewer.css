@@ -9,6 +9,9 @@
 .viewer__modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .viewer__perspective { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .viewer__perspective[hidden] { display: none; }
+.viewer__run-speed { display: grid; gap: 4px; font-size: .8rem; }
+.viewer__run-speed[hidden] { display: none; }
+.viewer__run-speed input { width: 100%; margin: 0; accent-color: var(--c-accent); }
 .viewer__perspective button { text-align: center !important; font-size: .8rem !important; }
 .viewer__walk-guide { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--c-line); background: #f5f8fa; font-size: .8rem; line-height: 1.45; }
 .viewer__walk-guide[hidden] { display: none; }

@@ -8,6 +8,7 @@
  *   nav:mode    'orbit'|'walk'     nav:modeChanged  'orbit'|'walk'  (đã đổi xong)
  *   nav:noclip  boolean            walk:state {active}
  *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
+ *   walk:runSpeed number            tốc độ chạy khi giữ Shift (m/s)
  *   walk:locate (reply)            hỏi chỗ người chơi đứng: NavigationFeature gọi reply(eyePosition, feetY)
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   auth:open                      (feature khác xin mở form đăng nhập; AuthFeature nghe)
