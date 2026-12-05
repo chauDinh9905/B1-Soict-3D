@@ -48,6 +48,7 @@ const home = new HomeFeature({
       }
       if (section === 'lost') app.bus.emit('home:openLost');
       if (section === 'luck') app.bus.emit('home:openVia');
+      if (section === 'study') app.bus.emit('home:openStudy');
     }
   },
 });

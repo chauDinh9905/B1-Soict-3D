@@ -46,7 +46,7 @@ export class HomeFeature {
           ['study', 'Cùng học', 'study'],
           ['luck', 'Xin vía', 'luck'],
           ['lost', 'Thất lạc', 'lost'],
-        ].map(([glyph, label, action]) => `<button type="button" data-section="${action}" ${action === 'home' ? 'aria-current="page"' : ''} ${action === 'study' ? 'disabled title="Tính năng đang phát triển"' : ''}><span class="home__nav-icon">${icon(glyph)}</span><span>${label}</span></button>`).join('')}
+        ].map(([glyph, label, action]) => `<button type="button" data-section="${action}" ${action === 'home' ? 'aria-current="page"' : ''}><span class="home__nav-icon">${icon(glyph)}</span><span>${label}</span></button>`).join('')}
       </nav>`;
 
     this.choice = document.createElement('dialog');

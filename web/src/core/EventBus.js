@@ -13,7 +13,7 @@
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   auth:open                      (feature khác xin mở form đăng nhập; AuthFeature nghe)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
- *   home:openLost  home:openVia     (trang chủ: vừa vào cảnh từ nút Thất lạc / Xin vía, feature tự mở bảng)
+ *   home:openLost  home:openVia  home:openStudy   (trang chủ: vừa vào cảnh từ nút Thất lạc / Xin vía / Cùng học, feature tự mở bảng)
  *   ui:panel {id}                  (một feature vừa mở bảng `.ui-panel`; feature khác nghe và tự đóng bảng của mình)
  */
 export class EventBus {
