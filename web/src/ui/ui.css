@@ -35,6 +35,11 @@
 .ui-nav__item.is-active .ui-nav__ring, .ui-nav__item[aria-current="page"] .ui-nav__ring {
   border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 4px rgb(229 156 10 / .16); }
 
+/* Hàng icon chức năng dùng chung (ui/components/FuncBar.js): khoảng trống giữa các nút không chặn chuột của cảnh 3D. */
+#ui > .ui-funcs { pointer-events: none; }
+.ui-funcs .ui-nav__item { pointer-events: auto; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
+.ui-funcs .ui-nav__ring { background: var(--glass-solid); }
+
 /* ---------- 5.4 Nút pill. Mỗi màn hình chỉ MỘT nút --primary ---------- */
 .ui-pill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 28px;
   border: 1px solid transparent; border-radius: var(--r-pill); color: #fff; text-decoration: none; cursor: pointer;
@@ -74,9 +79,9 @@
   box-shadow: 0 0 0 5px rgb(229 156 10 / .3); }
 
 /* ---------- 6.4 Bảng chức năng (TẠM, chưa có mẫu): một bảng một lúc, phát ui:panel { id } khi mở ---------- */
-.ui-panel { position: absolute; top: 16px; right: 16px; bottom: 16px; width: min(380px, calc(100% - 32px));
+.ui-panel { position: absolute; top: calc(var(--top-bar) + 8px); right: 16px; bottom: 16px; width: min(380px, calc(100% - 32px));
   z-index: var(--z-panel); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-panel);
-  background: var(--glass-solid); border: 1px solid var(--glass-line); color: #fff; font: 400 15px/1.35 var(--font); }
+  background: var(--glass-solid); border: 1px solid var(--glass-line); color: #fff; color-scheme: dark; font: 400 15px/1.35 var(--font); }
 .ui-panel[hidden] { display: none; }
 .ui-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px;
   border-bottom: 2px solid var(--red); }
@@ -105,6 +110,10 @@
     background: radial-gradient(ellipse 100% 55% at 100% 62%, rgb(2 10 28 / .72), transparent); }
   .ui-nav { gap: 0; justify-content: space-around; padding: 0 8px; }
   .ui-nav__item { width: auto; flex: 1 1 0; max-width: 82px; font-size: 11px; }
+  .ui-funcs { left: auto; right: calc(14px + env(safe-area-inset-right)); top: 62%; bottom: auto; transform: translateY(-50%);
+    flex-direction: column; justify-content: flex-start; gap: 14px; padding: 0; }
+  .ui-funcs .ui-nav__item { flex: none; gap: 5px; }
+  .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
   .ui-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 70vh;
     border-radius: var(--r-panel) var(--r-panel) 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }

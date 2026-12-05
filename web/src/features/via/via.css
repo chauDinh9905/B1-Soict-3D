@@ -1,0 +1,59 @@
+/* Bảng Xin vía: phần riêng của feature. Khung bảng, nút, số đếm dùng ui.css; màu chỉ qua biến tokens.css. */
+.via-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--glass-line); }
+.via-tabs[hidden] { display: none; }
+.via-tabs button { min-height: var(--touch); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--on-dark-2);
+  font: 700 13px var(--font); cursor: pointer; }
+.via-tabs button.is-on { color: white; border-bottom-color: var(--gold); }
+
+.via :is(p, h3, h4) { margin: 0; }
+.via :is(.ui-pill, .via-link):disabled { opacity: .55; cursor: default; }
+.via .via-note { margin-bottom: 12px; }
+.via-note { padding: 10px 12px; border-left: 3px solid var(--gold); border-radius: var(--r-btn); font-size: 14px;
+  background: color-mix(in srgb, white 10%, transparent); }
+.via-note.is-bad { border-left-color: var(--red); }
+.via .via-empty { margin-top: 12px; }
+.via-box { display: grid; gap: 12px; padding: 12px; border-radius: var(--r-btn); background: color-mix(in srgb, white 8%, transparent); }
+
+.via-input { width: 100%; min-height: var(--touch); padding: 8px 12px; border: 1px solid var(--glass-line); border-radius: var(--r-btn);
+  background: color-mix(in srgb, white 8%, transparent); color: white; font: 400 16px/1.3 var(--font); color-scheme: dark; }
+.via-input::placeholder { color: var(--on-dark-2); opacity: 1; }
+.via-input option { color: var(--ink); background: white; }
+
+.via-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.via-course { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 12px;
+  border: 1px solid var(--glass-line); border-radius: var(--r-btn); background: color-mix(in srgb, white 6%, transparent);
+  color: white; font: 400 15px/1.3 var(--font); text-align: left; cursor: pointer; }
+.via-course:hover { border-color: var(--gold); }
+.via-course__name { display: grid; gap: 2px; min-width: 0; }
+.via-course__count { display: grid; gap: 2px; justify-items: center; flex: none; }
+
+.via-detail { display: grid; gap: 14px; }
+.via-detail .via-list { margin: 0; }
+.via-title { font: 900 20px/1.2 var(--font); }
+.via-h { font: 700 14px/1.2 var(--font); color: var(--on-dark); }
+.via-sums { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+.via-actions { display: grid; gap: 10px; }
+.via-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.via-chip { min-height: var(--touch); padding: 6px 14px; border: 1px solid var(--glass-line); border-radius: var(--r-pill);
+  background: none; color: white; font: 400 14px/1.2 var(--font); cursor: pointer; }
+.via-chip.is-on { border-color: var(--gold); color: var(--gold); }
+.via-field { display: grid; gap: 4px; }
+.via-check { display: flex; align-items: center; gap: 10px; min-height: var(--touch); font-size: 14px; }
+.via-check input { width: 18px; height: 18px; accent-color: var(--gold); }
+
+.via-item { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--glass-line); border-radius: var(--r-btn); }
+.via-item__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.via-item__row > :first-child { min-width: 0; }
+.via-item .ui-pill { flex: none; min-height: var(--touch); }
+.via-text { overflow-wrap: anywhere; }
+.via-own { flex: none; color: var(--gold); font: 700 12px/1 var(--font); }
+.via-open { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: white; font: 400 15px/1.3 var(--font);
+  text-align: left; cursor: pointer; }
+.via-link { justify-self: start; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--gold);
+  font: 700 13px/1 var(--font); cursor: pointer; }
+.via-link--quiet { color: var(--on-dark-2); font-weight: 400; text-decoration: underline; }
+
+.via-star { position: fixed; z-index: var(--z-toast); color: var(--gold); pointer-events: none; }
+.via-star svg { fill: currentColor; }
+
+.via :focus-visible { outline-color: var(--gold); }
