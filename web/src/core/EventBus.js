@@ -8,7 +8,9 @@
  *   nav:mode    'orbit'|'walk'     nav:modeChanged  'orbit'|'walk'  (đã đổi xong)
  *   nav:noclip  boolean            walk:state {active}
  *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
+ *   walk:locate (reply)            hỏi chỗ người chơi đứng: NavigationFeature gọi reply(eyePosition, feetY)
  *   auth:changed user|null         (đăng nhập / đăng xuất)
+ *   auth:open                      (feature khác xin mở form đăng nhập; AuthFeature nghe)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
  *   ui:panel {id}                  (một feature vừa mở bảng `.ui-panel`; feature khác nghe và tự đóng bảng của mình)
  */
