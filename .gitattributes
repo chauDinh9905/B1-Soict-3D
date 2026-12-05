@@ -11,3 +11,8 @@
 *.jpeg  filter=lfs diff=lfs merge=lfs -text
 *.png   filter=lfs diff=lfs merge=lfs -text
 *.webp  filter=lfs diff=lfs merge=lfs -text
+
+# Ảnh trang chủ cần được đưa trực tiếp vào bản deploy Vercel
+web/public/images/soict-logo.png -filter -diff -merge -text
+web/public/images/b1-hero-day.png -filter -diff -merge -text
+web/public/images/b1-hero-dusk.png -filter -diff -merge -text
