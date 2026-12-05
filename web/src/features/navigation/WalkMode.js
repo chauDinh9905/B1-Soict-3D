@@ -31,6 +31,7 @@ export class WalkMode {
     this.ctx = ctx;
     this.enabled = false;
     this.noclip = false;
+    this.runSpeed = ctx.config.WALK.runSpeed;
     this.keys = new Set();
     this.raycaster = new THREE.Raycaster();
     this.raycaster.firstHitOnly = true;
@@ -256,7 +257,7 @@ export class WalkMode {
   update(dt) {
     if (!this.enabled) return;
     const cam = this.ctx.engine.camera;
-    const { speed, runSpeed, eyeHeight } = this.ctx.config.WALK;
+    const { speed, eyeHeight } = this.ctx.config.WALK;
     const k = this.keys;
 
     // Xoay bằng phím mũi tên (khi chưa khóa chuột, hoặc máy không hỗ trợ khóa chuột)
@@ -280,7 +281,7 @@ export class WalkMode {
     const startZ = this.position.z;
     if (f || r) {
       _move.set(0, 0, 0).addScaledVector(_fwd, f).addScaledVector(_right, r).normalize();
-      const v = k.has('ShiftLeft') || k.has('ShiftRight') ? runSpeed : speed;
+      const v = k.has('ShiftLeft') || k.has('ShiftRight') ? this.runSpeed : speed;
       const step = v * dt;
       // Thử đi từng trục để trượt dọc theo tường thay vì dừng cứng
       for (const axis of ['x', 'z']) {

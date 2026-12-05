@@ -69,6 +69,10 @@ export class ViewerFeature {
           <button type="button" data-view="first">Góc nhìn thứ nhất</button>
           <button type="button" data-view="third" class="is-on">Góc nhìn thứ ba</button>
         </div>
+        <label class="viewer__run-speed" hidden>
+          <span>Tốc độ chạy: <output></output></span>
+          <input type="range" min="2" max="8" step="0.2" />
+        </label>
         <div class="viewer__walk-guide" hidden>
           <div class="viewer__guide-head">
             <strong>Điều khiển đi bộ</strong>
@@ -90,6 +94,15 @@ export class ViewerFeature {
     this.views = this.el.querySelector('.viewer__views');
     this.rooms = this.el.querySelector('.viewer__rooms');
     this.perspective = this.el.querySelector('.viewer__perspective');
+    this.runSpeed = this.el.querySelector('.viewer__run-speed');
+    const runSpeedInput = this.runSpeed.querySelector('input');
+    const runSpeedOutput = this.runSpeed.querySelector('output');
+    runSpeedInput.value = String(ctx.config.WALK.runSpeed);
+    runSpeedOutput.value = `${runSpeedInput.value} m/s`;
+    runSpeedInput.addEventListener('input', () => {
+      runSpeedOutput.value = `${runSpeedInput.value} m/s`;
+      bus.emit('walk:runSpeed', Number(runSpeedInput.value));
+    });
     this.walkGuide = this.el.querySelector('.viewer__walk-guide');
     this.roomBtns = {};
     this.setHint('orbit');
@@ -101,12 +114,13 @@ export class ViewerFeature {
       b.addEventListener('click', () => bus.emit('walk:view', b.dataset.view)));
     this.el.querySelector('.viewer__guide-close').addEventListener('click', () => { this.walkGuide.hidden = true; });
     this.el.querySelector('.viewer__exit-walk').addEventListener('click', () => bus.emit('nav:mode', 'orbit'));
-    this.el.querySelector('input').addEventListener('change', (e) => bus.emit('nav:noclip', e.target.checked));
+    this.el.querySelector('.viewer__noclip input').addEventListener('change', (e) => bus.emit('nav:noclip', e.target.checked));
 
     this.off = [
       bus.on('nav:modeChanged', (m) => {
         this.el.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === m));
         this.perspective.hidden = m !== 'walk';
+        this.runSpeed.hidden = m !== 'walk';
         this.walkGuide.hidden = m !== 'walk';
         this.setHint(m);
       }),
