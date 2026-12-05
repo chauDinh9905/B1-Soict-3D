@@ -1,0 +1,15 @@
+@import '../../styles/tokens.css';
+
+/* Phần tử gắn vào điểm 3D: Anchor3D đặt translate(x, y) của cả khối, .pin tự dời để chấm vàng trúng điểm đó. */
+.anchor3d { position: absolute; left: 0; top: 0; z-index: var(--z-hud); will-change: transform; }
+
+/* Pin gắn vật – docs/UI.md 5.7: viên thuốc, dây trắng 22 px, chấm vàng. Đặt phía trên vật. */
+.pin { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none;
+  font: 700 12px/1 var(--font); color: white; cursor: pointer; transform: translate(-50%, calc(-100% + 5.5px)); }
+.pin::before { content: ''; position: absolute; inset: -8px -6px; }                        /* vùng chạm rộng hơn hình */
+.pin__label { max-width: 180px; padding: 7px 12px; border: 1px solid color-mix(in srgb, white 25%, transparent); border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--navy) 92%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pin__string { width: 1px; height: 22px; background: white; }
+.pin__dot { width: 11px; height: 11px; border-radius: var(--r-round); background: var(--gold);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 30%, transparent); }
+.pin:hover .pin__label, .pin:focus-visible .pin__label { border-color: var(--gold); }

@@ -18,4 +18,5 @@ CSS riêng của feature để cạnh nó (`hotspots.css`) và import trong file
 | tour | TODO | |
 | minimap | TODO | |
 | feedback | TODO (cần backend) | |
+| lost-items | chạy được: nút "Thất lạc", bảng danh sách / đăng tin / tin của tôi, ghim 3D | Ninh |
 | auth | phát `auth:changed` khi mở trang; form = TODO | |
