@@ -8,6 +8,8 @@ import { LoadingFeature } from '../features/loading/LoadingFeature.js';
 import { NavigationFeature } from '../features/navigation/NavigationFeature.js';
 import { HotspotFeature } from '../features/hotspots/HotspotFeature.js';
 import { InfoPanelFeature } from '../features/info-panel/InfoPanelFeature.js';
+import { StudyFeature } from '../features/study/StudyFeature.js';
+import { ViaFeature } from '../features/via/ViaFeature.js';
 import { ViewerFeature } from '../features/viewer/ViewerFeature.js';
 import { TourFeature } from '../features/tour/TourFeature.js';
 import { MinimapFeature } from '../features/minimap/MinimapFeature.js';
@@ -26,6 +28,8 @@ const FEATURES = [
   ViewerFeature,
   HotspotFeature,
   InfoPanelFeature,
+  StudyFeature,            // sau NavigationFeature: update() chiếu ghim 3D sau khi camera đã di chuyển
+  ViaFeature,              // sau NavigationFeature: update() chiếu ghim 3D sau khi camera đã di chuyển
   TourFeature,
   MinimapFeature,
   FeedbackFeature,
