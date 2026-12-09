@@ -78,18 +78,21 @@
 .home-dialog__eyebrow { margin: 0 0 8px; color: #e9a922; font-size: 12px; font-weight: 900; letter-spacing: .2em; }
 .home-dialog h2 { margin: 0 0 10px; font: 900 27px/1.15 var(--font); }
 .home-dialog p { margin: 0 0 22px; color: #d5dceb; }
-.home-dialog__actions, .home-login, .home-login__account { display: grid; gap: 12px; }
+.home-dialog__actions, .home-login, .home-register, .home-login__account { display: grid; gap: 12px; }
 .home-dialog__primary, .home-dialog__secondary { min-height: 46px; width: 100%; padding: 9px 14px; border-radius: 9px;
   color: #fff; font: 900 14px var(--font); cursor: pointer; }
 .home-dialog__primary { border: 1px solid #c5213a; background: #c5213a; }
 .home-dialog__secondary { border: 1px solid #7586a5; background: transparent; }
 .home-dialog button:disabled { opacity: .6; cursor: wait; }
-.home-login label { display: grid; gap: 6px; color: #e5eafa; font-size: 14px; font-weight: 700; }
-.home-login input { min-height: 43px; width: 100%; padding: 8px 11px; border: 1px solid #7586a5; border-radius: 8px;
+.home-login label, .home-register label { display: grid; gap: 6px; color: #e5eafa; font-size: 14px; font-weight: 700; }
+.home-login input, .home-register input { min-height: 43px; width: 100%; padding: 8px 11px; border: 1px solid #7586a5; border-radius: 8px;
   background: #fff; color: #1a2433; font: 400 16px var(--font); }
-.home-login__error { margin: 0 !important; color: #ffb1bd !important; font-size: 14px; }
+.home-login__error, .home-register__error { margin: 0 !important; color: #ffb1bd !important; font-size: 14px; }
+.home-register__hint { margin: 0 !important; font-size: 13px; }
+.home-auth__switch { margin: 14px 0 0 !important; text-align: center; font-size: 14px; }
+.home-auth__switch button { padding: 0; border: 0; background: none; color: #facc15; font: 700 14px var(--font); text-decoration: underline; cursor: pointer; }
 .home-login__guest { margin-top: 12px; }
-.home-login[hidden], .home-login__guest[hidden], .home-login__account[hidden] { display: none; }
+.home-login[hidden], .home-register[hidden], .home-auth__switch[hidden], .home-login__guest[hidden], .home-login__account[hidden] { display: none; }
 
 :root[data-theme="light"] .home { color: #142542; background: linear-gradient(180deg, #eaf4ff 0%, #d7e7f8 48%, #f5d9d2 100%); }
 :root[data-theme="light"] .home__stars { opacity: .25; }
@@ -127,10 +130,11 @@
   border-color: var(--red); color: var(--red); box-shadow: 0 0 0 4px rgb(192 32 52 / .14); }
 :root[data-theme="light"] .home__secondary { color: #142542; border-color: rgb(20 37 66 / .35); background: rgb(255 255 255 / .5); }
 :root[data-theme="light"] .home-dialog { background: #fff; border-color: #d5dce6; color: #142542; }
-:root[data-theme="light"] .home-dialog p, :root[data-theme="light"] .home-login label { color: #34455d; }
+:root[data-theme="light"] .home-dialog p, :root[data-theme="light"] .home-login label, :root[data-theme="light"] .home-register label { color: #34455d; }
+:root[data-theme="light"] .home-auth__switch button { color: #a6192f; }
 :root[data-theme="light"] .home-dialog__secondary { color: #142542; border-color: #a2afc0; }
 :root[data-theme="light"] .home-dialog__close { color: #34455d; }
-:root[data-theme="light"] .home-login__error { color: #a6192f !important; }
+:root[data-theme="light"] .home-login__error, :root[data-theme="light"] .home-register__error { color: #a6192f !important; }
 
 @media (max-width: 700px) {
   .home-header { padding: 16px; }

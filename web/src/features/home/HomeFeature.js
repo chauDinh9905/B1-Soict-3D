@@ -73,9 +73,21 @@ export class HomeFeature {
         <p class="home-login__error" role="alert" hidden></p>
         <button class="home-dialog__primary" type="submit">Đăng nhập và tham quan</button>
       </form>
+      <form class="home-register" hidden>
+        <label>Tên hiển thị (không bắt buộc)<input name="displayName" type="text" autocomplete="nickname" maxlength="60" /></label>
+        <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required /></label>
+        <label>Mật khẩu<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required /></label>
+        <label>Nhập lại mật khẩu<input name="confirmPassword" type="password" autocomplete="new-password" required /></label>
+        <p class="home-register__hint">Mật khẩu cần ít nhất 10 ký tự. Chúng tôi sẽ gửi link xác thực đến email của bạn.</p>
+        <p class="home-register__error" role="alert" hidden></p>
+        <button class="home-dialog__primary" type="submit">Tạo tài khoản</button>
+      </form>
+      <p class="home-auth__switch home-auth__to-register">Chưa có tài khoản? <button type="button" data-action="show-register">Đăng ký</button></p>
+      <p class="home-auth__switch home-auth__to-login" hidden>Đã có tài khoản? <button type="button" data-action="show-login">Đăng nhập</button></p>
       <button class="home-dialog__secondary home-login__guest" type="button">Tiếp tục với tư cách khách</button>
       <div class="home-login__account" hidden>
         <p>Bạn đã đăng nhập với tên <strong></strong>.</p>
+        <p class="home-login__verification" hidden>Hãy mở link xác thực chúng tôi đã gửi tới email của bạn để dùng đầy đủ tính năng.</p>
         <button type="button" data-action="logout" class="home-dialog__secondary">Đăng xuất</button>
       </div>`;
 
@@ -100,7 +112,10 @@ export class HomeFeature {
       this.enter(this.pendingSection);
     });
     this.loginDialog.querySelector('.home-dialog__close').addEventListener('click', () => this.loginDialog.close());
-    this.loginDialog.querySelector('form').addEventListener('submit', (e) => this.submitLogin(e));
+    this.loginDialog.querySelector('.home-login').addEventListener('submit', (e) => this.submitLogin(e));
+    this.loginDialog.querySelector('.home-register').addEventListener('submit', (e) => this.submitRegister(e));
+    this.loginDialog.querySelector('[data-action="show-register"]').addEventListener('click', () => this.showAuthForm('register'));
+    this.loginDialog.querySelector('[data-action="show-login"]').addEventListener('click', () => this.showAuthForm('login'));
     this.loginDialog.querySelector('.home-login__guest').addEventListener('click', () => {
       this.loginDialog.close();
       if (!this.el.hidden) this.enter(this.pendingSection || 'orbit');
@@ -123,10 +138,16 @@ export class HomeFeature {
   setUser(user) {
     this.user = user;
     this.header.querySelector('.home-header__login span').textContent = user?.displayName || 'Đăng nhập';
-    this.loginDialog.querySelector('.home-login').hidden = !!user;
+    this.loginDialog.querySelector('.home-login').hidden = !!user || this.authMode === 'register';
+    this.loginDialog.querySelector('.home-register').hidden = !!user || this.authMode !== 'register';
+    this.loginDialog.querySelector('.home-auth__to-register').hidden = !!user || this.authMode === 'register';
+    this.loginDialog.querySelector('.home-auth__to-login').hidden = !!user || this.authMode !== 'register';
     this.loginDialog.querySelector('.home-login__guest').hidden = !!user;
     this.loginDialog.querySelector('.home-login__account').hidden = !user;
-    if (user) this.loginDialog.querySelector('.home-login__account strong').textContent = user.displayName || user.email;
+    if (user) {
+      this.loginDialog.querySelector('.home-login__account strong').textContent = user.displayName || user.email;
+      this.loginDialog.querySelector('.home-login__verification').hidden = !!user.emailVerified;
+    }
   }
 
   showHome() {
@@ -144,8 +165,51 @@ export class HomeFeature {
     if (document.pointerLockElement) document.exitPointerLock();
     this.enterAfterLogin = enterAfterLogin;
     if (!enterAfterLogin) this.pendingSection = 'orbit';
-    this.loginDialog.querySelector('.home-login__error').hidden = true;
+    this.showAuthForm('login');
     this.loginDialog.showModal();
+  }
+
+  showAuthForm(mode) {
+    this.authMode = mode;
+    this.loginDialog.querySelector('h2').textContent = mode === 'register' ? 'Đăng ký' : 'Đăng nhập';
+    this.loginDialog.querySelector('.home-login').hidden = mode !== 'login' || !!this.user;
+    this.loginDialog.querySelector('.home-register').hidden = mode !== 'register' || !!this.user;
+    this.loginDialog.querySelector('.home-auth__to-register').hidden = mode !== 'login' || !!this.user;
+    this.loginDialog.querySelector('.home-auth__to-login').hidden = mode !== 'register' || !!this.user;
+    this.loginDialog.querySelector('.home-login__error').hidden = true;
+    this.loginDialog.querySelector('.home-register__error').hidden = true;
+  }
+
+  async submitRegister(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const error = form.querySelector('.home-register__error');
+    const password = fields.get('password');
+    if (password !== fields.get('confirmPassword')) {
+      error.textContent = 'Mật khẩu nhập lại không khớp.';
+      error.hidden = false;
+      return;
+    }
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'Đang tạo tài khoản…';
+    const result = await this.api.register({
+      email: fields.get('email'), password, displayName: fields.get('displayName')?.trim() || undefined,
+    });
+    button.disabled = false;
+    button.textContent = 'Tạo tài khoản';
+    if (!result.ok) {
+      error.textContent = result.offline ? 'Không kết nối được máy chủ. Vui lòng thử lại sau.'
+        : result.data?.error || 'Không tạo được tài khoản. Vui lòng kiểm tra lại thông tin.';
+      error.hidden = false;
+      return;
+    }
+    this.setUser(result.data.user);
+    this.onAuthenticated?.(result.data.user);
+    this.loginDialog.close();
+    form.reset();
+    if (this.enterAfterLogin || !this.el.hidden) this.enter(this.pendingSection || 'orbit');
   }
 
   async submitLogin(event) {
