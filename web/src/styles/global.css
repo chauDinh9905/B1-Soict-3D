@@ -14,6 +14,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font)
   -webkit-font-smoothing: antialiased; }
 #viewport { position: fixed; inset: 0; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
+#viewport[hidden], #ui[hidden] { display: none; }
 #ui > * { pointer-events: auto; }
 .panel { position: absolute; top: 16px; right: 16px; bottom: 16px; width: min(360px, calc(100% - 32px));
   background: #fff; border: 1px solid var(--c-line); overflow: auto; }
@@ -22,3 +23,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font)
 .panel__close { border: 0; background: none; font-size: 1.5rem; cursor: pointer; }
 .panel__body { padding: 16px; line-height: 1.5; }
 :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+:root[data-theme="dark"] {
+  --c-bg: #0b1934;
+  --c-text: #eef3ff;
+  --c-line: #465774;
+}
+:root[data-theme="dark"] .viewer,
+:root[data-theme="dark"] .panel { background: #102142; color: #eef3ff; }
+:root[data-theme="dark"] .viewer button:not(.viewer__fold),
+:root[data-theme="dark"] .viewer__walk-guide,
+:root[data-theme="dark"] .viewer__walk-guide kbd { background: #182b4b; color: #eef3ff; }
+:root[data-theme="dark"] .viewer button.is-on { background: var(--c-accent); color: #fff; }
