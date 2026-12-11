@@ -92,6 +92,11 @@ export class HomeFeature {
       </div>`;
 
     document.body.append(this.el, this.header, this.choice, this.loginDialog);
+    // Logo và tên tài khoản thay đổi kích thước theo viewport; các bảng phải nằm dưới header thật.
+    this.headerObserver = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--top-bar', `${Math.ceil(this.header.getBoundingClientRect().height)}px`);
+    });
+    this.headerObserver.observe(this.header);
     this.header.querySelector('.home-brand').addEventListener('click', () => this.showHome());
     this.header.querySelector('.home-header__theme').addEventListener('click', () => this.setTheme(this.theme === 'dark' ? 'light' : 'dark'));
     this.header.querySelector('.home-header__login').addEventListener('click', () => this.openLogin(false));
@@ -137,7 +142,7 @@ export class HomeFeature {
 
   setUser(user) {
     this.user = user;
-    this.header.querySelector('.home-header__login span').textContent = user?.displayName || 'Đăng nhập';
+    this.header.querySelector('.home-header__login span').textContent = user?.displayName || user?.email || 'Đăng nhập';
     this.loginDialog.querySelector('.home-login').hidden = !!user || this.authMode === 'register';
     this.loginDialog.querySelector('.home-register').hidden = !!user || this.authMode !== 'register';
     this.loginDialog.querySelector('.home-auth__to-register').hidden = !!user || this.authMode === 'register';

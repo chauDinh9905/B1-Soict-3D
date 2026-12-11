@@ -1,7 +1,21 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
+// /admin là thư mục HTML riêng; chuyển hướng trước khi Vite fallback về trang tham quan.
+function adminDirectoryRedirect(server) {
+  server.middlewares.use((req, res, next) => {
+    if (!/^\/admin(?:\?|$)/.test(req.url)) return next();
+    res.writeHead(302, { Location: req.url.replace(/^\/admin/, '/admin/') });
+    res.end();
+  });
+}
+
 export default defineConfig({
+  plugins: [{
+    name: 'admin-directory-redirect',
+    configureServer: adminDirectoryRedirect,
+    configurePreviewServer: adminDirectoryRedirect,
+  }],
   base: './',                       // deploy vào thư mục con (GitHub Pages) vẫn chạy
   server: {
     open: true,

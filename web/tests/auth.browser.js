@@ -1,4 +1,5 @@
 async (page) => {
+  // Test riêng AuthFeature; luồng main/Home/App nằm ở home-auth.browser.js.
   // Chạy bằng playwright-cli run-code --filename=web/tests/auth.browser.js, khi Vite đang ở localhost:5173.
   const check = (value, message) => { if (!value) throw new Error(message); };
   const user = { id: 'test-user', email: 'mai@example.test', displayName: '<img src=x onerror=alert(1)>', role: 'user', emailVerified: false };
@@ -8,6 +9,20 @@ async (page) => {
   let resendStatus = 202;
   let registerStatus = 201;
   const requests = [];
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  const fixture = 'http://localhost:5173/**';
+  await page.route(fixture, (route) => {
+    if (new URL(route.request().url()).pathname !== '/') return route.fallback();
+    return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="vi"><head>
+      <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/src/styles/global.css">
+      </head><body><div id="ui"></div><script type="module">
+      import { AuthFeature } from '/src/features/auth/AuthFeature.js';
+      import { EventBus } from '/src/core/EventBus.js';
+      import { ApiClient } from '/src/core/ApiClient.js';
+      import { CONFIG } from '/src/app/config.js';
+      new AuthFeature().init({ uiRoot: document.getElementById('ui'), bus: new EventBus(), api: new ApiClient(CONFIG) });
+      </script></body></html>` });
+  });
   // Bộ UI dùng response giả; không phụ thuộc thời gian khởi động Docker/backend.
   await page.route('**/api/health', (route) => route.fulfill({ json: { ok: true } }));
   await page.route('**/api/stats/visit', (route) => route.fulfill({ status: 204 }));
@@ -102,8 +117,7 @@ async (page) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.auth-toggle').click();
   const box = await page.locator('#auth-panel').boundingBox();
-  check(box.width <= 390 && box.height <= 844 * .71, 'Panel mobile nằm trong viewport');
-  await page.screenshot({ path: 'mai-auth-mobile.png' });
+  check(box.x >= 0 && box.y >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, 'Panel mobile nằm trong viewport');
   // Mất mạng khi xác thực: giữ khả năng thử lại trong bộ nhớ, không đưa token trở lại URL.
   verifyStatus = 204;
   let failOnce = true;
@@ -160,8 +174,20 @@ async (page) => {
     finish({ ok: true });
     await first;
     auth.dispose();
-    if (root.childElementCount || bus.map.get('auth:open')?.size || bus.map.get('ui:panel')?.size) throw new Error('dispose phải dọn UI và listener');
+    if (root.childElementCount || ['auth:open', 'ui:panel', 'auth:changed'].some((event) => bus.map.get(event)?.size > (event === 'auth:changed' ? 1 : 0))) throw new Error('dispose phải dọn UI và listener');
+    // /me trả về chậm không được khôi phục danh tính cũ sau một lần đăng nhập mới.
+    let finishMe;
+    const raceBus = new EventBus();
+    const race = new AuthFeature();
+    const nextUser = { id: 'new-session', email: 'new@example.test', emailVerified: true };
+    race.init({ uiRoot: root, bus: raceBus, api: { online: true, me: () => new Promise((resolve) => { finishMe = resolve; }) } });
+    raceBus.emit('auth:changed', nextUser);
+    finishMe({ id: 'old-session', email: 'old@example.test', emailVerified: true });
+    await settle();
+    if (race.user.id !== 'new-session' || root.querySelector('.auth-email').textContent !== nextUser.email) throw new Error('/me chậm ghi đè tài khoản mới');
+    race.dispose();
     return true;
   });
-  return { passed: ['auth restore', 'XSS', 'resend/204/401/429', 'verify/hash/offline retry', 'logout', 'login/401/429', 'register/409', 'storage', 'Escape/focus', 'mobile', 'EventBus/busy/dispose'], lifecycle };
+  await page.unroute(fixture);
+  return { passed: ['auth restore', 'XSS', 'resend/204/401/429', 'verify/hash/offline retry', 'logout', 'login/401/429', 'register/409', 'storage', 'Escape/focus', 'mobile', 'EventBus/busy/dispose', 'slow /me preserves latest account'], lifecycle };
 }

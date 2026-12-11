@@ -16,7 +16,6 @@ const stopJobs = config.RUN_WORKER ? startBackgroundJobs(logger) : async () => {
 let closing = false;
 const server = createApp({ redis, isClosing: () => closing }).listen(config.PORT, () => {
   logger.info({ port: config.PORT }, `API chạy ở http://localhost:${config.PORT}/readyz`);
-  if (config.ADMIN_TOKEN) logger.warn('ADMIN_TOKEN cũ vẫn đang bật – xóa sau khi trang quản trị chuyển sang đăng nhập.');
 });
 
 // Websocket /ws gắn vào cùng http server (cùng cổng). Kênh study: tính lại số người thay vì chuyển tiếp sự kiện.

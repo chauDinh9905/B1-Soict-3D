@@ -13,8 +13,8 @@ export async function updateDisplayName(id, displayName) {
   return rows[0] ?? null;
 }
 
-export async function setPassword(id, passwordHash) {
-  await query('UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1', [id, passwordHash]);
+export async function setPassword(id, passwordHash, db = pool) {
+  await db.query('UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1', [id, passwordHash]);
 }
 
 /**

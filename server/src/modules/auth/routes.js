@@ -18,7 +18,7 @@ export function authRoutes({ redis, limiters }) {
     res.status(201).json({ user: auth.toPublicUser(user) });
   });
 
-  r.post('/login', limiters.loginPerIp, limiters.loginPerEmail, async (req, res) => {
+  r.post('/login', limiters.loginPerIp, limiters.loginPerEmail, limiters.loginPerAccount, async (req, res) => {
     const body = loginBody.parse(req.body ?? {});
     const user = await auth.login({ ...body, ip: req.ip, userAgent: req.get('user-agent') });
     await establishSession(req, redis, user);
@@ -55,7 +55,9 @@ export function authRoutes({ redis, limiters }) {
 
   r.post('/password/reset', limiters.resetPerIp, async (req, res) => {
     const body = resetBody.parse(req.body ?? {});
-    await auth.resetPassword(body, redis);
+    const email = await auth.resetPassword(body, redis);
+    // Chỉ tin email gắn với token đã được xác minh, không lấy email từ body.
+    await limiters.loginPerAccount.resetKey(email.trim().toLowerCase());
     // Mọi phiên của user đã bị xóa; nếu trình duyệt này đang đăng nhập thì hủy luôn phiên trong request.
     if (req.session?.userId) await endSession(req, res, redis);
     res.status(204).end();

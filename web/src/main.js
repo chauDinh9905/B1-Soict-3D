@@ -1,10 +1,14 @@
 import { ApiClient } from './core/ApiClient.js';
 import { CONFIG } from './app/config.js';
 import { HomeFeature } from './features/home/HomeFeature.js';
+import { AuthFeature } from './features/auth/AuthFeature.js';
+import { EventBus } from './core/EventBus.js';
 
 const viewport = document.getElementById('viewport');
 const uiRoot = document.getElementById('ui');
 const api = new ApiClient(CONFIG);
+const bus = new EventBus();
+const auth = new AuthFeature();
 let app;
 let ready;
 let activeSection = 'home';
@@ -15,18 +19,17 @@ uiRoot.hidden = true;
 const home = new HomeFeature({
   api,
   onThemeChange: (theme) => app?.setTheme(theme),
-  onShowHome: () => { activeSection = 'home'; app?.bus.emit('nav:mode', 'orbit'); },
+  onShowHome: () => { activeSection = 'home'; app?.bus.emit('nav:mode', 'orbit'); app?.bus.emit('ui:panel', { id: 'home' }); },
   onEnter: async (section, hideHome) => {
     activeSection = section;
     if (!app) {
       const { App } = await import('./app/App.js');
       viewport.hidden = false;
       uiRoot.hidden = false;
-      app = new App({ viewport, uiRoot, api });
+      app = new App({ viewport, uiRoot, api, bus });
       app.setTheme(home.theme);
-      app.bus.on('auth:open', () => home.openLogin(false));
-      app.bus.on('auth:changed', (user) => home.setUser(user));
       ready = app.start();
+      bus.emit('auth:changed', auth.user);
     }
     hideHome();
     await ready;
@@ -52,4 +55,8 @@ const home = new HomeFeature({
     }
   },
 });
-home.onAuthenticated = (user) => app?.bus.emit('auth:changed', user);
+bus.on('auth:changed', (user) => home.setUser(user));
+home.onAuthenticated = (user) => bus.emit('auth:changed', user);
+// Phiên và link email phải hoạt động ngay trên trang chủ, trước khi tải cảnh 3D.
+api.warmUp();
+auth.init({ api, bus, uiRoot: document.body, authMount: home.header.querySelector('.home-header__actions') });

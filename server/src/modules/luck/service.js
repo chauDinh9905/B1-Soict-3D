@@ -1,6 +1,7 @@
 // TẦNG NGHIỆP VỤ: Xin vía qua môn (tính năng 29). Không biết gì về HTTP.
 import { tx } from '../../infra/db.js';
 import { AppError, httpError } from '../../shared/errors.js';
+import { publicName } from '../../shared/users.js';
 import { wishPresetText, giftPresetText, activePresets } from './presets.js';
 import * as repo from './repository.js';
 
@@ -37,7 +38,7 @@ const wishOut = (w) => ({
   examDate: w.exam_date ? toDateString(w.exam_date) : null,
   presetId: w.preset_id,
   message: w.preset_id ? wishPresetText(w.preset_id) : w.message,
-  author: w.author ?? null,
+  author: publicName(w.author),
   luckReceived: w.luck_received,
   createdAt: w.created_at,
   expiresAt: w.expires_at,
@@ -48,7 +49,7 @@ const giftOut = (g) => ({
   wishId: g.wish_id,
   presetId: g.preset_id,
   message: g.preset_id ? giftPresetText(g.preset_id) : g.message,
-  author: g.author ?? null,
+  author: publicName(g.author),
   createdAt: g.created_at,
 });
 // pg trả cột date thành Date lúc 00:00 giờ máy chủ → lấy lại đúng ngày theo giờ địa phương.

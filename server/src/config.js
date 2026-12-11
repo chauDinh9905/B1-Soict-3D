@@ -29,6 +29,10 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Nhân mọi ngưỡng rate limit lên (chỉ dùng khi đo tải bằng k6 trên máy / staging). Production bị chặn > 1.
   RATE_LIMIT_SCALE: z.coerce.number().min(1).max(1000).default(1),
+  // Giới hạn băm mật khẩu trên từng bản sao; chừa luồng libuv cho DNS/file.
+  PASSWORD_MAX_CONCURRENT: z.coerce.number().int().min(1).max(64).default(2),
+  PASSWORD_MAX_QUEUE: z.coerce.number().int().min(0).max(1000).default(20),
+  PASSWORD_MAX_WAIT_MS: z.coerce.number().int().min(1).max(60_000).default(8000),
   // Địa chỉ trang web (frontend) – dùng để tạo link trong email xác thực / đặt lại mật khẩu.
   APP_URL: z.string().url('APP_URL phải là URL, ví dụ http://localhost:5173').default('http://localhost:5173'),
   // Cách gửi email: log = chỉ ghi ra log (dev không cần Mailpit), smtp = SMTP (Mailpit khi dev, dịch vụ thật khi deploy),
@@ -53,8 +57,6 @@ const schema = z.object({
   // Websocket /ws (infra/realtime.js): giới hạn kết nối để chịu tải.
   WS_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(100_000).default(2000),   // mỗi bản sao
   WS_MAX_PER_IP: z.coerce.number().int().min(1).max(10_000).default(50),          // Wi-Fi trường / KTX dùng NAT
-  // TẠM THỜI: chuỗi quản trị cũ, còn chấp nhận đến khi trang admin chuyển sang đăng nhập (tuần 8) rồi XÓA.
-  ADMIN_TOKEN: z.string().optional(),
 }).superRefine((e, ctx) => {
   // CHỐT CHẶN PRODUCTION: cấu hình sai thì không cho khởi động, thay vì chạy âm thầm với cấu hình nguy hiểm.
   if (e.NODE_ENV !== 'production') return;
@@ -115,7 +117,6 @@ function load() {
     RUN_WORKER: e.RUN_WORKER ? e.RUN_WORKER === 'true' : e.NODE_ENV === 'development',
     APP_URL: e.APP_URL.replace(/\/+$/, ''),
     TRUST_PROXY: trustProxy,
-    ADMIN_TOKEN: e.ADMIN_TOKEN || null,
     DATABASE_URL_DIRECT: e.DATABASE_URL_DIRECT || null,
   });
 }

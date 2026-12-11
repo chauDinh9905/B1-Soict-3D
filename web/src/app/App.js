@@ -15,12 +15,11 @@ import { ViewerFeature } from '../features/viewer/ViewerFeature.js';
 import { TourFeature } from '../features/tour/TourFeature.js';
 import { MinimapFeature } from '../features/minimap/MinimapFeature.js';
 import { FeedbackFeature } from '../features/feedback/FeedbackFeature.js';
-import { AuthFeature } from '../features/auth/AuthFeature.js';
 import { LostItemsFeature } from '../features/lost-items/LostItemsFeature.js';
 import { setupDebug } from '../shared/debug.js';
 
 /**
- * App = nơi DUY NHẤT biết toàn bộ các mảnh. Nó tạo phần lõi, rồi đăng ký từng feature.
+ * App tạo phần lõi và đăng ký từng feature của cảnh 3D.
  * Muốn tắt một chức năng: comment dòng tương ứng trong FEATURES.
  */
 const FEATURES = [
@@ -34,13 +33,12 @@ const FEATURES = [
   TourFeature,
   MinimapFeature,
   FeedbackFeature,
-  AuthFeature,
   LostItemsFeature,        // sau NavigationFeature: update() chiếu ghim 3D lên màn hình sau khi camera đã di chuyển
 ];
 
 export class App {
-  constructor({ viewport, uiRoot, api }) {
-    this.bus = new EventBus();
+  constructor({ viewport, uiRoot, api, bus = new EventBus() }) {
+    this.bus = bus;
     this.engine = new Engine(viewport, CONFIG.CAMERA);
     this.assets = new AssetLoader(this.bus);
     this.api = api ?? new ApiClient(CONFIG);
@@ -54,7 +52,6 @@ export class App {
   }
 
   async start() {
-    this.api.warmUp();               // đánh thức backend (host miễn phí có thể đang ngủ) – không chờ
     for (const f of this.features) f.init(this.ctx);
     this.engine.onUpdate((dt) => this.features.forEach((f) => f.update?.(dt)));
     this.engine.start();

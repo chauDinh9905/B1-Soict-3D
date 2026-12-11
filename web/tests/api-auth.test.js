@@ -2,6 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiClient } from '../src/core/ApiClient.js';
 
+test('503 BUSY giữ API online, hiển thị lỗi máy bận và lần thử lại vẫn gọi server', async t => {
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    return calls === 1 ? Response.json({error:'Máy chủ đang bận, vui lòng thử lại sau vài giây',code:'BUSY'}, {status:503,headers:{'Retry-After':'5'}})
+      : Response.json({user:{id:'ok'}});
+  });
+  const api = new ApiClient({API_URL:'/api'});
+  const first = await api.login({email:'sv@example.test',password:'password'});
+  assert.equal(first.status, 503); assert.equal(first.data.code, 'BUSY');
+  assert.equal(api.online, true);
+  assert.equal((await api.login({email:'sv@example.test',password:'password'})).ok, true);
+  assert.equal(calls, 2);
+});
+
 test('auth và realtime dùng API cùng trang, giữ cookie và xử lý response không có body', async (t) => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {

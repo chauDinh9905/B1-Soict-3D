@@ -79,7 +79,7 @@
   box-shadow: 0 0 0 5px rgb(229 156 10 / .3); }
 
 /* ---------- 6.4 Bảng chức năng (TẠM, chưa có mẫu): một bảng một lúc, phát ui:panel { id } khi mở ---------- */
-.ui-panel { position: absolute; top: calc(var(--top-bar) + 8px); right: 16px; bottom: 16px; width: min(380px, calc(100% - 32px));
+.ui-panel { position: absolute; top: calc(var(--top-bar) + 8px); right: 16px; bottom: var(--bottom-controls); width: min(380px, calc(100% - 32px));
   z-index: var(--z-panel); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-panel);
   background: var(--glass-solid); border: 1px solid var(--glass-line); color: #fff; color-scheme: dark; font: 400 15px/1.35 var(--font); }
 .ui-panel[hidden] { display: none; }
@@ -114,8 +114,10 @@
     flex-direction: column; justify-content: flex-start; gap: 14px; padding: 0; }
   .ui-funcs .ui-nav__item { flex: none; gap: 5px; }
   .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
-  .ui-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 70vh;
+  .ui-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(70dvh, calc(100dvh - var(--top-bar) - 8px));
     border-radius: var(--r-panel) var(--r-panel) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > :is(.viewer, .ui-funcs),
+  body:has(> .auth-panel:not([hidden])) #ui > :is(.viewer, .ui-funcs) { visibility: hidden; }
 }
 
 :where(.ui-nav__item, .ui-pill, .ui-round, .ui-side__item, .ui-pin__label):focus-visible {

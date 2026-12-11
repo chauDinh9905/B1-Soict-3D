@@ -425,7 +425,7 @@ Gốc vẫn là `/api`. Định dạng lỗi **giữ tương thích** với fron
 
 | Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính | Mức |
 |---|---|---|---|---|---|
-| POST | `/auth/register` | `{ email, password, displayName? }` → tạo tài khoản và đăng nhập luôn | `201 { user }` + cookie | `400 VALIDATION`, `409 EMAIL_TAKEN`, `429` | Must |
+| POST | `/auth/register` | `{ email, password, displayName? }` → tạo tài khoản và đăng nhập luôn | `201 { user }` + cookie | `400 VALIDATION`, `422 CONTENT_REJECTED` (tên vi phạm), `409 EMAIL_TAKEN`, `429` | Must |
 | POST | `/auth/login` | `{ email, password }` | `200 { user }` + cookie | `401 INVALID_CREDENTIALS`, `429` | Must |
 | POST | `/auth/logout` 🔐 | Xóa session hiện tại | `204` | – | Must |
 | GET | `/auth/me` | Người đang đăng nhập | `200 { user }` | `401 UNAUTHENTICATED` | Must |
@@ -437,7 +437,7 @@ Gốc vẫn là `/api`. Định dạng lỗi **giữ tương thích** với fron
 | GET | `/auth/sessions` 🔐 | Các thiết bị đang đăng nhập | `200 [ … ]` | – | Should |
 | DELETE | `/auth/sessions/:id` 🔐 | Đăng xuất một thiết bị | `204` | `404` | Should |
 | DELETE | `/auth/sessions` 🔐 | Đăng xuất mọi thiết bị khác | `204` | – | Should |
-| PATCH | `/users/me` 🔐 | `{ displayName }` | `200 { user }` | `400` | Should |
+| PATCH | `/users/me` 🔐 | `{ displayName }` | `200 { user }` | `400`, `422 CONTENT_REJECTED` (tên vi phạm) | Should |
 | POST | `/users/me/password` 🔐 | `{ currentPassword, newPassword }` → xóa các session khác | `204` | `401`, `400` | Should |
 | DELETE | `/users/me` 🔐 | `{ password }` → xóa tài khoản | `204` | `401` | Should |
 | (cũ) | `/pois`, `/areas/:id`, `GET /feedback`, `GET /stats` | Thay `requireAdmin` bằng `requireRole('admin')` | – | `401`, `403` | Must |
@@ -1130,7 +1130,7 @@ Các việc tài khoản Must dự kiến cho tuần này **đã có từ patch 
 
 Gia cố trước khi mở cho nhiều người (patch tuần 7, xem `docs/API.md`):
 
-- [x] Rate limit hợp thực tế với NAT (Wi-Fi trường): đăng nhập chỉ đếm lần sai; đăng ký 30/giờ/IP; `RATE_LIMIT_SCALE` cho k6.
+- [x] Rate limit hợp thực tế với NAT (Wi-Fi trường): đăng nhập chỉ đếm lần sai; đăng ký ban đầu 30/giờ/IP, tăng lên 100/giờ/IP theo đề xuất 4 ngày 10/12; `RATE_LIMIT_SCALE` cho k6.
 - [x] Chống spam góp ý (20 / 10 phút / IP), admin xóa góp ý; lượt xem đếm mỗi khách 1 lần/ngày.
 - [x] Không chạy session cho GET nội dung công khai (không `Set-Cookie`, cache được); `/readyz` 503 khi đang tắt.
 - [x] Chốt chặn cấu hình production trong `config.js`; timeout Postgres/Redis; `DATABASE_URL_DIRECT` cho migration.
@@ -1141,23 +1141,30 @@ Gia cố trước khi mở cho nhiều người (patch tuần 7, xem `docs/API.m
 - [ ] Mở PR vào `dev` để CI chạy lần đầu; chạy thử `docker build` và `docker compose --profile full up --build`.
 - [ ] Đặc tả tải khối của Nam → migration `areas`, `rooms`, manifest (mốc 6/12).
 - [x] Mai: form đăng nhập/đăng ký/đăng xuất trên trang chính chạy với backend local qua Vite; khôi phục phiên sau reload. Kiểm tra ngày 4/12.
-- [ ] TV4: trang quản trị POI (hiển thị bằng `textContent`) chạy với backend trên máy.
+- [x] TV4: trang quản trị POI (hiển thị bằng `textContent`) chạy với backend trên máy; đăng nhập bằng tài khoản admin đã xác thực, thử thêm/sửa/xóa trên API thật local ngày 10/12.
 
 ### Tuần 8 (30/11–6/12) – Deploy giai đoạn A
 
 - [ ] BE2: Dockerfile; deploy API + Postgres + Redis; `web/vercel.json`; Preview dùng backend staging. **Hướng dẫn từng bước: [DEPLOY.md](DEPLOY.md)** (Render + Neon + Upstash + Brevo, Vercel `routes` + header `x-origin-secret`).
 - [ ] BE2: đo `TRUST_PROXY` bằng `DEBUG_PROXY=true` (rồi tắt); `node deploy/smoke.mjs <url> --full` trên staging, `node deploy/smoke.mjs <url>` trên production.
-- [ ] TV4 + BE1: trang quản trị dùng tài khoản admin; **xóa `ADMIN_TOKEN`**.
+- [x] TV4 + BE1: trang quản trị dùng tài khoản admin; **xóa `ADMIN_TOKEN`** khỏi code/cấu hình mẫu/CI. Đã kiểm tra local ngày 10/12; xác nhận trên staging/production vẫn thuộc bước deploy.
 - [ ] BE2: CI (mục 15.2) bắt buộc pass trước khi merge.
 
 Mốc: trên link Vercel, đăng ký → đóng trình duyệt → mở lại vẫn đăng nhập; tài khoản admin quản lý được POI. Trùng ngày với mốc 6/12 của kế hoạch tải khối → **không nhận thêm việc mới tuần này**.
 
 ### Tuần 9 (7–13/12) – Giai đoạn B, phần 1
 
+- [x] Đề xuất backend 7 (10/12): `endAllSessions` dùng một script Lua để xóa phiên và `SREM` từng sid, không xóa/tạo lại tập theo dõi. Test đăng nhập đồng thời với đăng xuất (giữ phiên hiện tại hoặc thu hồi hết), xác nhận mọi phiên còn sống vẫn có trong tập và thu hồi được ở lần sau. Có ghi rõ giới hạn Redis Cluster. Review độc lập không thấy lỗi chặn; toàn bộ backend sau đề xuất 6–7 **149/149 pass** trên Postgres `tour_test` / Redis DB 1 local. Chưa deploy.
+- [x] Đề xuất backend 6 (10/12): đổi/reset mật khẩu xếp `email.password_changed` cùng transaction với cập nhật mật khẩu; payload chỉ có `userId`, `at`, `how`. Worker gửi email cảnh báo theo giờ sự kiện tại Việt Nam, nêu cách đổi và hướng dẫn dùng Quên mật khẩu; không chứa mật khẩu, token hoặc IP. Test hộp thư giả, sai mật khẩu không gửi, lỗi outbox rollback cả mật khẩu/token, xóa tài khoản hủy thư chưa gửi đều pass. Suite email/tài khoản **19/19 pass**; chưa kiểm tra Gmail thật.
+- [x] Đề xuất backend 5 (10/12): thêm giới hạn Redis **30 lần sai/giờ/email trên mọi IP**, sau giới hạn (IP, email); chuẩn hóa khoảng trắng/chữ thường, phản hồi `429` chung cho email thật/giả. Chỉ `401` làm mất lượt sai, không tính đăng nhập đúng, validation hay BUSY. Reset mật khẩu thành công xóa đúng bộ đếm theo email của chủ token, bỏ qua email tùy ý trong body; ngưỡng theo IP/(IP, email) vẫn giữ. Test nhiều IP, chuẩn hóa email, reset sai/đúng, email thật/giả và BUSY đều pass; review độc lập không thấy lỗi cần sửa. Toàn bộ backend **145/145 pass** trên Postgres `tour_test` / Redis DB 1 local. Chưa deploy.
+- [x] Đề xuất backend 4 (10/12): tăng đăng ký lên **100 lần/giờ/IP** cho Wi-Fi dùng chung, cập nhật API. Test đọc ngưỡng từ `LIMITS`, tạo đủ 100 tài khoản qua API thật cùng IP, lượt kế tiếp trả `429 RATE_LIMITED` và không tạo thêm tài khoản. Suite `abuse.test.js` **6/6 pass** trên Postgres `tour_test` / Redis DB 1 local; chưa chạy lại toàn bộ suite cho thay đổi này, chưa deploy.
+- [x] Đề xuất backend 3 (10/12): hash/verify và dummy hash dùng chung hàng FIFO theo tiến trình, mặc định 2 việc chạy / 20 chờ / chờ tối đa 8 giây, cấu hình qua `PASSWORD_MAX_*`. Quá tải trả `503 BUSY`, `Retry-After: 5`; client giữ online, lỗi server không tính là sai mật khẩu. Backend **142/142**, frontend **13/13**, build pass; review độc lập đã sửa threshold k6 để phản hồi 503 sai hợp đồng làm phép đo thất bại (đã thử code sai, thiếu header và body không JSON). k6 burst 40 VU trước/sau: p95 mọi login **4,39 → 5,11 giây**, p95 login thành công **4,39 → 5,51 giây**; trước 40 thành công / 0 BUSY, sau 22 / 18. Đây là giới hạn tải, không phải cải thiện tốc độ; mỗi cấu hình chỉ đo một burst local. Cấu hình máy và cách chạy: [deploy/k6/README.md](../deploy/k6/README.md). Chưa deploy.
+- [x] Đề xuất backend 2 (10/12): `/admin/` đăng nhập/đăng xuất bằng cookie, chặn user thường và admin chưa xác thực (có gửi lại thư), CRUD POI, góp ý, thống kê và tab Kiểm duyệt (`open`/`actioned`/`dismissed`, `hide`/`restore`/`delete`/`dismiss`). Bearer cũ trả `401`; kiểm duyệt ghi UUID admin vào log/CSDL. Review độc lập phát hiện cache POI cũ khi quay lại tab, đã sửa bằng URL đọc có nonce và có test hồi quy. Backend **135/135**, frontend **12/12**, build và test trình duyệt API giả/API thật local pass. Đã dọn fixture `tour_test`; chưa deploy.
+- [x] Đề xuất backend 1 (9/12): lọc tên hiển thị ở đăng ký/đổi tên; tên cũ vi phạm trả `author: null` trong Xin vía/Đồ thất lạc (kể cả DTO dùng để phát sự kiện). Có `npm run check-names` chỉ đọc để admin rà tên cũ; không sửa dữ liệu tự động. Thêm 2 unit test và 3 integration test, toàn bộ backend **134/134 pass** trên Postgres/Redis local. Chưa deploy.
 - [x] BE2: bảng outbox + `worker.js` + `nodemailer`; email hiện trong Mailpit. (`infra/outbox.js`, `infra/mailer.js`; `RUN_WORKER=true` chạy worker trong tiến trình API khi host không có service riêng)
 - [x] BE1: xác thực email; quên / đặt lại mật khẩu (xóa mọi session); đổi mật khẩu. Quyền admin yêu cầu email đã xác thực.
 - [x] BE2: kịch bản k6 (`deploy/k6/`), `npm run seed-load-users`.
-- [ ] BE2: lần đo k6 đầu tiên trên máy nhóm, ghi số liệu vào `deploy/k6/README.md`.
+- [ ] BE2: đo k6 đầy đủ trên máy nhóm, ghi số liệu vào `deploy/k6/README.md`. Đã đo riêng burst đăng nhập trước/sau password queue ngày 10/12; còn kịch bản stages login + `/me` và tải nội dung.
 - [x] Mai: xử lý link `#verify=` trên trang chính, gửi lại thư, hiển thị lỗi link đã dùng và cập nhật `/auth/me`; đã thử với email Mailpit local ngày 4/12.
 - [ ] TV4: xử lý link `#reset=` và form quên/đặt lại mật khẩu trên frontend (xem `docs/API.md`).
 

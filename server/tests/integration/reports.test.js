@@ -2,11 +2,26 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, reset, browser, signedIn, makeAdmin, query, vnDate } from '../helpers.js';
+import { resolve } from '../../src/modules/reports/service.js';
 
 let env;
 before(async () => { env = await setup(); });
 after(() => env.teardown());
 beforeEach(() => reset());
+
+test('kiểm duyệt ghi UUID admin vào CSDL và log, không có danh tính token dùng chung', async () => {
+  const { id } = await wishOf('owner-audit@b1.vn');
+  const reporter = await signedIn(env.base, 'report-audit@b1.vn');
+  await reporter.req('POST', '/api/reports', {targetType:'luck_wish',targetId:id,reason:'spam'});
+  const b = await signedIn(env.base, 'admin-audit@b1.vn');
+  await makeAdmin('admin-audit@b1.vn');
+  const admin = (await b.req('GET', '/api/auth/me')).data.user;
+  const logs = [];
+  await resolve(admin, {targetType:'luck_wish',targetId:id,action:'hide'}, {info: fields => logs.push(fields)});
+  assert.equal(logs[0].adminId, admin.id);
+  assert.match(logs[0].adminId, /^[0-9a-f-]{36}$/);
+  assert.equal((await query('SELECT resolved_by FROM reports WHERE target_id = $1', [id])).rows[0].resolved_by, admin.id);
+});
 
 async function wishOf(email, message = 'Xin vía môn mạng máy tính') {
   const u = await signedIn(env.base, email);

@@ -2,6 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, reset, browser, query, makeAdmin, PASSWORD } from '../helpers.js';
+import { LIMITS } from '../../src/middleware/rateLimit.js';
 
 let env;
 before(async () => { env = await setup(); });
@@ -32,6 +33,25 @@ test('cả lớp chung một IP: 10 người đăng ký liên tiếp -> đều t
     statuses.push((await browser(env.base).req('POST', '/api/auth/register', { email: `sv${i}@gmail.com`, password: PASSWORD })).status);
   }
   assert.deepEqual(statuses, Array(10).fill(201));
+});
+
+test('đăng ký chung IP: đủ hạn mức một giờ được tạo tài khoản, lần kế tiếp bị 429', async () => {
+  // Chốt cấu hình theo đề xuất 4; vòng gửi request luôn lấy ngưỡng từ LIMITS.
+  assert.equal(LIMITS.register.limit, 100);
+  assert.equal(LIMITS.register.windowMs, 60 * 60 * 1000);
+  for (let i = 0; i < LIMITS.register.limit; i++) {
+    const r = await browser(env.base).req('POST', '/api/auth/register', {
+      email: `shared-wifi-${i}@example.test`, password: PASSWORD,
+    });
+    assert.equal(r.status, 201, `đăng ký thứ ${i + 1}`);
+  }
+  const blocked = await browser(env.base).req('POST', '/api/auth/register', {
+    email: 'shared-wifi-over-limit@example.test', password: PASSWORD,
+  });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.data.code, 'RATE_LIMITED');
+  const { rows: [row] } = await query('SELECT count(*)::int AS n FROM users');
+  assert.equal(row.n, LIMITS.register.limit);
 });
 
 test('spam góp ý: 20 lần được, lần 21 bị 429', async () => {

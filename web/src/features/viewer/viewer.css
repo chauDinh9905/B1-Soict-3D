@@ -1,4 +1,4 @@
-.viewer { position: absolute; top: 16px; left: 16px; width: min(280px, calc(100% - 32px)); max-height: calc(100% - 32px);
+.viewer { position: absolute; top: calc(var(--top-bar) + 8px); left: 16px; width: min(280px, calc(100% - 32px)); max-height: calc(100% - var(--top-bar) - var(--bottom-controls) - 16px);
   display: flex; flex-direction: column; background: rgb(255 255 255 / .94); border: 1px solid var(--c-line); font-size: .9rem; }
 .viewer__head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--c-line); }
 .viewer__fold { border: 0; background: none; font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0 4px; }
@@ -28,3 +28,6 @@
 .viewer button.viewer__room { font-weight: 600; border-color: var(--c-accent); color: var(--c-accent); text-align: center; }
 .viewer button.viewer__room:disabled { opacity: .55; cursor: progress; }
 .viewer__views h3 { margin: 8px 0 2px; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #4a5964; }
+@media (max-width: 700px) {
+  .viewer { width: min(280px, calc(100% - 120px)); }
+}

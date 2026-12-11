@@ -7,6 +7,7 @@ export class AuthFeature {
   init(ctx) {
     this.ctx = ctx;
     this.user = null;
+    this.userVersion = 0;
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'ui-pill ui-pill--secondary auth-toggle';
@@ -15,7 +16,9 @@ export class AuthFeature {
     this.button.setAttribute('aria-expanded', 'false');
     this.button.innerHTML = `${icon('user')}<span>Đăng nhập</span>`;
     this.button.onclick = () => this.open();
-    ctx.uiRoot.appendChild(this.button);
+    const mount = ctx.authMount ?? ctx.uiRoot;
+    this.button.classList.toggle('auth-toggle--inline', mount !== ctx.uiRoot);
+    mount.appendChild(this.button);
 
     this.panel = createPanel(ctx.uiRoot, { title: 'Đăng nhập' });
     this.panel.el.id = 'auth-panel';
@@ -36,6 +39,14 @@ export class AuthFeature {
       if (event.key === 'Escape') { event.stopPropagation(); this.close(); }
     };
     this.off = [
+      ctx.bus.on('auth:changed', (user) => {
+        if (user === this.user) return;
+        this.userVersion++;
+        this.user = user;
+        this.button.querySelector('span').textContent = user?.displayName || user?.email || 'Đăng nhập';
+        this.button.title = user ? 'Mở tài khoản' : 'Đăng nhập hoặc tạo tài khoản';
+        this.render();
+      }),
       ctx.bus.on('ui:panel', ({ id }) => { if (id !== 'auth') this.close(false); }),
       ctx.bus.on('auth:open', () => this.open()),
     ];
@@ -53,15 +64,14 @@ export class AuthFeature {
 
   setUser(user) {
     if (this.disposed) return;
-    this.user = user;
-    this.button.querySelector('span').textContent = user?.displayName || user?.email || 'Đăng nhập';
-    this.button.title = user ? 'Mở tài khoản' : 'Đăng nhập hoặc tạo tài khoản';
     this.ctx.bus.emit('auth:changed', user);
   }
 
   async refreshUser() {
+    const version = this.userVersion;
     const user = await this.ctx.api.me();
-    if (this.ctx.api.online) this.setUser(user);
+    // Không để /me đang chờ ghi đè một lần đăng nhập/đăng xuất vừa hoàn tất.
+    if (this.ctx.api.online && version === this.userVersion) this.setUser(user);
     return user;
   }
 

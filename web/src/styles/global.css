@@ -16,7 +16,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font)
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #viewport[hidden], #ui[hidden] { display: none; }
 #ui > * { pointer-events: auto; }
-.panel { position: absolute; top: 16px; right: 16px; bottom: 16px; width: min(360px, calc(100% - 32px));
+.panel { position: absolute; top: calc(var(--top-bar) + 8px); right: 16px; bottom: var(--bottom-controls); width: min(360px, calc(100% - 32px));
   background: #fff; border: 1px solid var(--c-line); overflow: auto; }
 .panel__head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--c-line); }
 .panel__head h2 { margin: 0; font-size: 1.1rem; }
