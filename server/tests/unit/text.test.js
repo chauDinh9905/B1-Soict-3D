@@ -2,6 +2,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeText, hasLink, hasLongNumber, findBanned, ugcText } from '../../src/shared/text.js';
+import { displayName } from '../../src/shared/schemas.js';
+import * as users from '../../src/shared/users.js';
+
+test('tên hiển thị: nhận tên Việt, 2k5, MSSV; chuẩn hóa và giữ lỗi độ dài là validation', () => {
+  for (const name of ['Nguyễn Văn An', 'An 2k5', '20215555']) assert.equal(displayName.parse(name), name);
+  assert.equal(displayName.parse('  Nguye\u0302\u0303n\u200b   Văn An  '), 'Nguyễn Văn An');
+  for (const name of ['', 'a'.repeat(61)]) {
+    const result = displayName.safeParse(name);
+    assert.equal(result.success, false);
+    assert.notEqual(result.error.issues[0].params?.code, 'CONTENT_REJECTED');
+  }
+});
+
+test('tên có link, số điện thoại, từ cấm bị CONTENT_REJECTED; publicName che tên cũ vi phạm', () => {
+  for (const name of ['abc.com', '0912 345 678', 'đéo học']) {
+    const result = displayName.safeParse(name);
+    assert.equal(result.success, false, name);
+    assert.equal(result.error.issues[0].params?.code, 'CONTENT_REJECTED');
+    assert.equal(users.publicName(name), null);
+  }
+  assert.equal(users.publicName(null), null);
+  assert.equal(users.publicName(''), null);
+  assert.equal(users.publicName('  An\u200b   2k5 '), 'An 2k5');
+});
 
 test('normalizeText: NFC, bỏ ký tự vô hình / điều khiển, gộp khoảng trắng', () => {
   assert.equal(normalizeText('  Ví\u200b   đen\u0007 '), 'Ví đen');

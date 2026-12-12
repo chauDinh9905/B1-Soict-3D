@@ -31,5 +31,12 @@ export function authJobs({ sendMail }) {
       await repo.insertToken({ userId: user.id, purpose: 'reset_password', tokenHash: hashToken(token), ttlMinutes: RESET_TTL_MINUTES }, client);
       await sendMail(emails.resetPassword(user, token));
     },
+
+    /** payload { userId, at, how }: không tạo token; bỏ qua tài khoản đã bị xóa. */
+    async 'email.password_changed'({ userId, at, how }, client) {
+      const user = await repo.findById(userId, client);
+      if (!user) return;
+      await sendMail(emails.passwordChanged(user, {at, how}));
+    },
   };
 }

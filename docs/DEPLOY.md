@@ -289,7 +289,6 @@ Làm **staging trước**, kiểm tra xong mới làm production.
 | `UV_THREADPOOL_SIZE` | `4` | `4` |
 | `LOG_LEVEL` | `info` | `info` |
 | `DEBUG_PROXY` | `true` (chỉ trong lúc đo, mục 3.9) | `false` |
-| `ADMIN_TOKEN` | **không đặt** | **không đặt** |
 
 **Websocket (`/ws`, xem `docs/decisions/008`):** rewrite của Vercel không chuyển tiếp websocket, nên frontend nối thẳng
 URL Render. Đặt biến build `VITE_WS_URL=wss://<tên service>.onrender.com` cho project Vercel (staging / production tương ứng).
@@ -446,7 +445,7 @@ Redis: Upstash Free (Singapore). Email: Brevo (API HTTP). Proxy: Vercel routes +
 
 ## 4. Trang quản trị dùng tài khoản admin, xóa `ADMIN_TOKEN`
 
-### 4.1 Việc của TV4 (gửi nguyên phần này cho TV4)
+### 4.1 Trang quản trị `/admin/`
 
 Hợp đồng đầy đủ ở `docs/API.md`. Những điểm phải làm đúng:
 
@@ -458,23 +457,20 @@ Hợp đồng đầy đủ ở `docs/API.md`. Những điểm phải làm đúng
 4. **Lỗi:** hiện `res.data.error`; lỗi `400 VALIDATION` có `fields[]` → hiện cạnh từng ô.
 5. **Góp ý:** `GET /api/feedback`, nút xóa → `DELETE /api/feedback/:id`. **Mọi nội dung hiển thị bằng `textContent`**, không bao giờ `innerHTML` (góp ý do người lạ gửi).
 6. **Không lưu gì trong `localStorage`/`sessionStorage`**; bỏ hẳn ô nhập token.
-7. **Trang chính** xử lý link email: `location.hash` bắt đầu bằng `#verify=` → gọi `POST /api/auth/verify-email`; `#reset=` → form mật khẩu mới → `POST /api/auth/password/reset`. Xong thì `history.replaceState(null, '', location.pathname)`.
+7. **Kiểm duyệt:** tab Kiểm duyệt đọc `GET /api/reports?status=open|actioned|dismissed`; xem bản xem trước, số báo cáo, lý do và ghi chú. Xác nhận trước khi gọi `POST /api/reports/resolve` với `hide`/`restore`/`delete`/`dismiss`. Log và `resolved_by` dùng UUID tài khoản admin.
 
 Thử trên máy (proxy Vite) trước, rồi trên URL Preview (staging).
 
-### 4.2 Xóa `ADMIN_TOKEN` (sau khi trang quản trị chạy trên staging)
+### 4.2 Cấp quyền và chuyển sang tài khoản
 
-```bash
-git checkout dev && git pull
-git checkout -b chore/xoa-admin-token
-git am --3way ~/Downloads/xoa-admin-token.patch
-cd server && npm test
-```
+Code đã bỏ nhánh `ADMIN_TOKEN`, cấu hình và cảnh báo cũ. Không dùng patch `xoa-admin-token.patch` nữa. Triển khai frontend và backend cùng phiên bản; trước khi deploy cần có ít nhất một tài khoản admin đã xác thực theo mục 3.7.
 
-Patch xóa nhánh `ADMIN_TOKEN` trong `requireRole`, biến trong `config.js`, các file `.env*.example`, CI, test, tài liệu. Sau khi merge:
+1. Đăng ký trên trang chính và mở thư xác thực. Dùng `npm run make-admin -- email@cua-ban.com` trong `server/`, kết nối đúng CSDL đích. Ở local có thể thêm `--mark-verified`; cờ này bị chặn ở production.
+2. Mở `/admin/`, đăng nhập bằng email/mật khẩu. Kiểm tra cả thêm/sửa/xóa POI, Góp ý và Kiểm duyệt. Reload vẫn giữ session; đăng xuất xong API quản trị phải trả `401`.
+3. Xóa biến `ADMIN_TOKEN` cũ nếu còn trong `server/.env`, `.env.test` và Render. Server không đọc biến này nữa; Bearer không cấp quyền.
+4. Chạy `cd server` rồi `npm test` và `cd ../web` rồi `npm test`, `npm run build`; thử trên Preview/staging trước khi đưa vào production.
 
-- Xóa biến `ADMIN_TOKEN` khỏi máy mọi người (`server/.env`, `.env.test`), Render (nếu lỡ đặt).
-- `grep -rn ADMIN_TOKEN .` ở gốc repo chỉ còn kết quả trong lịch sử tài liệu (ADR, kế hoạch).
+Test trình duyệt local: `web/tests/admin.browser.js` dùng API giả. `web/tests/admin.local.browser.js` dùng API thật trên **tour_test/Redis DB 1**, Vite `:5173` và API `:3000`; tạo/dọn fixture bằng `node --env-file-if-exists=.env.test tests/admin-fixture.js setup` / `cleanup` trong `server/`. Chạy bằng `playwright-cli run-code --filename=<file-test>`, không chạy cùng lúc với `npm test` vì suite reset dữ liệu test.
 
 **Xong bước 4 khi:** trên link production, tài khoản admin thêm/sửa/xóa được POI; `ADMIN_TOKEN` không còn trong code.
 

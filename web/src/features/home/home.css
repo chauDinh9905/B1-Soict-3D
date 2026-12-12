@@ -2,12 +2,17 @@
   justify-content: space-between; gap: 16px; padding: 20px clamp(22px, 3.2vw, 48px); color: #fff; }
 .home-brand { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
 .home-brand img { display: block; width: clamp(132px, 12vw, 180px); height: auto; }
-.home-header__actions { display: flex; align-items: center; gap: 10px; }
+.home-header__actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.home-header__actions button { min-width: 0; max-width: 280px; }
+.home-header__actions button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-header__actions button svg { flex-shrink: 0; }
+.home[hidden] ~ .home-header .home-header__login,
+.home:not([hidden]) ~ .home-header .auth-toggle--inline { display: none; }
 .home-header__actions button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 0 16px; border: 1px solid rgb(255 255 255 / .25); border-radius: 24px; background: rgb(4 14 34 / .24);
   color: inherit; font: 700 13px var(--font); cursor: pointer; }
 .home-header__actions button:hover { border-color: currentColor; }
-.home-header__theme { width: 44px; padding: 0 !important; }
+.home-header__theme { flex: none; width: 44px; padding: 0 !important; }
 .home-header__theme:hover { box-shadow: 0 0 14px rgb(229 156 10 / .28); }
 .home-header__theme:focus-visible { border-color: transparent; outline: 2px solid var(--gold); outline-offset: 1px; }
 

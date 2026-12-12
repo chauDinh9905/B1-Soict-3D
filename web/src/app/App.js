@@ -3,6 +3,7 @@ import { Engine } from '../core/Engine.js';
 import { EventBus } from '../core/EventBus.js';
 import { AssetLoader } from '../core/AssetLoader.js';
 import { ApiClient } from '../core/ApiClient.js';
+import { RealtimeClient } from '../core/RealtimeClient.js';
 import { World } from '../world/World.js';
 import { LoadingFeature } from '../features/loading/LoadingFeature.js';
 import { NavigationFeature } from '../features/navigation/NavigationFeature.js';
@@ -14,12 +15,11 @@ import { ViewerFeature } from '../features/viewer/ViewerFeature.js';
 import { TourFeature } from '../features/tour/TourFeature.js';
 import { MinimapFeature } from '../features/minimap/MinimapFeature.js';
 import { FeedbackFeature } from '../features/feedback/FeedbackFeature.js';
-import { AuthFeature } from '../features/auth/AuthFeature.js';
 import { LostItemsFeature } from '../features/lost-items/LostItemsFeature.js';
 import { setupDebug } from '../shared/debug.js';
 
 /**
- * App = nơi DUY NHẤT biết toàn bộ các mảnh. Nó tạo phần lõi, rồi đăng ký từng feature.
+ * App tạo phần lõi và đăng ký từng feature của cảnh 3D.
  * Muốn tắt một chức năng: comment dòng tương ứng trong FEATURES.
  */
 const FEATURES = [
@@ -33,24 +33,25 @@ const FEATURES = [
   TourFeature,
   MinimapFeature,
   FeedbackFeature,
-  AuthFeature,
   LostItemsFeature,        // sau NavigationFeature: update() chiếu ghim 3D lên màn hình sau khi camera đã di chuyển
 ];
 
 export class App {
-  constructor({ viewport, uiRoot, api }) {
-    this.bus = new EventBus();
+  constructor({ viewport, uiRoot, api, bus = new EventBus() }) {
+    this.bus = bus;
     this.engine = new Engine(viewport, CONFIG.CAMERA);
     this.assets = new AssetLoader(this.bus);
     this.api = api ?? new ApiClient(CONFIG);
+    this.realtime = new RealtimeClient({ api: this.api, bus: this.bus, url: CONFIG.WS_URL });
+    this.bus.on('auth:changed', () => this.realtime.reconnect());
     this.world = new World(this.engine.scene, this.assets, this.api, this.bus, this.engine.renderer);
     // ctx là "túi đồ nghề" truyền cho mọi feature
-    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api, world: this.world, uiRoot };
+    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api,
+      realtime: this.realtime, world: this.world, uiRoot };
     this.features = FEATURES.map((F) => new F());
   }
 
   async start() {
-    this.api.warmUp();               // đánh thức backend (host miễn phí có thể đang ngủ) – không chờ
     for (const f of this.features) f.init(this.ctx);
     this.engine.onUpdate((dt) => this.features.forEach((f) => f.update?.(dt)));
     this.engine.start();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Anchor3D, createPin } from '../../ui/components/Anchor3D.js';
+import { addFunc } from '../../ui/components/FuncBar.js';
 import { LostPanel } from './LostPanel.js';
 import './lost-items.css';
 
@@ -7,8 +8,6 @@ const KIND = { lost: 'Mất', found: 'Nhặt được' };
 const REFRESH_MS = 90_000;
 const PIN_RANGE_OUTSIDE = 120;   // ghim ngoài trời hiện trong bán kính này (m)
 const PIN_RANGE_INSIDE = 40;     // ghim trong phòng chỉ hiện khi camera đang ở trong phòng đó
-const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" ' +
-  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
 
 const _a = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
@@ -34,13 +33,10 @@ export class LostItemsFeature {
 
     this.anchors = new Anchor3D(ctx.engine.camera, ctx.uiRoot);
     this.panel = new LostPanel(ctx.uiRoot, this);
-    this.fab = document.createElement('button');
-    this.fab.type = 'button';
-    this.fab.className = 'lost-fab';
+    this.funcButton = addFunc(ctx.uiRoot, {icon: 'lost', label: 'Thất lạc', order: 30, onClick: () => this.open()});
+    this.fab = this.funcButton.el;
+    this.fab.classList.add('lost-fab');
     this.fab.hidden = true;
-    this.fab.innerHTML = `<span class="lost-fab__ring">${ICON}</span><span class="lost-fab__text">Thất lạc</span>`;
-    this.fab.addEventListener('click', () => this.open());
-    ctx.uiRoot.appendChild(this.fab);
 
     this.onKey = (e) => { if (e.key === 'Escape' && this.panel.isOpen) this.panel.close(); };
     this.onHash = () => this.openFromHash();
@@ -214,6 +210,6 @@ export class LostItemsFeature {
     window.removeEventListener('hashchange', this.onHash);
     this.anchors.dispose();
     this.panel.el.remove();
-    this.fab.remove();
+    this.funcButton.remove();
   }
 }

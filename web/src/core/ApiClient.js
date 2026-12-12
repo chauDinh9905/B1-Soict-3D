@@ -81,8 +81,9 @@ export class ApiClient {
         headers: { 'Content-Type': 'application/json' },   // backend chỉ nhận JSON (chống CSRF)
         body: body === undefined ? undefined : JSON.stringify(body),
       }, SEND_TIMEOUT_MS);
-      if (res.status >= 500) this._markOffline();
-      return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+      const data = await res.json().catch(() => null);
+      if (res.status >= 500 && !(res.status === 503 && data?.code === 'BUSY')) this._markOffline();
+      return { ok: res.ok, status: res.status, data };
     } catch {
       this._markOffline();
       return { ok: false, offline: true, status: 0, data: null };
@@ -111,6 +112,24 @@ export class ApiClient {
   register({ email, password, displayName }) { return this._post('/auth/register', { email, password, displayName }); }
   login({ email, password }) { return this._post('/auth/login', { email, password }); }
   logout() { return this._post('/auth/logout'); }
+  // Quản trị chỉ đọc API thật và dùng cookie phiên.
+  adminCampus() { return this._read('/campus'); }
+  // URL mới tránh CDN/browser trả lại POI cũ khi admin quay lại tab sau khi sửa.
+  adminBuilding(id) { return this._read(`/buildings/${encodeURIComponent(id)}?adminRead=${crypto.randomUUID()}`); }
+  createPoi(body) { return this._post('/pois', body); }
+  updatePoi(id, body) { return this._send('PUT', `/pois/${encodeURIComponent(id)}`, body); }
+  deletePoi(id) { return this._send('DELETE', `/pois/${encodeURIComponent(id)}`); }
+  adminFeedback() { return this._read('/feedback'); }
+  deleteFeedback(id) { return this._send('DELETE', `/feedback/${encodeURIComponent(id)}`); }
+  adminStats() { return this._read('/stats'); }
+  adminReports(status) { return this._read(`/reports${qs({ status })}`); }
+  resolveReport(body) { return this._post('/reports/resolve', body); }
+  verifyEmail(token) { return this._post('/auth/verify-email', { token }); }
+  resendVerification() { return this._post('/auth/verify-email/resend'); }
+
+  // Hạ tầng realtime (Mai); các API lost/luck/study còn lại do Ninh nối thêm.
+  getRealtimeTicket() { return this._post('/realtime/ticket'); }
+  getStudyLive(buildingId) { return this._send('GET', `/study/live?building=${encodeURIComponent(buildingId)}`); }
 
   /** User đang đăng nhập, hoặc null (chưa đăng nhập / backend tắt). */
   async me() {

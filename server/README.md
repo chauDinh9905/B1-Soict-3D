@@ -33,7 +33,11 @@ npm run seed -- --force       # ghi đè nội dung bằng JSON – mất các t
 npm run export-content        # chiều ngược: CSDL -> web/public/data (sau khi admin sửa POI)
 npm run dev                   # http://localhost:3000/readyz
 npm run make-admin -- email@cua-ban.com   # tài khoản phải xác thực email trước (máy dev: thêm --mark-verified)
+npm run check-names            # chỉ đọc: liệt kê id, tên vi phạm và lý do để admin xem; không sửa tên
 ```
+
+## Trang quản trị
+Trang quản trị local: chạy frontend trong `web/`, mở `http://localhost:5173/admin/`, đăng nhập bằng tài khoản admin đã xác thực. Có quản lý POI, góp ý, kiểm duyệt báo cáo và thống kê; không còn ô nhập token. Dùng `make-admin` ở trên để cấp quyền, không cấp quyền qua API đăng ký. Khi deploy, chuyển cả frontend/backend cùng phiên bản; xem `docs/DEPLOY.md` mục 3.7 và 4.
 
 ## Email và worker
 - `npm run dev` ở máy dev tự chạy worker trong cùng tiến trình (gửi email, dọn dữ liệu mỗi giờ).
@@ -43,6 +47,8 @@ npm run make-admin -- email@cua-ban.com   # tài khoản phải xác thực emai
 - Đo tải: `deploy/k6/README.md`.
 
 ## Test
+
+Password queue mặc định nhận 2 việc đang chạy + 20 chờ cho mỗi tiến trình, tối đa 8 giây chờ. Ba biến `PASSWORD_MAX_CONCURRENT`, `PASSWORD_MAX_QUEUE` (có thể đặt 0), `PASSWORD_MAX_WAIT_MS` được kiểm tra trong `config.js`. Quá tải trả `503 BUSY`, `Retry-After: 5`; việc đang băm không bị hủy. Đo burst trước/sau: xem `deploy/k6/README.md`.
 ```bash
 cp .env.test.example .env.test
 npm test                      # unit + integration (cần docker compose up -d)

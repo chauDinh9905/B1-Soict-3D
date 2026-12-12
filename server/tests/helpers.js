@@ -74,6 +74,12 @@ export const PASSWORD = 'mat-khau-du-dai-123';
 export const makeAdmin = (email) =>
   query("UPDATE users SET role = 'admin', email_verified_at = now() WHERE lower(email) = lower($1)", [email]);
 
+export async function loginAsAdmin(base, email = 'admin@b1.vn') {
+  const b = await signedIn(base, email);
+  await makeAdmin(email);
+  return b;
+}
+
 /** Hộp thư giả cho test: thay cho mailer thật, giữ lại mọi email đã "gửi". */
 export function fakeMailbox() {
   const sent = [];

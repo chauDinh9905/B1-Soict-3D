@@ -9,7 +9,7 @@ const GOOD_SECRET = randomBytes(32).toString('base64url');
 const GOOD_PRESENCE = randomBytes(32).toString('base64url');
 
 // Giữ biến hệ thống (PATH, SystemRoot trên Windows…), bỏ mọi biến của ứng dụng để test không phụ thuộc máy.
-const APP_KEYS = /^(ORIGIN_SECRETS|APP_URL|MAIL_.*|SMTP_URL|RUN_WORKER|DEBUG_PROXY|NODE_ENV|PORT|DATABASE_URL.*|PG_.*|REDIS_URL|SESSION_SECRETS|TRUST_PROXY|APP_ORIGINS|RUN_MIGRATIONS|CONTENT_DIR|LOG_LEVEL|RATE_LIMIT_SCALE|ADMIN_TOKEN|PRESENCE_SECRET|WS_.*)$/;
+const APP_KEYS = /^(ORIGIN_SECRETS|APP_URL|MAIL_.*|SMTP_URL|RUN_WORKER|DEBUG_PROXY|NODE_ENV|PORT|DATABASE_URL.*|PG_.*|REDIS_URL|SESSION_SECRETS|TRUST_PROXY|APP_ORIGINS|RUN_MIGRATIONS|CONTENT_DIR|LOG_LEVEL|RATE_LIMIT_SCALE|PASSWORD_.*|PRESENCE_SECRET|WS_.*)$/;
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !APP_KEYS.test(k)));
 
 /** Nạp config.js trong tiến trình con với đúng bộ biến môi trường cho trước. */
@@ -29,6 +29,14 @@ const prod = (extra = {}) => ({
 test('production với cấu hình đúng -> khởi động được', () => {
   const r = loadConfig(prod());
   assert.ok(r.ok, r.out);
+});
+
+test('giới hạn password queue: từ chối số âm/0/lẻ/quá lớn; maxQueue=0 hợp lệ', () => {
+  for (const [key, value] of [['PASSWORD_MAX_CONCURRENT','0'],['PASSWORD_MAX_CONCURRENT','1.5'],['PASSWORD_MAX_QUEUE','-1'],['PASSWORD_MAX_WAIT_MS','0'],['PASSWORD_MAX_WAIT_MS','60001']]) {
+    const r = loadConfig(prod({[key]:value}));
+    assert.equal(r.ok, false); assert.match(r.out, new RegExp(key));
+  }
+  assert.ok(loadConfig(prod({PASSWORD_MAX_QUEUE:'0'})).ok);
 });
 
 test('production dùng khóa mẫu trong .env.example -> dừng', () => {
