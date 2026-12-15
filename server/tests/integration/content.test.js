@@ -3,7 +3,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:http';
-import { setup, reset, browser, query } from '../helpers.js';
+import { setup, reset, browser, query, loginAsAdmin, signedIn } from '../helpers.js';
 
 // fetch() tự thêm "Cache-Control: no-cache" khi có If-None-Match (theo chuẩn Fetch) → server buộc trả 200.
 // Dùng node:http để gửi y như trình duyệt hỏi lại bản đã cache.
@@ -49,11 +49,20 @@ test('gửi góp ý rỗng -> 400, hợp lệ -> 201', async () => {
   assert.equal((await b.req('POST', '/api/feedback', { message: 'Đẹp quá' })).status, 201);
 });
 
-test('xem góp ý: chưa đăng nhập 401; token cũ (tạm thời) vẫn được', async () => {
+test('admin chỉ dùng session: Bearer cũ không có tác dụng; user thường và admin chưa xác thực bị chặn', async () => {
   const b = browser(env.base);
   assert.equal((await b.req('GET', '/api/feedback')).status, 401);
-  const r = await b.req('GET', '/api/feedback', undefined, { Authorization: `Bearer ${process.env.ADMIN_TOKEN}` });
-  assert.equal(r.status, 200);
+  for (const path of ['/api/feedback', '/api/reports', '/api/stats']) {
+    assert.equal((await b.req('GET', path, undefined, { Authorization: `Bearer ${process.env.ADMIN_TOKEN || 'token-cu-chi-de-test'}` })).status, 401);
+  }
+  const user = await signedIn(env.base, 'normal@b1.vn');
+  assert.equal((await user.req('GET', '/api/feedback')).status, 403);
+  await query("UPDATE users SET role = 'admin', email_verified_at = NULL WHERE email = 'normal@b1.vn'");
+  const pending = await user.req('GET', '/api/reports');
+  assert.equal(pending.status, 403);
+  assert.equal(pending.data.code, 'EMAIL_NOT_VERIFIED');
+  const admin = await loginAsAdmin(env.base);
+  for (const path of ['/api/feedback', '/api/reports', '/api/stats']) assert.equal((await admin.req('GET', path)).status, 200);
 });
 
 test('đếm lượt xem nguyên tử: 20 khách KHÁC NHAU cùng lúc -> đúng 20', async () => {

@@ -69,7 +69,7 @@ export async function requestPasswordReset(email) {
   await tx((c) => enqueue(c, 'email.reset_request', { email }));
 }
 
-/** Đặt mật khẩu mới từ link trong email; đăng xuất MỌI thiết bị. */
+/** Đặt mật khẩu mới, đăng xuất MỌI thiết bị; trả email để tầng HTTP xóa hạn mức sai theo tài khoản. */
 export async function resetPassword({ token, password }, redis) {
   if (!tokenShape.safeParse(token).success) throw TOKEN_INVALID();
   const tokenHash = hashToken(token);
@@ -84,9 +84,11 @@ export async function resetPassword({ token, password }, redis) {
     if (!id) throw TOKEN_INVALID();
     await repo.setPassword(id, passwordHash, c);
     await repo.markEmailVerified(id, c);                                 // bấm được link trong email = sở hữu email đó
+    await enqueue(c, 'email.password_changed', {userId: id, at: new Date().toISOString(), how: 'reset'});
     return id;
   });
   await endAllSessions(redis, userId);
+  return found.email;
 }
 
 /** Middleware: đọc user từ CSDL theo session (không lưu cả user trong session → đổi vai trò có hiệu lực ngay). */

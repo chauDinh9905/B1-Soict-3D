@@ -3,10 +3,12 @@ import { CONFIG } from './app/config.js';
 import { HomeFeature } from './features/home/HomeFeature.js';
 import { AccountDialog } from './features/account/AccountDialog.js';
 import { AuthSession } from './core/AuthSession.js';
+import { EventBus } from './core/EventBus.js';
+import { AuthFeature } from './features/auth/AuthFeature.js';
 import { parseEmailLink } from './shared/emailLink.js';
 
 const emailLink = parseEmailLink(location.hash);
-if (emailLink) history.replaceState(null, '', location.pathname + location.search);
+if (emailLink?.kind === 'reset') history.replaceState(null, '', location.pathname + location.search);
 
 const viewport = document.getElementById('viewport');
 const uiRoot = document.getElementById('ui');
@@ -14,6 +16,9 @@ const api = new ApiClient(CONFIG);
 api.warmUp();
 const auth = new AuthSession(api);
 api.auth = auth;
+const bus = new EventBus();
+auth.onChange((user) => bus.emit('auth:changed', user));
+bus.on('auth:changed', (user) => auth.setUser(user));
 auth.refresh();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) auth.refresh();
@@ -29,17 +34,17 @@ uiRoot.hidden = true;
 const home = new HomeFeature({
   api, auth, account,
   onThemeChange: (theme) => app?.setTheme(theme),
-  onShowHome: () => { activeSection = 'home'; app?.bus.emit('nav:mode', 'orbit'); },
+  onShowHome: () => { activeSection = 'home'; app?.bus.emit('nav:mode', 'orbit'); app?.bus.emit('ui:panel', { id: 'home' }); },
   onEnter: async (section, hideHome) => {
     activeSection = section;
     if (!app) {
       const { App } = await import('./app/App.js');
       viewport.hidden = false;
       uiRoot.hidden = false;
-      app = new App({ viewport, uiRoot, api, auth });
+      app = new App({ viewport, uiRoot, api, auth, bus });
       app.setTheme(home.theme);
-      app.bus.on('auth:open', () => home.openLogin(false));
       ready = app.start();
+      bus.emit('auth:changed', auth.user);
     }
     hideHome();
     await ready;
@@ -69,4 +74,6 @@ const home = new HomeFeature({
     }
   },
 });
-if (emailLink) home.openEmailLink(emailLink);
+const authFeature = new AuthFeature();
+authFeature.init({ api, bus, uiRoot: document.body, authMount: home.header.querySelector('.home-header__actions') });
+if (emailLink?.kind === 'reset') home.openEmailLink(emailLink);

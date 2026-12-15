@@ -60,9 +60,9 @@ export async function resolve(admin, { targetType, targetId, action }, log) {
       if (action === 'restore' || (action === 'dismiss' && item.status === 'hidden')) await target.setHidden(targetId, false, c);
       if (action === 'delete') await target.remove(targetId, c);
     }
-    const closed = await repo.closeOpen(c, { targetType, targetId, status: action === 'dismiss' ? 'dismissed' : 'actioned', adminId: admin?.id ?? null });
+    const closed = await repo.closeOpen(c, { targetType, targetId, status: action === 'dismiss' ? 'dismissed' : 'actioned', adminId: admin.id });
     return { closedReports: closed };
   });
-  log?.info({ adminId: admin?.id ?? 'ADMIN_TOKEN', targetType, targetId, action, ...result }, '[reports] admin xử lý nội dung');
+  log?.info({ adminId: admin.id, targetType, targetId, action, ...result }, '[reports] admin xử lý nội dung');
   return result;
 }

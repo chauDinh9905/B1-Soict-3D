@@ -29,6 +29,9 @@ export const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  message: '<path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M7 9h10M7 13h6"/>',
+  shield: '<path d="m12 3 8 3v6c0 4.5-8 9-8 9s-8-4.5-8-9V6z"/><path d="M12 8v5M12 16v.1"/>',
+  chart: '<path d="M4 3v17h17M8 16v-5M13 16V6M18 16V9"/>',
 };
 
 /**

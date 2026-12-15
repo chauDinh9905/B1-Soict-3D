@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashPassword, verifyPassword } from '../../src/shared/password.js';
+// Chỉ nạp cấu hình, không kết nối DB/Redis: npm run test:unit vẫn chạy khi Docker tắt.
+process.env.DATABASE_URL ??= 'postgres://unit@localhost/unit';
+process.env.REDIS_URL ??= 'redis://localhost/1';
+process.env.SESSION_SECRETS ??= 'unit-test-secret-unit-test-secret-unit-test';
+const { hashPassword, verifyPassword } = await import('../../src/shared/password.js');
 
 test('băm rồi kiểm tra đúng mật khẩu', async () => {
   const h = await hashPassword('mot-mat-khau-dai');

@@ -7,7 +7,7 @@ import { config } from '../config.js';
 //
 // Ngưỡng chọn cho thực tế ở Việt Nam: Wi-Fi trường, ký túc xá, 4G đều dùng NAT → hàng chục,
 // hàng trăm người chung một IP công khai. Vì vậy giới hạn THEO IP để rộng; bảo vệ chính chống dò
-// mật khẩu là giới hạn theo cặp (IP, email) và chỉ đếm lần SAI.
+// mật khẩu là giới hạn theo cặp (IP, email) và theo email trên tất cả IP, chỉ đếm lần SAI.
 const MIN = 60 * 1000;
 const DAY = 24 * 60 * MIN;
 
@@ -15,8 +15,10 @@ function limiter(redis, name, { windowMs, limit, key, skipSuccessfulRequests = f
   return rateLimit({
     windowMs,
     limit: Math.ceil(limit * config.RATE_LIMIT_SCALE),
-    skipSuccessfulRequests,              // true: request trả mã < 400 được "trả lại" lượt
+    skipSuccessfulRequests,              // true: đăng nhập chỉ giữ lượt khi sai thông tin (401)
     skipFailedRequests,                  // true: request lỗi (≥ 400) được trả lại lượt – hạn mức đếm số nội dung ĐĂNG ĐƯỢC
+    // Validation/BUSY/429 không phải sai mật khẩu; ngưỡng tổng theo IP vẫn tính mọi request.
+    requestWasSuccessful: (_req, res) => skipSuccessfulRequests ? res.statusCode !== 401 : res.statusCode < 400,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     keyGenerator: key ?? ((req) => ipKeyGenerator(req.ip)),
@@ -31,8 +33,9 @@ const bodyEmail = (req) => String(req.body?.email ?? '').trim().toLowerCase();
 /** Ngưỡng gốc (trước khi nhân RATE_LIMIT_SCALE). Đổi ở đây thì sửa cả docs/API.md. */
 export const LIMITS = Object.freeze({
   loginPerEmail: { windowMs: 15 * MIN, limit: 5 },     // chỉ đếm lần sai, theo (IP, email)
+  loginPerAccount: { windowMs: 60 * MIN, limit: 30 },  // chỉ đếm lần sai, theo email trên mọi IP
   loginPerIp: { windowMs: 15 * MIN, limit: 200 },
-  register: { windowMs: 60 * MIN, limit: 30 },
+  register: { windowMs: 60 * MIN, limit: 100 },         // Wi-Fi trường / KTX dùng chung IP (NAT)
   feedback: { windowMs: 10 * MIN, limit: 20 },
   visit: { windowMs: 10 * MIN, limit: 60 },
   forgotPerEmail: { windowMs: 60 * MIN, limit: 3 },    // theo email (không theo IP) → không ai spam được hộp thư người khác
@@ -58,6 +61,9 @@ export function createLimiters(redis) {
   return {
     loginPerEmail: limiter(redis, 'login-email', {
       ...LIMITS.loginPerEmail, key: (req) => `${ip(req)}:${bodyEmail(req)}`, skipSuccessfulRequests: true,
+    }),
+    loginPerAccount: limiter(redis, 'login-account', {
+      ...LIMITS.loginPerAccount, key: bodyEmail, skipSuccessfulRequests: true,
     }),
     loginPerIp: limiter(redis, 'login-ip', LIMITS.loginPerIp),
     register: limiter(redis, 'register', LIMITS.register),

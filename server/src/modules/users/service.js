@@ -2,6 +2,7 @@
 import { AppError } from '../../shared/errors.js';
 import { hashPassword, verifyPassword } from '../../shared/password.js';
 import { tx } from '../../infra/db.js';
+import { enqueue } from '../../infra/outbox.js';
 import * as repo from './repository.js';
 
 const WRONG_PASSWORD = () => new AppError(401, 'INVALID_CREDENTIALS', 'Mật khẩu hiện tại không đúng');
@@ -17,7 +18,11 @@ export async function changePassword(user, { currentPassword, newPassword }) {
     throw new AppError(400, 'VALIDATION', 'Mật khẩu không được trùng email');
   }
   if (newPassword === currentPassword) throw new AppError(400, 'VALIDATION', 'Mật khẩu mới phải khác mật khẩu hiện tại');
-  await repo.setPassword(user.id, await hashPassword(newPassword));
+  const hash = await hashPassword(newPassword);
+  await tx(async (c) => {
+    await repo.setPassword(user.id, hash, c);
+    await enqueue(c, 'email.password_changed', {userId: user.id, at: new Date().toISOString(), how: 'change'});
+  });
 }
 
 export async function deleteAccount(user, { password }) {

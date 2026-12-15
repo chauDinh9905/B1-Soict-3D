@@ -4,7 +4,7 @@ Gốc: `/api`. Dữ liệu JSON, UTF-8. Lỗi luôn có dạng `{ "error": "thô
 Lỗi kiểm tra đầu vào (`400 VALIDATION`) có thêm `fields: [{ path, message }]`.
 
 🔐 = cần đăng nhập (cookie `sid`). 👑 = cần vai trò `admin`. Thiếu đăng nhập → `401 UNAUTHENTICATED`; sai vai trò → `403 FORBIDDEN`.
-*Tạm thời đến tuần 8:* API 👑 vẫn nhận header `Authorization: Bearer <ADMIN_TOKEN>` cũ.
+API 👑 chỉ nhận session của tài khoản admin đã xác thực email. Header Bearer cũ không còn tác dụng; không có session hợp lệ thì trả `401`, admin chưa xác thực trả `403 EMAIL_NOT_VERIFIED`.
 
 Mọi request **ghi dữ liệu** (khác GET) phải có header `Origin` thuộc danh sách `APP_ORIGINS` (`403 BAD_ORIGIN`), và nếu có body thì là JSON (`415`). Trình duyệt tự gửi `Origin`; công cụ như curl/k6 phải tự thêm.
 
@@ -72,7 +72,7 @@ trong glb phòng, nơi người xem được đưa tới khi bấm "Vào …". K
 
 | Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính | Trạng thái |
 |---|---|---|---|---|---|
-| POST | `/auth/register` | `{ email, password, displayName? }` – tạo tài khoản **và đăng nhập luôn** | `201 { user }` + cookie | `400 VALIDATION`, `409 EMAIL_TAKEN`, `429 RATE_LIMITED` | xong |
+| POST | `/auth/register` | `{ email, password, displayName? }` – tạo tài khoản **và đăng nhập luôn** | `201 { user }` + cookie | `400 VALIDATION`, `422 CONTENT_REJECTED`, `409 EMAIL_TAKEN`, `429 RATE_LIMITED` | xong |
 | POST | `/auth/login` | `{ email, password }` | `200 { user }` + cookie | `401 INVALID_CREDENTIALS`, `429 RATE_LIMITED` | xong |
 | POST | `/auth/logout` | Xóa session hiện tại (gọi khi chưa đăng nhập cũng được) | `204` | – | xong |
 | GET | `/auth/me` 🔐 | Người đang đăng nhập | `200 { user }` | `401 UNAUTHENTICATED`, `401 SESSION_EXPIRED` | xong |
@@ -91,18 +91,24 @@ trong glb phòng, nơi người xem được đưa tới khi bấm "Vào …". K
 ```
 
 Quy tắc:
+- Các thao tác có băm/kiểm tra mật khẩu (`POST /auth/register`, `POST /auth/login`, `POST /auth/password/reset`, `POST /users/me/password`, `DELETE /users/me`) có thể trả `503 BUSY` với `Retry-After: 5`: máy chủ đang bận, hãy chờ vài giây rồi thử lại. Đây không phải lỗi đăng nhập hay mất kết nối; frontend hiển thị `error`, giữ API online và không tự gửi lại thao tác ghi. Lỗi server 5xx không bị tính vào bộ đếm sai mật khẩu theo (IP, email) hoặc theo tài khoản; giới hạn tổng theo IP vẫn tính mọi request.
+- Hàng đợi băm trên **từng tiến trình**: mặc định `PASSWORD_MAX_CONCURRENT=2`, `PASSWORD_MAX_QUEUE=20`, `PASSWORD_MAX_WAIT_MS=8000`. Hash và verify (kể cả dummy hash cho email không tồn tại) dùng chung hàng FIFO; hết chỗ/chờ quá hạn mới từ chối, không ngắt việc đang chạy. Đổi các ngưỡng qua `server/.env.example`; nếu tăng thời gian chờ cần tính cả thời gian chạy scrypt và timeout 15 giây của client.
 - Email được cắt khoảng trắng và chuyển chữ thường; không phân biệt hoa/thường khi kiểm tra trùng.
-- Mật khẩu 10–128 ký tự, không được trùng email. Không ép chữ hoa / ký tự đặc biệt.
+- Đăng ký trùng email giữ `409 EMAIL_TAKEN`: đây là đánh đổi có chủ đích để người dùng biết mình đã có tài khoản và dùng Quên mật khẩu. Phản hồi này có thể tiết lộ email đã đăng ký; rate limit đăng ký và hàng đợi băm mật khẩu hạn chế việc dò hàng loạt, không loại bỏ hoàn toàn khả năng đó. Đăng nhập và Quên mật khẩu vẫn dùng thông báo chung cho email có/không có tài khoản.
+- Tên hiển thị được chuẩn hóa Unicode NFC, bỏ ký tự vô hình/điều khiển, gộp khoảng trắng; dài 1–60 ký tự Unicode sau chuẩn hóa. Tên có link/tên miền, dãy từ 9 chữ số (kể cả số điện thoại viết cách), hoặc từ cấm trả `422 CONTENT_REJECTED`; sai kiểu/độ dài trả `400 VALIDATION`. Tên Việt, `An 2k5` và MSSV 8 số vẫn được nhận. Áp dụng khi đăng ký và đổi tên. Tên cũ vi phạm trong tác giả Xin vía/Đồ thất lạc trả `author: null`; tên hợp lệ được chuẩn hóa khi đọc, không sửa dữ liệu gốc.
+- Mật khẩu mới (đăng ký, đổi, đặt lại) 10–64 ký tự, không được trùng email. Không ép chữ hoa / ký tự đặc biệt và không tự cắt chuỗi. Đăng nhập, xác nhận mật khẩu cũ khi đổi/xóa tài khoản vẫn nhận tối đa 128 ký tự cho tài khoản đã tạo trước thay đổi này.
 - Đăng nhập sai luôn trả **cùng một** thông báo, dù email có tồn tại hay không.
-- Giới hạn: đăng nhập sai 5 lần / 15 phút cho mỗi (IP, email) – **chỉ đếm lần sai**; 200 lần / 15 phút cho mỗi IP; đăng ký 30 lần / giờ cho mỗi IP.
+- Giới hạn đăng nhập: 5 lần sai / 15 phút cho mỗi (IP, email), **30 lần sai / giờ cho mỗi email trên tất cả IP**, và 200 lần / 15 phút cho mỗi IP. Hai bộ đếm sai chỉ tính `401 INVALID_CREDENTIALS`; đăng nhập đúng, dữ liệu sai định dạng và lỗi máy chủ không mất lượt sai. Email được chuẩn hóa khoảng trắng/chữ thường, kể cả email chưa tồn tại; `429 RATE_LIMITED` luôn dùng thông báo chung, không xác nhận tài khoản nào đã đăng ký. Đặt lại mật khẩu thành công xóa bộ đếm **theo email** của đúng tài khoản; các giới hạn theo IP và (IP, email) vẫn giữ nguyên.
+- Đăng ký **100 lần / giờ cho mỗi IP** (lượt thứ 101 trong cửa sổ trả `429 RATE_LIMITED`).
   Ngưỡng theo IP để rộng vì Wi-Fi trường, ký túc xá, 4G dùng chung IP công khai (NAT). Ngưỡng nằm ở `server/src/middleware/rateLimit.js`.
+- Đăng xuất mọi thiết bị (và thu hồi phiên khi đổi/reset mật khẩu) dùng một script Lua nguyên tử trên Redis. Phiên đăng nhập đồng thời hoặc bị thu hồi, hoặc vẫn được theo dõi trong danh sách thiết bị. Cấu trúc khóa hiện tại hỗ trợ Redis đơn/Upstash, chưa hỗ trợ Redis Cluster.
 - Cookie `sid`: `HttpOnly`, `SameSite=Lax`, `Secure` ở production; hết hạn sau 7 ngày không dùng, tối đa 30 ngày.
 
 ## Hồ sơ – `/users/me` (mọi đường dẫn 🔐)
 
 | Phương thức | Đường dẫn | Mô tả | Thành công | Lỗi chính |
 |---|---|---|---|---|
-| PATCH | `/users/me` | `{ displayName }` (1–60 ký tự, hoặc `null` để xóa) | `200 { user }` | `400` |
+| PATCH | `/users/me` | `{ displayName }` (1–60 ký tự sau chuẩn hóa/lọc tên, hoặc `null` để xóa) | `200 { user }` | `400 VALIDATION`, `422 CONTENT_REJECTED` |
 | POST | `/users/me/password` | `{ currentPassword, newPassword }` – thiết bị khác bị đăng xuất; thiết bị này vẫn đăng nhập (đổi session id) | `204` | `401 INVALID_CREDENTIALS`, `400 VALIDATION`, `429` (5 lần/giờ) |
 | DELETE | `/users/me` | `{ password }` – xóa tài khoản, nhật ký đăng nhập, việc email đang chờ; góp ý giữ lại nhưng ẩn danh; mọi thiết bị đăng xuất | `204` | `401 INVALID_CREDENTIALS`, `429` (5 lần/giờ) |
 
@@ -112,12 +118,15 @@ Quy tắc:
 - Đặt lại mật khẩu: `APP_URL/#reset=<token>` → frontend hiện form mật khẩu mới, gọi `POST /auth/password/reset { token, password }`.
 - Token nằm sau `#` nên **không** được gửi lên server khi mở link (không lọt vào log). Xử lý xong, frontend xóa hash khỏi thanh địa chỉ bằng `history.replaceState(null, '', location.pathname)`.
 - Link xác thực có hiệu lực 24 giờ, link đặt lại mật khẩu 30 phút; cả hai dùng một lần.
+- Đổi/đặt lại mật khẩu thành công xếp việc `email.password_changed` trong **cùng transaction** với cập nhật mật khẩu. Worker gửi cảnh báo tới email của chủ tài khoản, ghi thời điểm sự kiện theo giờ Việt Nam và cách đổi, kèm hướng dẫn dùng Quên mật khẩu nếu không phải chủ tài khoản thao tác. Email không chứa mật khẩu, token hoặc IP; link về trang chủ không kèm token. Sai mật khẩu cũ, dữ liệu đầu vào hoặc token không xếp việc; transaction rollback không giữ lại việc. Xóa tài khoản hủy việc chưa gửi. Phản hồi API không chờ gửi thư; outbox thử lại khi dịch vụ email lỗi (có thể nhận trùng nếu worker chết sau khi gửi nhưng trước commit).
 
 ## Quyền quản trị
 
 API 👑 yêu cầu `role = admin` **và email đã xác thực**: thiếu xác thực → `403 EMAIL_NOT_VERIFIED`.
 Cấp quyền bằng `npm run make-admin -- email@...` (thư mục `server/`); tài khoản phải xác thực email trước
 (máy dev có thể thêm `--mark-verified`).
+
+Trang quản trị tại `/admin/` dùng cookie HttpOnly, không lưu thông tin đăng nhập vào storage. Có các tab Điểm thông tin (thêm/sửa/xóa POI), Góp ý, Kiểm duyệt và Thống kê. Khi đọc POI, client thêm query `adminRead=<UUID mới>` để tránh dữ liệu cache public cũ khi quay lại tab; sau khi ghi vẫn cập nhật trực tiếp từ response. Tab Kiểm duyệt lọc theo `open`/`actioned`/`dismissed`, hiển thị bản xem trước/lý do/ghi chú và hỗ trợ `hide`, `restore`, `delete`, `dismiss`; thao tác phải được xác nhận. Log kiểm duyệt luôn có UUID `adminId`, không còn danh tính token dùng chung.
 
 ## Nội dung do người dùng tạo – luật chung (Đồ thất lạc, Xin vía, Study with me)
 
@@ -218,3 +227,8 @@ Chi tiết lý do: `docs/decisions/008-dem-nguoi-dang-hoc-va-websocket.md`.
 Mã đóng: `4001` chưa auth / quá 5 giây, `4003` vé sai / hết hạn / đã dùng, `4400` tin nhắn sai, `1001` server khởi động lại → nối lại (lấy vé mới).
 Bắt tay bị từ chối: `403` Origin không thuộc `APP_ORIGINS`, `429` quá số kết nối mỗi IP, `503` server đầy / đang tắt.
 Frontend nối lại với thời gian chờ tăng dần (1, 2, 4… tối đa 60 giây); trong lúc mất kết nối, polling `GET /study/live` mỗi 60 giây.
+
+Frontend đã có `ctx.realtime.subscribe(channel, onEvents)` dùng chung kết nối (tối đa 5 kênh);
+`onEvents` nhận mảng sự kiện, hàm trả về dùng để hủy đăng ký khi đổi môn/đóng feature.
+Đổi trạng thái auth lấy vé mới và giữ lại các kênh đang nghe. Dev dùng proxy `/ws` của Vite;
+production đặt `VITE_WS_URL` theo `web/.env.example`.

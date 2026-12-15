@@ -15,6 +15,7 @@
   --r-panel: 14px; --r-btn: 10px; --r-pill: 50px; --r-round: 50%;
   --touch: 44px;
   --top-bar: 102px;      /* thanh trên cùng (logo, sáng/tối, đăng nhập – features/home) luôn nằm trên cảnh 3D */
+  --bottom-controls: calc(112px + env(safe-area-inset-bottom));
   /* tầng */
   --z-fade: 1; --z-hud: 2; --z-panel: 3; --z-toast: 10; --z-loading: 100;
 }

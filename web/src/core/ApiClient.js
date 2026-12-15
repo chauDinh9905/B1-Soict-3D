@@ -151,15 +151,18 @@ export class ApiClient {
   endOtherSessions() { return this._delete('/auth/sessions'); }
   deleteAccount(password) { return this._delete('/users/me', { password }); }
   // docs/API.md – quản trị nội dung và kiểm duyệt (BE kiểm tra quyền admin).
-  adminBuilding(id) { return this._read(`/buildings/${encodeURIComponent(id)}`); }
+  adminCampus() { return this._read('/campus'); }
+  adminBuilding(id) { return this._read(`/buildings/${encodeURIComponent(id)}?adminRead=${crypto.randomUUID()}`); }
   createPoi(body) { return this._post('/pois', body); }
   updatePoi(id, body) { return this._send('PUT', `/pois/${encodeURIComponent(id)}`, body); }
   deletePoi(id) { return this._delete(`/pois/${encodeURIComponent(id)}`); }
   adminFeedback() { return this._read('/feedback'); }
   deleteFeedback(id) { return this._delete(`/feedback/${encodeURIComponent(id)}`); }
   adminStats() { return this._read('/stats'); }
-  adminReports() { return this._read('/reports?status=open'); }
+  adminReports(status = 'open') { return this._read(`/reports${qs({ status })}`); }
   resolveReport(body) { return this._post('/reports/resolve', body); }
+  getRealtimeTicket() { return this.realtimeTicket(); }
+  getStudyLive(buildingId) { return this._read(`/study/live${qs({ building: buildingId })}`); }
 
   /** User hoặc null khi chưa đăng nhập; undefined khi chưa xác định được do mạng/server. */
   async me() {

@@ -13,6 +13,7 @@
     "seed": "node --env-file-if-exists=.env src/db/seed.js",
     "export-content": "node --env-file-if-exists=.env scripts/export-content.js",
     "make-admin": "node --env-file-if-exists=.env scripts/make-admin.js",
+    "check-names": "node --env-file-if-exists=.env scripts/check-names.js",
     "seed-load-users": "node --env-file-if-exists=.env scripts/seed-load-users.js",
     "worker": "node --env-file-if-exists=.env src/worker.js",
     "test": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"tests/**/*.test.js\"",

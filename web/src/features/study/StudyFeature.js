@@ -5,7 +5,6 @@ import { Ambient } from './ambient.js';
 import { StudyPanel } from './StudyPanel.js';
 import './study.css';
 
-const POLL_MS = 60_000;               // số người: GET /study/live (docs/API.md – dự phòng khi chưa có websocket)
 const BREAK_MIN = 5;
 const PIN_RANGE_OUTSIDE = 120;
 const _pos = new THREE.Vector3();
@@ -44,7 +43,6 @@ export class StudyFeature {
     window.addEventListener('pagehide', this.onHide);
     document.addEventListener('visibilitychange', this.onVisible);
     this.off = [
-      ctx.bus.on('rt:status', (status) => { if (status === 'disconnected') this.poll(); }),
       ctx.bus.on('world:ready', (world) => this.start(world)),
       ctx.bus.on('interior:loaded', () => this.buildPins()),
       ctx.bus.on('area:unloaded', ({ buildingId, id }) => {
@@ -78,8 +76,6 @@ export class StudyFeature {
         this.syncCounts();
       }
     });
-    this.poll();
-    this.timer = setInterval(() => { if (!document.hidden && this.ctx.realtime.status !== 'connected') this.poll(); }, POLL_MS);
   }
 
   async loadSpots() {

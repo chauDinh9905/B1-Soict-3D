@@ -35,3 +35,23 @@ export function resetPassword(user, token) {
     }),
   };
 }
+
+/** Cảnh báo sau khi thay đổi mật khẩu: dùng giờ sự kiện, không có token hay IP. */
+export function passwordChanged(user, {at, how}) {
+  const time = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).format(new Date(at));
+  const method = how === 'reset' ? 'đặt lại qua Quên mật khẩu' : 'đổi trong tài khoản';
+  return {
+    to: user.email,
+    subject: 'Mật khẩu B1Web đã được thay đổi',
+    ...layout({
+      greeting: hello(user),
+      lines: [`Mật khẩu của bạn đã được ${method}.`, `Thời điểm: ${time} (giờ Việt Nam, UTC+7).`],
+      link: config.APP_URL,
+      linkText: 'Mở B1Web',
+      footer: 'Nếu không phải bạn, hãy dùng Quên mật khẩu ngay.',
+    }),
+  };
+}

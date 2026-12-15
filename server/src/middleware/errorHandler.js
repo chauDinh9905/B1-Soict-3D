@@ -3,7 +3,10 @@ import { AppError } from '../shared/errors.js';
 
 /** Lỗi nào chưa bắt ở route thì về đây. Luôn trả { error, code } – định dạng frontend đang đọc. */
 export function errorHandler(err, req, res, _next) {
-  if (err instanceof AppError) return res.status(err.status).json({ error: err.message, code: err.code });
+  if (err instanceof AppError) {
+    if (err.status === 503 && err.code === 'BUSY') res.set('Retry-After', '5');
+    return res.status(err.status).json({ error: err.message, code: err.code });
+  }
   if (err instanceof ZodError) {
     // Nội dung có từ cấm (shared/text.js) → 422 CONTENT_REJECTED; mọi lỗi dữ liệu khác → 400 VALIDATION.
     const rejected = err.issues.find((i) => i.params?.code === 'CONTENT_REJECTED');

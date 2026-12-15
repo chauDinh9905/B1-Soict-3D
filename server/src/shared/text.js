@@ -62,16 +62,17 @@ export const CONTENT_REJECTED = 'CONTENT_REJECTED';
  *   ugcText({ min: 3, max: 80 })                    bắt buộc
  *   ugcText({ max: 500, optional: true })           bỏ trống → null
  * Độ dài tính theo ký tự Unicode (code point), SAU khi chuẩn hóa.
+ * policyCode cho phép tên hiển thị trả 422 cả khi có link/số dài; mặc định giữ lỗi 400 của UGC hiện có.
  */
-export function ugcText({ min = 1, max, allowNewline = false, optional = false, label = 'Nội dung' }) {
+export function ugcText({ min = 1, max, allowNewline = false, optional = false, label = 'Nội dung', policyCode }) {
   const base = z.string({ message: `${label} phải là chữ` }).transform((v) => normalizeText(v, { allowNewline }));
   const checked = base.superRefine((s, ctx) => {
     const len = [...s].length;
     if (optional && len === 0) return;
     if (len < min) ctx.addIssue({ code: 'custom', message: `${label} cần ít nhất ${min} ký tự` });
     else if (len > max) ctx.addIssue({ code: 'custom', message: `${label} tối đa ${max} ký tự` });
-    else if (hasLink(s)) ctx.addIssue({ code: 'custom', message: `${label} không được chứa link hay tên miền` });
-    else if (hasLongNumber(s)) ctx.addIssue({ code: 'custom', message: `${label} không được chứa số điện thoại, số CCCD hay dãy số dài` });
+    else if (hasLink(s)) ctx.addIssue({ code: 'custom', message: `${label} không được chứa link hay tên miền`, params: { code: policyCode } });
+    else if (hasLongNumber(s)) ctx.addIssue({ code: 'custom', message: `${label} không được chứa số điện thoại, số CCCD hay dãy số dài`, params: { code: policyCode } });
     else if (findBanned(s)) ctx.addIssue({ code: 'custom', message: `${label} có từ ngữ không phù hợp`, params: { code: CONTENT_REJECTED } });
   });
   return optional

@@ -2,6 +2,7 @@
 import { tx } from '../../infra/db.js';
 import { enqueue } from '../../infra/outbox.js';
 import { AppError, httpError } from '../../shared/errors.js';
+import { publicName } from '../../shared/users.js';
 import { CATEGORIES } from './schemas.js';
 import * as repo from './repository.js';
 
@@ -34,7 +35,7 @@ export const toPublic = (i) => ({
   description: i.description,
   position: [i.x, i.y, i.z],
   happenedOn: toDateString(i.happened_on),
-  author: i.author ?? null,
+  author: publicName(i.author),
   createdAt: i.created_at,
   expiresAt: i.expires_at,
 });

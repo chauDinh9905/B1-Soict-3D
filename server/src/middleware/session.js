@@ -75,19 +75,25 @@ export async function endSession(req, res, redis) {
   res.clearCookie(COOKIE_NAME, cookieOptions);
 }
 
-/** Đăng xuất mọi thiết bị của user, trừ exceptSid (nếu có). */
+// Redis đơn/Upstash; chưa hỗ trợ Redis Cluster vì các khóa chưa cùng hash slot.
+// Không DEL rồi tạo lại tập: SADD từ lần đăng nhập đồng thời phải còn được theo dõi.
+const END_ALL_SESSIONS = `
+local sids = redis.call('SMEMBERS', KEYS[1])
+for _, sid in ipairs(sids) do
+  if sid ~= ARGV[1] then
+    redis.call('DEL', 'sess:' .. sid)
+    redis.call('SREM', KEYS[1], sid)
+  end
+end
+if ARGV[1] ~= '' then redis.call('PEXPIRE', KEYS[1], ARGV[2]) end
+return #sids`;
+
+/** Đăng xuất mọi thiết bị của user, trừ exceptSid (nếu có), trong một thao tác nguyên tử. */
 export async function endAllSessions(redis, userId, exceptSid = null) {
-  const key = sessionsKey(userId);
-  const sids = await redis.sMembers(key);
-  const targets = sids.filter((s) => s !== exceptSid);
-  if (targets.length) await redis.del(targets.map(sessionKey));
-  if (exceptSid && sids.includes(exceptSid)) {
-    await redis.del(key);
-    await redis.sAdd(key, exceptSid);
-    await redis.pExpire(key, ABSOLUTE_MAX_MS);
-  } else {
-    await redis.del(key);
-  }
+  await redis.eval(END_ALL_SESSIONS, {
+    keys: [sessionsKey(userId)],
+    arguments: [exceptSid ?? '', String(ABSOLUTE_MAX_MS)],
+  });
 }
 
 /** Danh sách thiết bị đang đăng nhập (mới nhất trước). Tự dọn sid đã hết hạn khỏi tập. */

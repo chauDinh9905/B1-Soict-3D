@@ -2,6 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, reset, browser, query, redis, PASSWORD } from '../helpers.js';
+import {endAllSessions} from '../../src/middleware/session.js';
 
 let env;
 before(async () => { env = await setup(); });
@@ -104,4 +105,38 @@ test('DELETE /auth/sessions/:id với chính thiết bị này -> đăng xuất,
   assert.equal((await phone.req('DELETE', `/api/auth/sessions/${me.id}`)).status, 204);
   assert.equal(phone.cookie, null);
   assert.equal((await phone.req('GET', '/api/auth/me')).status, 401);
+});
+
+test('đăng nhập đồng thời đăng xuất mọi nơi: mọi sid còn sống đều được theo dõi và thu hồi được', async () => {
+  const {phone, laptop, userId} = await twoDevices();
+  const key = `user:sessions:${userId}`;
+  const seen = [phone.sid, laptop.sid];
+  for (const exceptSid of [phone.sid, null]) {
+    for (let i = 0; i < 5; i++) {
+      const device = browser(env.base);
+      const loggingIn = device.req('POST', '/api/auth/login', {email: EMAIL, password: PASSWORD});
+      // Ép lần đăng nhập chen giữa snapshot SMEMBERS và DEL của cách làm cũ.
+      // Với Lua, login nằm trước hoặc sau toàn bộ thao tác nguyên tử.
+      const racingRedis = new Proxy(redis, {get(target, prop) {
+        if (prop === 'sMembers') return async (...args) => {
+          const snapshot = await target.sMembers(...args);
+          await loggingIn;
+          return snapshot;
+        };
+        const value = Reflect.get(target, prop);
+        return typeof value === 'function' ? value.bind(target) : value;
+      }});
+      const [result] = await Promise.all([loggingIn, endAllSessions(racingRedis, userId, exceptSid)]);
+      assert.equal(result.status, 200);
+      seen.push(device.sid);
+      const members = await redis.sMembers(key);
+      for (const sid of seen) {
+        if (await redis.exists(`sess:${sid}`)) assert.ok(members.includes(sid), 'phiên còn sống không được mất khỏi danh sách');
+      }
+      if (exceptSid) assert.equal(await redis.exists(`sess:${exceptSid}`), 1);
+    }
+  }
+  await endAllSessions(redis, userId);
+  for (const sid of seen) assert.equal(await redis.exists(`sess:${sid}`), 0);
+  assert.equal(await redis.exists(key), 0);
 });
