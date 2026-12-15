@@ -1,4 +1,5 @@
 import { h } from '../../ui/dom.js';
+import { verifyGate } from '../../ui/components/VerifyGate.js';
 import { icon } from '../../ui/icons.js';
 
 const MAX_TEXT = 140;
@@ -86,11 +87,14 @@ export class ViaPanel {
   }
 
   close() {
+    this.offRealtime?.();
+    this.offRealtime = null;
     this.el.hidden = true;
     this.host.onClose();
   }
 
   dispose() {
+    this.offRealtime?.();
     window.removeEventListener('keydown', this.onKey);
     clearTimeout(this.typing);
     this.el.remove();
@@ -104,8 +108,21 @@ export class ViaPanel {
   }
 
   show(view, code = null) {
+    this.offRealtime?.();
+    this.offRealtime = null;
     this.view = view;
     this.code = code;
+    if (view === 'course' && code) this.offRealtime = this.host.ctx.realtime.subscribe(`luck:${code}`, (events) => {
+      const detail = this.host.details.get(code);
+      if (!detail) return;
+      for (const event of events) if (event.type === 'gift') {
+        detail.course.luckCount = event.luckCount;
+        const wish = detail.wishes.find((item) => item.id === event.gift?.wishId);
+        if (wish) wish.luckReceived = event.luckReceived;
+        if (event.gift && !detail.gifts.some((item) => item.id === event.gift.id)) detail.gifts.unshift(event.gift);
+      }
+      this.refresh();
+    });
     this.form = null;
     this.say('');
     this.render();
@@ -126,9 +143,9 @@ export class ViaPanel {
   gate(what) {
     const u = this.host.user;
     if (u?.emailVerified) return null;
-    return h('div', { class: 'via-box' },
-      h('p', null, u ? `Cần xác thực email trước khi ${what}. Mở link trong email đã gửi cho bạn.` : `Đăng nhập để ${what}.`),
-      u ? null : this.pill('Đăng nhập', () => this.host.requestLogin()));
+    return h('div', { class: 'via-box' }, ...(u
+      ? verifyGate({ what, api: this.host.api, auth: this.host.ctx.auth, button: (label, action) => this.pill(label, action) })
+      : [h('p', null, `Đăng nhập để ${what}.`), this.pill('Đăng nhập', () => this.host.requestLogin())]));
   }
 
   // ---------- danh sách môn ----------

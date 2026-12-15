@@ -2,7 +2,7 @@
 
 Mỗi thư mục = 1 chức năng, có 1 file `XxxFeature.js` export class với:
 ```js
-init(ctx)    // ctx = { config, bus, engine, assets, api, world, uiRoot }
+init(ctx)    // ctx = { config, bus, engine, assets, api, auth, realtime, world, uiRoot }
 update(dt)   // tùy chọn, gọi mỗi khung hình
 dispose()    // gỡ sự kiện, xóa DOM
 ```
@@ -21,4 +21,4 @@ CSS riêng của feature để cạnh nó (`hotspots.css`) và import trong file
 | minimap | TODO | |
 | feedback | TODO (cần backend) | |
 | lost-items | chạy được: nút "Thất lạc", bảng danh sách / đăng tin / tin của tôi, ghim 3D | Ninh |
-| auth | phát `auth:changed` khi mở trang; form = TODO | |
+| auth | nối `AuthSession` với `auth:changed`; form ở `HomeFeature`, màn tài khoản ở `account/` | |

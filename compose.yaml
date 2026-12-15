@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: tour
       POSTGRES_PASSWORD: tour            # chỉ dùng cho dev
       POSTGRES_DB: tour
-    ports: ["5432:5432"]
+    ports: ["5433:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro   # tạo thêm CSDL tour_test cho npm test

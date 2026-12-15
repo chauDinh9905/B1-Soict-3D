@@ -1,4 +1,5 @@
 import { h } from '../../ui/dom.js';
+import { verifyGate } from '../../ui/components/VerifyGate.js';
 
 const KIND = { lost: 'Mất', found: 'Nhặt được' };
 const STATUS = { open: 'Đang mở', resolved: 'Đã xong', hidden: 'Đang bị ẩn' };
@@ -115,7 +116,8 @@ export class LostPanel {
       return h('div', { class: 'lost-gate' }, h('p', null, `Đăng nhập để ${what}.`),
         this.pill('Đăng nhập', () => this.host.requestLogin()));
     }
-    return h('div', { class: 'lost-gate' }, h('p', null, `Cần xác thực email trước khi ${what}. Mở link trong email chúng tôi đã gửi cho bạn.`));
+    return h('div', { class: 'lost-gate' }, ...verifyGate({ what, api: this.host.api, auth: this.host.ctx.auth,
+      button: (label, action) => this.pill(label, action) }));
   }
 
   card(item, onClick) {

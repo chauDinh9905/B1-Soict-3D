@@ -130,8 +130,34 @@ export class ViewerFeature {
       bus.on('building:loaded', (b) => { this.buildRooms(b); this.buildViews(b); }),
       bus.on('interior:loaded', ({ building, id }) => {
         const btn = this.roomBtns[id];
-        if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+        if (btn && !this.ctx.world.areaLoaders.has(building.id)) { btn.disabled = false; btn.textContent = btn.dataset.label; }
         this.buildViews(building);
+      }),
+      bus.on('area:loading', ({ buildingId, id }) => {
+        const loader = this.ctx.world.areaLoaders.get(buildingId);
+        for (const part of loader?.groupIds(id) || []) {
+          const btn = this.roomBtns[part];
+          if (btn) { btn.disabled = true; btn.textContent = `${btn.dataset.label} (đang tải…)`; }
+        }
+      }),
+      bus.on('area:groupReady', ({ ids }) => {
+        for (const id of ids) {
+          const btn = this.roomBtns[id];
+          if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+        }
+      }),
+      bus.on('area:failed', ({ buildingId, id }) => {
+        const loader = this.ctx.world.areaLoaders.get(buildingId);
+        for (const part of loader?.groupIds(id) || []) {
+          const btn = this.roomBtns[part];
+          if (btn) { btn.disabled = false; btn.textContent = `${btn.dataset.label} (lỗi, thử lại)`; }
+        }
+      }),
+      bus.on('area:unloaded', ({ buildingId, id }) => {
+        const btn = this.roomBtns[id];
+        if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+        const building = this.ctx.world.buildings.get(buildingId);
+        if (building) this.buildViews(building);
       }),
     ];
   }
@@ -143,9 +169,18 @@ export class ViewerFeature {
       btn.type = 'button';
       btn.className = 'viewer__room';
       btn.dataset.label = `Vào ${def.name}`;
-      btn.textContent = `${btn.dataset.label} (đang tải…)`;
-      btn.disabled = !building.interiors[def.id];
-      btn.addEventListener('click', () => {
+      btn.textContent = btn.dataset.label;
+      btn.disabled = !building.interiors[def.id] && !this.ctx.world.areaLoaders.has(building.id);
+      btn.addEventListener('click', async () => {
+        const loader = this.ctx.world.areaLoaders.get(building.id);
+        if (loader || !building.interiors[def.id]) {
+          btn.disabled = true;
+          btn.textContent = `${btn.dataset.label} (đang tải…)`;
+          try { await loader?.ensureGroup(def.id); }
+          catch { btn.textContent = `${btn.dataset.label} (lỗi, thử lại)`; btn.disabled = false; return; }
+          btn.disabled = false;
+          btn.textContent = btn.dataset.label;
+        }
         this.ctx.bus.emit('nav:mode', 'walk');
         this.goTo(building, def.entry);
       });

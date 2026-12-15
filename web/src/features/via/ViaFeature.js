@@ -41,6 +41,9 @@ export class ViaFeature {
       ctx.bus.on('interior:loaded', ({ building, id }) => {
         if (id === BOARD_ROOM) this.addBoardPin(building);
       }),
+      ctx.bus.on('area:unloaded', ({ id }) => {
+        if (id === BOARD_ROOM) { this.pin?.remove(); this.pin = null; }
+      }),
       ctx.bus.on('home:openVia', () => this.open()),
       ctx.bus.on('ui:panel', ({ id }) => {
         if (id !== 'via' && this.panel.isOpen) this.panel.close();
@@ -54,6 +57,8 @@ export class ViaFeature {
   }
 
   open() {
+    const building = this.ctx.world.buildings.keys().next().value;
+    if (building) this.ctx.bus.emit('area:need', { buildingId: building, id: BOARD_ROOM });
     this.ctx.bus.emit('ui:panel', { id: 'via' });
     this.btn.setActive(true);
     this.panel.open();

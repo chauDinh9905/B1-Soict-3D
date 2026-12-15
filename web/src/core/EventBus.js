@@ -4,6 +4,8 @@
  *   load:progress {loaded,total}   load:done
  *   world:ready  world            building:loaded  building
  *   interior:loaded {building,id,def}   (phòng dựng riêng, vd. sảnh – nạp ở nền sau building:loaded)
+ *   area:need {buildingId,id}  area:loading|area:loaded|area:failed|area:unloaded {buildingId,id,...}
+ *   area:groupReady {buildingId,ids}  (mọi khối cùng loadGroup đã có collider)
  *   poi:click   poi              camera:flyTo {position,target}
  *   nav:mode    'orbit'|'walk'     nav:modeChanged  'orbit'|'walk'  (đã đổi xong)
  *   nav:noclip  boolean            walk:state {active}
@@ -12,6 +14,7 @@
  *   walk:locate (reply)            hỏi chỗ người chơi đứng: NavigationFeature gọi reply(eyePosition, feetY)
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   auth:open                      (feature khác xin mở form đăng nhập; AuthFeature nghe)
+ *   rt:status 'connected'|'disconnected'  (trạng thái websocket)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
  *   home:openLost  home:openVia  home:openStudy   (trang chủ: vừa vào cảnh từ nút Thất lạc / Xin vía / Cùng học, feature tự mở bảng)
  *   ui:panel {id}                  (một feature vừa mở bảng `.ui-panel`; feature khác nghe và tự đóng bảng của mình)

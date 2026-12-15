@@ -9,10 +9,11 @@
  *
  * Chịu được backend chậm / đang "ngủ" (host gói miễn phí):
  *  - mọi request có timeout → không bao giờ treo màn hình tải;
- *  - lỗi mạng / 5xx / timeout → coi là offline trong RETRY_AFTER_MS rồi tự thử lại (không tắt vĩnh viễn);
+ *  - lỗi mạng / 5xx khác BUSY / timeout → coi là offline trong RETRY_AFTER_MS rồi tự thử lại;
  *  - warmUp() đánh thức backend ngay khi mở trang; backend dậy thì tự chuyển lại online.
  */
 import { clientId } from '../shared/clientId.js';
+import { classifyResponse } from './classifyResponse.js';
 
 const GET_TIMEOUT_MS = 4500;       // đọc nội dung: quá thời gian này thì dùng dữ liệu tĩnh
 const SEND_TIMEOUT_MS = 15000;     // đăng nhập / đăng ký: băm mật khẩu trên máy yếu có thể mất vài giây
@@ -57,7 +58,8 @@ export class ApiClient {
       try {
         const res = await this._fetch(path, {}, GET_TIMEOUT_MS);
         if (res.ok) return await res.json();
-        if (res.status >= 500) this._markOffline();      // 404… là lỗi dữ liệu, không phải backend chết
+        const data = res.status === 503 ? await res.clone().json().catch(() => null) : null;
+        if (res.status >= 500 && data?.code !== 'BUSY') this._markOffline();
         console.warn(`[api] ${path} -> HTTP ${res.status}, dùng dữ liệu tĩnh`);
       } catch (err) {
         console.warn(`[api] ${path} lỗi (${err.name === 'TimeoutError' ? 'quá thời gian' : err.message}) -> dùng dữ liệu tĩnh`);
@@ -71,18 +73,36 @@ export class ApiClient {
 
   getCampus() { return this._get('/campus', '/campus.json'); }
   getBuilding(id) { return this._get(`/buildings/${id}`, `/buildings/${id}.json`); }
+  /** Manifest tĩnh của model, không đi qua BE (web-frontend W7). */
+  async getManifest(buildingId) {
+    if (!/^[a-z0-9-]+$/.test(buildingId)) throw new Error('buildingId không hợp lệ');
+    const res = await fetch(`${this.staticBase}/manifests/${buildingId}.json`, { signal: AbortSignal.timeout(GET_TIMEOUT_MS) });
+    if (!res.ok) throw new Error(`Thiếu manifest ${buildingId}`);
+    const data = await res.json();
+    if (data.manifestVersion !== 2 || data.buildingId !== buildingId || !Array.isArray(data.areas)) throw new Error('Manifest không hợp lệ');
+    const ids = new Set(data.areas.filter((area) => area.kind === 'interior').map((area) => area.id));
+    if (data.areas.some((area) => area.kind === 'interior'
+      && (!Array.isArray(area.loadGroup) || !area.loadGroup.includes(area.id)
+        || area.loadGroup.some((id) => !ids.has(id))))) throw new Error('Manifest thiếu loadGroup');
+    return data;
+  }
 
   /** Gửi request ghi dữ liệu. Luôn trả { ok, status, data } – không ném lỗi, để UI tự hiện data.error. */
   async _send(method, path, body) {
-    if (!this.online) return { ok: false, offline: true, status: 0, data: null };
+    // Hành động chủ động của người dùng được thử lại ngay cả khi lần đọc nền vừa timeout.
+    if (!this.online && !path.startsWith('/auth/')) return { ok: false, offline: true, status: 0, data: null };
     try {
       const res = await this._fetch(path, {
         method,
         headers: { 'Content-Type': 'application/json' },   // backend chỉ nhận JSON (chống CSRF)
         body: body === undefined ? undefined : JSON.stringify(body),
       }, SEND_TIMEOUT_MS);
-      if (res.status >= 500) this._markOffline();
-      return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+      const data = await res.json().catch(() => null);
+      const result = classifyResponse(res, data);
+      if (res.status >= 500 && !result.busy) this._markOffline();
+      if ((res.status === 401 && ['SESSION_EXPIRED', 'UNAUTHENTICATED'].includes(data?.code))
+        || (res.status === 403 && data?.code === 'EMAIL_NOT_VERIFIED')) this.auth?.refresh({ force: true });
+      return result;
     } catch {
       this._markOffline();
       return { ok: false, offline: true, status: 0, data: null };
@@ -90,14 +110,19 @@ export class ApiClient {
   }
 
   _post(path, body) { return this._send('POST', path, body); }
+  _delete(path, body) { return this._send('DELETE', path, body); }
 
   /** Đọc nội dung người dùng tạo: không có bản tĩnh dự phòng, nên trả { ok, status, data } thay vì ném lỗi. */
   async _read(path) {
     if (!this.online) return OFFLINE();
     try {
       const res = await this._fetch(path, {}, GET_TIMEOUT_MS);
-      if (res.status >= 500) this._markOffline();
-      return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+      const data = await res.json().catch(() => null);
+      const result = classifyResponse(res, data);
+      if (res.status >= 500 && !result.busy) this._markOffline();
+      if ((res.status === 401 && ['SESSION_EXPIRED', 'UNAUTHENTICATED'].includes(data?.code))
+        || (res.status === 403 && data?.code === 'EMAIL_NOT_VERIFIED')) this.auth?.refresh({ force: true });
+      return result;
     } catch {
       this._markOffline();
       return OFFLINE();
@@ -111,17 +136,46 @@ export class ApiClient {
   register({ email, password, displayName }) { return this._post('/auth/register', { email, password, displayName }); }
   login({ email, password }) { return this._post('/auth/login', { email, password }); }
   logout() { return this._post('/auth/logout'); }
+  // docs/API.md – xác thực email và khôi phục mật khẩu.
+  verifyEmail(token) { return this._post('/auth/verify-email', { token }); }
+  resendVerification() { return this._post('/auth/verify-email/resend'); }
+  forgotPassword(email) { return this._post('/auth/password/forgot', { email }); }
+  resetPassword({ token, password }) { return this._post('/auth/password/reset', { token, password }); }
+  // docs/API.md – vé websocket dùng một lần.
+  realtimeTicket() { return this._post('/realtime/ticket'); }
+  // docs/API.md – hồ sơ và các phiên đăng nhập.
+  updateMe(displayName) { return this._send('PATCH', '/users/me', { displayName }); }
+  changePassword({ currentPassword, newPassword }) { return this._post('/users/me/password', { currentPassword, newPassword }); }
+  sessions() { return this._read('/auth/sessions'); }
+  endSession(id) { return this._delete(`/auth/sessions/${encodeURIComponent(id)}`); }
+  endOtherSessions() { return this._delete('/auth/sessions'); }
+  deleteAccount(password) { return this._delete('/users/me', { password }); }
+  // docs/API.md – quản trị nội dung và kiểm duyệt (BE kiểm tra quyền admin).
+  adminBuilding(id) { return this._read(`/buildings/${encodeURIComponent(id)}`); }
+  createPoi(body) { return this._post('/pois', body); }
+  updatePoi(id, body) { return this._send('PUT', `/pois/${encodeURIComponent(id)}`, body); }
+  deletePoi(id) { return this._delete(`/pois/${encodeURIComponent(id)}`); }
+  adminFeedback() { return this._read('/feedback'); }
+  deleteFeedback(id) { return this._delete(`/feedback/${encodeURIComponent(id)}`); }
+  adminStats() { return this._read('/stats'); }
+  adminReports() { return this._read('/reports?status=open'); }
+  resolveReport(body) { return this._post('/reports/resolve', body); }
 
-  /** User đang đăng nhập, hoặc null (chưa đăng nhập / backend tắt). */
+  /** User hoặc null khi chưa đăng nhập; undefined khi chưa xác định được do mạng/server. */
   async me() {
-    if (!this.online) return null;
+    if (!this.online) return undefined;
     try {
       const res = await this._fetch('/auth/me', {}, GET_TIMEOUT_MS);
-      if (res.status >= 500) this._markOffline();
-      return res.ok ? (await res.json()).user : null;
+      if (res.ok) return (await res.json()).user;
+      if (res.status >= 500) {
+        const data = res.status === 503 ? await res.json().catch(() => null) : null;
+        if (data?.code !== 'BUSY') this._markOffline();
+        return undefined;
+      }
+      return res.status === 401 ? null : undefined;
     } catch {
       this._markOffline();
-      return null;
+      return undefined;
     }
   }
 

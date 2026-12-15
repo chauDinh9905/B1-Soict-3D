@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { damp } from '../../shared/math.js';
+import { safeFloor } from '../../shared/floorSafety.js';
+import './walk.css';
 
 // Đồ nội thất / chi tiết nhỏ: không chặn đường, không đứng lên được (tránh kẹt giữa dãy ghế).
 const SKIP_NAME = /Chair|Desk|Plant|Bench|Downlight|Joint|Pattern|Sign|ACUnit|Mast|WaterTank/i;
@@ -54,7 +56,9 @@ export class WalkMode {
     this._onClick = () => { if (this.enabled && !this.controls.isLocked) this.controls.lock(); };
     this._onBlur = () => this.keys.clear();
     const reset = () => { this.solids = null; };                       // dựng lại khi có model mới
-    this.offs = [ctx.bus.on('building:loaded', reset), ctx.bus.on('interior:loaded', reset)];
+    this.offs = [ctx.bus.on('building:loaded', reset), ctx.bus.on('interior:loaded', reset), ctx.bus.on('area:unloaded', reset),
+      ctx.bus.on('area:failed', ({ buildingId, id }) => { this.failedArea = { buildingId, id }; if (this.floorNotice) this.showFloorNotice(true); }),
+      ctx.bus.on('area:groupReady', () => { this.failedArea = null; if (this.floorNotice) this.showFloorNotice(true); })];
   }
 
   /** Object (hoặc node cha, vì mesh nhiều vật liệu thành Group) có cờ noCollide từ Blender (glTF extras). */
@@ -117,6 +121,7 @@ export class WalkMode {
   disable() {
     if (!this.enabled) return;
     this.enabled = false;
+    this.showFloorNotice(false);
     this.keys.clear();
     if (this.controls.isLocked) this.controls.unlock();
     window.removeEventListener('keydown', this._onKey);
@@ -205,6 +210,7 @@ export class WalkMode {
     }
     let y = fromY === undefined ? null : this.sampleFloor(x, z, fromY + 0.3);
     if (y === null || fromY - y > 3) y = this.sampleFloor(x, z, Math.min((fromY ?? this.position.y) + 0.3, 3.5));
+    if (y === null) y = this.floorY > 0.5 ? this.floorY : 0;
     this.floorY = y;
     this.feetY = y;
     this.position.set(x, y + this.ctx.config.WALK.eyeHeight, z);
@@ -214,15 +220,15 @@ export class WalkMode {
     this.syncAvatar();
   }
 
-  /** Độ cao sàn tại (x,z), tìm từ độ cao fromY đi xuống; không thấy thì 0 (mặt đất). */
+  /** Độ cao sàn tại (x,z), trả null nếu không có collider bên dưới. */
   sampleFloor(x, z, fromY) {
     const solids = this.solidList;
-    if (!solids.length) return 0;
+    if (!solids.length) return null;
     _origin.set(x, fromY, z);
     this.raycaster.set(_origin, _down);
     this.raycaster.far = fromY + 50;
     const hit = this.raycaster.intersectObjects(solids, false)[0];
-    return Math.max(0, hit ? hit.point.y : 0);
+    return hit ? Math.max(0, hit.point.y) : null;
   }
 
   onKey(e, down) {
@@ -257,6 +263,7 @@ export class WalkMode {
 
   update(dt) {
     if (!this.enabled) return;
+    if (this.portalBusy) return;
     const cam = this.ctx.engine.camera;
     const { speed, eyeHeight } = this.ctx.config.WALK;
     const k = this.keys;
@@ -280,6 +287,7 @@ export class WalkMode {
     const r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
     const startX = this.position.x;
     const startZ = this.position.z;
+    let waitingForFloor = false;
     const running = k.has('ShiftLeft') || k.has('ShiftRight');
     if (f || r) {
       _move.set(0, 0, 0).addScaledVector(_fwd, f).addScaledVector(_right, r).normalize();
@@ -293,13 +301,19 @@ export class WalkMode {
           if (Math.abs(comp) < 1e-6) continue;
           _dir.set(0, 0, 0);
           _dir[axis] = Math.sign(comp);
+          const nextX = axis === 'x' ? this.position.x + comp : this.position.x;
+          const nextZ = axis === 'z' ? this.position.z + comp : this.position.z;
+          const nextFloor = safeFloor(this.sampleFloor(nextX, nextZ, this.feetY + STEP_UP), this.feetY);
+          if (nextFloor.blocked) { waitingForFloor = true; continue; }
           if (!this.blocked(this.position, _dir, Math.abs(comp))) {
             this.position[axis] += comp;
           }
         }
         if (running) {
           // Chân bám đúng mặt bậc trước khi kiểm tra va chạm ở đoạn chạy tiếp theo.
-          this.feetY = this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP);
+          const stepFloor = safeFloor(this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP), this.feetY);
+          this.feetY = stepFloor.floor;
+          waitingForFloor ||= stepFloor.blocked;
         }
       }
     }
@@ -309,17 +323,125 @@ export class WalkMode {
     if (moved) this.facing = Math.atan2(dx, dz);
 
     // Bám sàn: đi bộ chuyển độ cao mượt; chạy bám ngay mặt bậc sau các bước nhỏ.
-    const target = this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP);
-    this.floorY = running && (f || r) ? target : damp(this.floorY, target, target > this.floorY ? 18 : 10, dt);
+    const target = safeFloor(this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP), this.floorY);
+    waitingForFloor ||= target.blocked;
+    this.floorY = target.blocked ? target.floor : running && (f || r) ? target.floor
+      : damp(this.floorY, target.floor, target.floor > this.floorY ? 18 : 10, dt);
     this.feetY = this.floorY;
     this.position.y = this.feetY + eyeHeight;
+    this.showFloorNotice(waitingForFloor);
+    this.checkPortal();
     this.updateCamera();
     this.syncAvatar();
     this.playAction(moved ? (running ? 'Run' : 'Walk') : 'Idle');
     this.mixer?.update(dt);
   }
 
+  async checkPortal() {
+    if (Date.now() < (this.portalCooldown || 0) || this.portalBusy) return;
+    let insidePortal = false;
+    for (const [buildingId, loader] of this.ctx.world.areaLoaders) {
+      const building = this.ctx.world.buildings.get(buildingId);
+      if (!building) continue;
+      const local = building.root.worldToLocal(this.position.clone());
+      for (const area of loader.areas.values()) {
+        if (!building.interiors[area.id]) continue;
+        for (const portal of area.portals) {
+          if (Math.hypot(local.x - portal.position[0], local.z - portal.position[2]) > portal.radius) continue;
+          if (Math.abs(this.feetY - portal.position[1] - building.root.position.y) > 2) continue;
+          insidePortal = true;
+          if (this.portalLocked) continue;
+          this.portalBusy = true;
+          this.keys.clear();
+          const loadingTimer = setTimeout(() => this.showPortalLoading(true), 120);
+          try {
+            await loader.ensureGroup(portal.targetArea);
+            const destination = loader.areas.get(portal.targetArea)?.spawns.find((spawn) => spawn.name === portal.target);
+            if (!destination) throw new Error('Không tìm thấy điểm đến');
+            const world = building.root.localToWorld(new THREE.Vector3().fromArray(destination.position));
+            const rotation = building.root.getWorldQuaternion(new THREE.Quaternion())
+              .multiply(new THREE.Quaternion().fromArray(destination.quaternion));
+            const floor = this.sampleFloor(world.x, world.z, world.y + this.ctx.config.WALK.eyeHeight + 0.3);
+            this.floorY = floor ?? world.y;
+            this.feetY = this.floorY;
+            this.position.set(world.x, this.floorY + this.ctx.config.WALK.eyeHeight, world.z);
+            this.ctx.engine.camera.quaternion.copy(rotation);
+            _fwd.set(0, 0, -1).applyQuaternion(rotation);
+            this.facing = Math.atan2(_fwd.x, _fwd.z);
+            this.updateCamera();
+            this.syncAvatar();
+            this.portalLocked = true;
+            this.portalError?.remove();
+            this.portalError = null;
+          } catch (error) {
+            if (this.controls.isLocked) this.controls.unlock();
+            if (!this.portalError) {
+              const message = document.createElement('div');
+              message.className = 'walk-portal-error';
+              message.setAttribute('role', 'alert');
+              const retry = document.createElement('button');
+              retry.type = 'button';
+              retry.textContent = 'Thử lại';
+              retry.addEventListener('click', () => { this.portalCooldown = 0; this.checkPortal(); });
+              message.append(document.createTextNode('Không tải được khu vực tiếp theo. '), retry);
+              this.ctx.uiRoot.append(message);
+              this.portalError = message;
+            }
+            this.portalCooldown = Date.now() + 1500;
+          } finally {
+            clearTimeout(loadingTimer);
+            this.showPortalLoading(false);
+            this.portalBusy = false;
+          }
+          return;
+        }
+      }
+    }
+    if (!insidePortal) this.portalLocked = false;
+  }
+
+  showPortalLoading(waiting) {
+    if (!waiting) { this.portalLoading?.remove(); this.portalLoading = null; return; }
+    if (this.portalLoading) return;
+    const message = document.createElement('div');
+    message.className = 'walk-portal-error';
+    message.setAttribute('role', 'status');
+    message.textContent = 'Đang tải khu vực tiếp theo…';
+    this.ctx.uiRoot.append(message);
+    this.portalLoading = message;
+  }
+
+  showFloorNotice(waiting) {
+    if (!waiting) { this.floorNotice?.remove(); this.floorNotice = null; this.floorNoticeState = null; return; }
+    const loading = [...this.ctx.world.areaLoaders.values()].some((loader) =>
+      [...loader.areas.keys()].some((id) => !loader.building.interiors[id]));
+    const state = this.failedArea ? 'failed' : loading ? 'loading' : 'no-floor';
+    if (this.floorNoticeState === state) return;
+    this.floorNotice ??= document.createElement('div');
+    this.floorNotice.className = 'walk-portal-error';
+    this.floorNotice.setAttribute('role', state === 'failed' ? 'alert' : 'status');
+    this.floorNotice.replaceChildren(document.createTextNode(state === 'failed' ? 'Không tải được khu vực. '
+      : state === 'loading' ? 'Đang tải khu vực…' : 'Không có sàn phía trước.'));
+    if (state === 'failed') {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Thử lại';
+      retry.addEventListener('click', () => {
+        const { buildingId, id } = this.failedArea;
+        this.failedArea = null;
+        this.showFloorNotice(true);
+        this.ctx.world.areaLoaders.get(buildingId)?.ensureGroup(id).catch(() => {});
+      });
+      this.floorNotice.append(retry);
+    }
+    this.ctx.uiRoot.append(this.floorNotice);
+    this.floorNoticeState = state;
+  }
+
   dispose() {
+    this.portalError?.remove();
+    this.portalLoading?.remove();
+    this.floorNotice?.remove();
     this.offs.forEach((f) => f());
     this.disable();
     this.controls.dispose();

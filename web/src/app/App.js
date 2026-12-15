@@ -3,6 +3,7 @@ import { Engine } from '../core/Engine.js';
 import { EventBus } from '../core/EventBus.js';
 import { AssetLoader } from '../core/AssetLoader.js';
 import { ApiClient } from '../core/ApiClient.js';
+import { RealtimeClient } from '../core/RealtimeClient.js';
 import { World } from '../world/World.js';
 import { LoadingFeature } from '../features/loading/LoadingFeature.js';
 import { NavigationFeature } from '../features/navigation/NavigationFeature.js';
@@ -38,14 +39,16 @@ const FEATURES = [
 ];
 
 export class App {
-  constructor({ viewport, uiRoot, api }) {
+  constructor({ viewport, uiRoot, api, auth }) {
     this.bus = new EventBus();
     this.engine = new Engine(viewport, CONFIG.CAMERA);
     this.assets = new AssetLoader(this.bus);
     this.api = api ?? new ApiClient(CONFIG);
-    this.world = new World(this.engine.scene, this.assets, this.api, this.bus, this.engine.renderer);
+    this.auth = auth;
+    this.realtime = new RealtimeClient({ api: this.api, url: CONFIG.WS_URL, bus: this.bus });
+    this.world = new World(this.engine.scene, this.assets, this.api, this.bus, this.engine.renderer, this.engine.camera);
     // ctx là "túi đồ nghề" truyền cho mọi feature
-    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api, world: this.world, uiRoot };
+    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api, auth: this.auth, realtime: this.realtime, world: this.world, uiRoot };
     this.features = FEATURES.map((F) => new F());
   }
 
