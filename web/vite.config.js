@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'node:path';
 
 // /admin là thư mục HTML riêng; chuyển hướng trước khi Vite fallback về trang tham quan.
@@ -10,7 +10,12 @@ function adminDirectoryRedirect(server) {
   });
 }
 
-export default defineConfig({
+export default defineConfig(({ mode, command }) => {
+  const { VITE_WS_URL } = loadEnv(mode, import.meta.dirname, 'VITE_');
+  if (command === 'build' && mode === 'production' && VITE_WS_URL && !VITE_WS_URL.startsWith('wss://')) {
+    throw new Error('VITE_WS_URL khi build phải bắt đầu bằng wss://');
+  }
+  return {
   plugins: [{
     name: 'admin-directory-redirect',
     configureServer: adminDirectoryRedirect,
@@ -33,4 +38,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

@@ -11,6 +11,8 @@ export class RealtimeClient {
     this.state = 'idle';
   }
 
+  get status() { return this.state === 'ready' ? 'connected' : 'disconnected'; }
+
   /** onEvents nhận mảng sự kiện của kênh. Hàm trả về hủy đăng ký; một kết nối dùng chung tối đa 5 kênh. */
   subscribe(channel, onEvents = () => {}) {
     if (this.disposed) throw new Error('RealtimeClient đã đóng');
@@ -40,6 +42,7 @@ export class RealtimeClient {
     if (this.state === state) return;
     this.state = state;
     this.bus?.emit('realtime:status', { state });
+    this.bus?.emit('rt:status', this.status);
   }
 
   _send(message) { this.socket?.send(JSON.stringify(message)); }

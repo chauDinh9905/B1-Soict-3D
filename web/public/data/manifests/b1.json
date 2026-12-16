@@ -1,0 +1,225 @@
+{
+  "manifestVersion": 2,
+  "buildingId": "b1",
+  "areas": [
+    {
+      "id": "shell",
+      "kind": "shell",
+      "model": "models/buildings/b1/b1.glb",
+      "bytes": 443400,
+      "hash": "9297b0838fde849f",
+      "bbox": {
+        "min": [
+          -44.76957702636719,
+          0,
+          -22.356630325317383
+        ],
+        "max": [
+          41.83714294433594,
+          49.95000076293945,
+          32.18821334838867
+        ]
+      },
+      "entry": null,
+      "cameras": [
+        "Cam_Aerial",
+        "Cam_Lobby",
+        "Cam_Porch",
+        "Cam_Ref"
+      ],
+      "spawns": [],
+      "portals": [],
+      "colliders": [
+        "COL_Ngoai_Floor",
+        "COL_Ngoai_Wall",
+        "COL_Ngoai_Wing"
+      ],
+      "rooms": [],
+      "loadGroup": []
+    },
+    {
+      "id": "sanh",
+      "kind": "interior",
+      "model": "models/buildings/b1/b1_sanh.glb",
+      "bytes": 280756,
+      "hash": "4293f0dd702893f9",
+      "bbox": {
+        "min": [
+          -17.807449340820312,
+          0,
+          -5.094811916351318
+        ],
+        "max": [
+          13.813453674316406,
+          7.690000057220459,
+          24.317733764648438
+        ]
+      },
+      "entry": "Cam_SanhEntry",
+      "cameras": [
+        "Cam_SanhBack",
+        "Cam_SanhCorrW",
+        "Cam_SanhEntry",
+        "Cam_SanhGlass",
+        "Cam_SanhHall",
+        "Cam_SanhHust",
+        "Cam_SanhLifts12",
+        "Cam_SanhLifts34",
+        "Cam_SanhPlan",
+        "Cam_SanhPortal"
+      ],
+      "spawns": [
+        {
+          "name": "Spawn_Sanh",
+          "position": [
+            -2.0299322605133057,
+            0.75,
+            -1.133814811706543
+          ],
+          "quaternion": [
+            0,
+            0.9989237782149485,
+            0,
+            0.046381950333856434
+          ]
+        }
+      ],
+      "portals": [
+        {
+          "name": "Portal_SanhToGiangDuong",
+          "position": [
+            2.055750846862793,
+            0.75,
+            14.98402214050293
+          ],
+          "target": "Spawn_GiangDuong",
+          "radius": 0.8,
+          "targetArea": "giangduong"
+        }
+      ],
+      "colliders": [
+        "COL_Sanh_Floor",
+        "COL_Sanh_Wall"
+      ],
+      "rooms": [],
+      "loadGroup": [
+        "sanh",
+        "lophoc",
+        "giangduong"
+      ]
+    },
+    {
+      "id": "lophoc",
+      "kind": "interior",
+      "model": "models/buildings/b1/b1_lophoc.glb",
+      "bytes": 307012,
+      "hash": "588bc2c80f3765c3",
+      "bbox": {
+        "min": [
+          -37.73277282714844,
+          4.199999809265137,
+          -21.72631072998047
+        ],
+        "max": [
+          35.489009857177734,
+          11.180000305175781,
+          24.290246963500977
+        ]
+      },
+      "entry": "Cam_LopHoc2Lifts34",
+      "cameras": [
+        "Cam_LopHoc2Corr",
+        "Cam_LopHoc2Lifts12",
+        "Cam_LopHoc2Lifts34",
+        "Cam_LopHoc2Pass",
+        "Cam_LopHoc2Plan",
+        "Cam_LopHoc2Stair",
+        "Cam_LopHoc2West",
+        "Cam_LopHoc3Door",
+        "Cam_LopHoc3Hall",
+        "Cam_LopHoc3Lifts12",
+        "Cam_LopHoc3Plan"
+      ],
+      "spawns": [],
+      "portals": [],
+      "colliders": [
+        "COL_LopHoc2_Floor",
+        "COL_LopHoc2_Wall",
+        "COL_LopHoc3_Floor",
+        "COL_LopHoc3_Wall"
+      ],
+      "rooms": [],
+      "loadGroup": [
+        "sanh",
+        "lophoc",
+        "giangduong"
+      ]
+    },
+    {
+      "id": "giangduong",
+      "kind": "interior",
+      "model": "models/buildings/b1/b1_giangduong.glb",
+      "bytes": 301384,
+      "hash": "ed1bce2ef6f4d006",
+      "bbox": {
+        "min": [
+          -17.584117889404297,
+          7.699999809265137,
+          -6.571710586547852
+        ],
+        "max": [
+          13.563065528869629,
+          15.25,
+          11.64511489868164
+        ]
+      },
+      "entry": "Cam_AudRear",
+      "cameras": [
+        "Cam_AudBalcony",
+        "Cam_AudBoard",
+        "Cam_AudPlan",
+        "Cam_AudRear",
+        "Cam_AudStage"
+      ],
+      "spawns": [
+        {
+          "name": "Spawn_GiangDuong",
+          "position": [
+            -2.569276809692383,
+            8.100000381469727,
+            8.309436798095703
+          ],
+          "quaternion": [
+            0,
+            -0.028522166574409643,
+            0,
+            0.9995931602476588
+          ]
+        }
+      ],
+      "portals": [
+        {
+          "name": "Portal_GiangDuongToSanh",
+          "position": [
+            0.2484479546546936,
+            8.100000381469727,
+            9.2147855758667
+          ],
+          "target": "Spawn_Sanh",
+          "radius": 1,
+          "targetArea": "sanh"
+        }
+      ],
+      "colliders": [
+        "COL_Aud_Floor",
+        "COL_Aud_Wall"
+      ],
+      "rooms": [],
+      "loadGroup": [
+        "sanh",
+        "lophoc",
+        "giangduong"
+      ]
+    }
+  ]
+}

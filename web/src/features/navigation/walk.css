@@ -1,0 +1,2 @@
+.walk-portal-error { position: fixed; z-index: 200; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 12px; border-radius: 10px; background: #142542; color: #fff; box-shadow: 0 6px 20px #0008; font: 14px/1.4 sans-serif; }
+.walk-portal-error button { margin-left: 8px; padding: 6px 10px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }

@@ -37,17 +37,17 @@ const FEATURES = [
 ];
 
 export class App {
-  constructor({ viewport, uiRoot, api, bus = new EventBus() }) {
+  constructor({ viewport, uiRoot, api, auth, bus = new EventBus() }) {
     this.bus = bus;
     this.engine = new Engine(viewport, CONFIG.CAMERA);
     this.assets = new AssetLoader(this.bus);
     this.api = api ?? new ApiClient(CONFIG);
-    this.realtime = new RealtimeClient({ api: this.api, bus: this.bus, url: CONFIG.WS_URL });
+    this.auth = auth;
+    this.realtime = new RealtimeClient({ api: this.api, url: CONFIG.WS_URL, bus: this.bus });
     this.bus.on('auth:changed', () => this.realtime.reconnect());
-    this.world = new World(this.engine.scene, this.assets, this.api, this.bus, this.engine.renderer);
+    this.world = new World(this.engine.scene, this.assets, this.api, this.bus, this.engine.renderer, this.engine.camera);
     // ctx là "túi đồ nghề" truyền cho mọi feature
-    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api,
-      realtime: this.realtime, world: this.world, uiRoot };
+    this.ctx = { config: CONFIG, bus: this.bus, engine: this.engine, assets: this.assets, api: this.api, auth: this.auth, realtime: this.realtime, world: this.world, uiRoot };
     this.features = FEATURES.map((F) => new F());
   }
 

@@ -5,7 +5,6 @@ import { Ambient } from './ambient.js';
 import { StudyPanel } from './StudyPanel.js';
 import './study.css';
 
-const POLL_MS = 60_000;               // số người: GET /study/live (docs/API.md – dự phòng khi chưa có websocket)
 const BREAK_MIN = 5;
 const PIN_RANGE_OUTSIDE = 120;
 const _pos = new THREE.Vector3();
@@ -46,6 +45,14 @@ export class StudyFeature {
     this.off = [
       ctx.bus.on('world:ready', (world) => this.start(world)),
       ctx.bus.on('interior:loaded', () => this.buildPins()),
+      ctx.bus.on('area:unloaded', ({ buildingId, id }) => {
+        if (buildingId !== this.building?.id) return;
+        this.rooms.delete(id);
+        for (const spot of this.spots) if (spot.interiorId === id) {
+          this.pins.get(spot.id)?.remove();
+          this.pins.delete(spot.id);
+        }
+      }),
       ctx.bus.on('auth:changed', (u) => {
         this.user = u;
         this.loadStats(true);
@@ -63,8 +70,12 @@ export class StudyFeature {
     this.building = world.buildings.get('b1') ?? [...world.buildings.values()][0];
     if (!this.building) return;
     await this.loadSpots();
-    this.poll();
-    this.timer = setInterval(() => { if (!document.hidden) this.poll(); }, POLL_MS);
+    this.offRealtime = this.ctx.realtime.subscribe(`study:${this.building.id}`, (events) => {
+      for (const event of events) if (event.type === 'counts') {
+        this.counts = event.counts ?? {};
+        this.syncCounts();
+      }
+    });
   }
 
   async loadSpots() {
@@ -79,7 +90,7 @@ export class StudyFeature {
   }
 
   async poll() {
-    if (!this.building) return;
+    if (!this.building || this.ctx.realtime.status === 'connected') return;
     const res = await this.api.studyLive(this.building.id);
     if (!res.ok) return;
     this.counts = res.data.counts ?? {};
@@ -238,6 +249,9 @@ export class StudyFeature {
   fly(spot) {
     const a = this.aim(spot);
     if (a) this.ctx.bus.emit('camera:flyTo', a);
+    else if (spot.interiorId && this.building) this.ctx.world.areaLoaders.get(this.building.id)?.need(spot.interiorId)
+      .then(() => { const ready = this.aim(spot); if (ready) this.ctx.bus.emit('camera:flyTo', ready); })
+      .catch(() => this.panel.say('Không tải được phòng. Hãy thử lại.', true));
     return !!a;
   }
 
@@ -290,6 +304,7 @@ export class StudyFeature {
   update() { this.anchors.update(); }
 
   dispose() {
+    this.offRealtime?.();
     this.beacon();
     clearInterval(this.timer);
     clearInterval(this.ticker);
