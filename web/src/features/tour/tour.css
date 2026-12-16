@@ -1,0 +1,28 @@
+/* Thẻ chú thích tour: giữa đáy, trên hàng nút chức năng. Màu chỉ qua biến tokens.css. */
+.tour { position: absolute; left: 50%; bottom: calc(var(--bottom-controls) + 8px); transform: translateX(-50%); z-index: var(--z-hud);
+  width: min(520px, calc(100% - 32px)); display: grid; gap: 8px; padding: 14px 16px 12px; border-radius: var(--r-panel);
+  background: var(--glass-solid); border: 1px solid var(--glass-line); border-top: 2px solid var(--red); color: white;
+  font: 400 15px/1.4 var(--font); }
+.tour[hidden] { display: none; }
+.tour__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour__step { color: var(--gold); font: 700 11px/1.2 var(--font); text-transform: uppercase; letter-spacing: .2em; }
+.tour__title { margin: 0; font: 900 17px/1.2 var(--font); }
+.tour__text { margin: 0; color: var(--on-dark); overflow-wrap: anywhere; }
+.tour__progress { height: 3px; border-radius: 2px; background: color-mix(in srgb, white 15%, transparent); overflow: hidden; }
+.tour__bar { display: block; height: 100%; width: 0; background: var(--gold); }
+.tour.is-paused .tour__bar { background: var(--on-dark-2); }
+.tour__controls { display: flex; justify-content: space-between; gap: 8px; }
+.tour__btn { min-height: 36px; padding: 0 14px; border: 1px solid var(--glass-line); border-radius: var(--r-pill); background: none;
+  color: white; font: 700 13px/1 var(--font); cursor: pointer; }
+.tour__head .tour__btn { min-height: 0; padding: 2px; border: 0; color: var(--on-dark); }
+.tour__head .tour__btn svg { width: 20px; height: 20px; display: block; }
+.tour__btn:hover { border-color: rgb(255 255 255 / .4); }
+.tour__btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Khi đang tour, cất bản đồ nhỏ để thẻ chú thích không đè lên nó trên màn hình hẹp */
+#ui:has(> .tour:not([hidden])) > .minimap { display: none; }
+
+@media (max-width: 700px) {
+  .tour { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; }
+  /* Màn hẹp: cất cột nút và bảng xem model khi đang tour (giống khi mở .ui-panel trong ui.css); thẻ tour có nút đóng riêng */
+  #ui:has(> .tour:not([hidden])) > :is(.viewer, .ui-funcs) { visibility: hidden; }
+}

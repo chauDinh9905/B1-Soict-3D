@@ -6,7 +6,8 @@
  *   interior:loaded {building,id,def}   (phòng dựng riêng, vd. sảnh – nạp ở nền sau building:loaded)
  *   area:need {buildingId,id}  area:loading|area:loaded|area:failed|area:unloaded {buildingId,id,...}
  *   area:groupReady {buildingId,ids}  (mọi khối cùng loadGroup đã có collider)
- *   poi:click   poi              camera:flyTo {position,target}
+ *   poi:click   {...poi, buildingId, worldPosition}   (HotspotFeature phát, InfoPanelFeature nghe)
+ *   camera:flyTo {position,target}
  *   nav:mode    'orbit'|'walk'     nav:modeChanged  'orbit'|'walk'  (đã đổi xong)
  *   nav:noclip  boolean            walk:state {active}
  *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
@@ -21,6 +22,8 @@
  *   realtime:error {code}          (server từ chối đăng ký kênh)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
  *   home:openLost  home:openVia  home:openStudy   (trang chủ: vừa vào cảnh từ nút Thất lạc / Xin vía / Cùng học, feature tự mở bảng)
+ *   theme:changed 'light'|'dark'  (App.setTheme vừa đổi màu trời/đèn; bản đồ nhỏ chụp lại ảnh nền)
+ *   feedback:open {poiId,title}    (mở form góp ý về một điểm; InfoPanelFeature phát, FeedbackFeature nghe)
  *   ui:panel {id}                  (một feature vừa mở bảng `.ui-panel`; feature khác nghe và tự đóng bảng của mình)
  */
 export class EventBus {
