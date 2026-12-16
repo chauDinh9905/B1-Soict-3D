@@ -1,0 +1,5 @@
+/* Bảng thông tin POI: phần riêng của feature. Khung bảng, nút dùng ui.css; màu chỉ qua biến tokens.css. */
+.info-panel__body { display: grid; align-content: start; gap: 12px; }
+.info-panel__img { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--r-btn); }
+.info-panel__text { margin: 0; overflow-wrap: anywhere; }
+.info-panel__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

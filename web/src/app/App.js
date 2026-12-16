@@ -69,5 +69,6 @@ export class App {
     this.engine.scene.environmentIntensity = dark ? 0.35 : 0.5;
     this.world.lights.hemi.intensity = dark ? 0.7 : 1.2;
     this.world.lights.sun.intensity = dark ? 1.3 : 2.5;
+    this.bus.emit('theme:changed', theme);
   }
 }

@@ -1,0 +1,21 @@
+/* Bảng Góp ý: phần riêng của feature. Khung bảng, nút dùng ui.css; màu chỉ qua biến tokens.css. */
+.feedback-form { display: grid; gap: 14px; }
+.feedback-form[hidden] { display: none; }
+.feedback-field { display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: var(--on-dark-2); }
+.feedback-label { display: flex; justify-content: space-between; gap: 8px; }
+.feedback-count { font-weight: 400; font-variant-numeric: tabular-nums; }
+.feedback-form input, .feedback-form textarea {
+  width: 100%; min-height: var(--touch); padding: 10px 12px; border: 1px solid var(--glass-line); border-radius: var(--r-btn);
+  background: color-mix(in srgb, white 8%, transparent); color: white; font: 400 15px var(--font); }
+.feedback-form textarea { resize: vertical; }
+.feedback-form input:focus-visible, .feedback-form textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.feedback-about { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px;
+  border-radius: var(--r-btn); background: color-mix(in srgb, white 8%, transparent); font-size: 14px; overflow-wrap: anywhere; }
+.feedback-about[hidden] { display: none; }
+.feedback-about__clear { flex: none; border: 0; background: none; color: var(--gold); font: inherit; cursor: pointer; }
+.feedback-note { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid var(--gold); border-radius: var(--r-btn); font-size: 14px;
+  background: color-mix(in srgb, white 6%, transparent); }
+.feedback-note.is-ok { border-left-color: var(--gold); }
+.feedback-note.is-bad { border-left-color: var(--red); }
+.feedback-note[hidden] { display: none; }
+.feedback .ui-pill[hidden] { display: none; }   /* .ui-pill đặt display: inline-flex, đè thuộc tính hidden */
