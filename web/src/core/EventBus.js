@@ -12,6 +12,7 @@
  *   nav:noclip  boolean            walk:state {active}
  *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
  *   walk:runSpeed number            tốc độ chạy khi giữ Shift (m/s)
+ *   walk:wave                      người chơi muốn vẫy tay (nút trong bảng xem model)   walk:waved  vừa bắt đầu vẫy
  *   walk:locate (reply)            hỏi chỗ người chơi đứng: NavigationFeature gọi reply(eyePosition, feetY)
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   auth:open                      (feature khác xin mở form đăng nhập; AuthFeature nghe)

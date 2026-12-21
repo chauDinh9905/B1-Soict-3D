@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { damp } from '../../shared/math.js';
 import { safeFloor } from '../../shared/floorSafety.js';
+import { characterClips } from '../../shared/waveClip.js';
 import './walk.css';
 
 // Đồ nội thất / chi tiết nhỏ: không chặn đường, không đứng lên được (tránh kẹt giữa dãy ghế).
@@ -10,6 +11,7 @@ const RADIUS = 0.35;     // bán kính "thân người"
 const STEP_UP = 0.5;     // bước lên được bậc cao tối đa
 const RUN_STEP = 0.12;   // chạy: mỗi lần di chuyển ngắn hơn chiều sâu bậc thang (0.28 m)
 const LOOK_KEYS = 1.8;   // rad/s khi xoay bằng phím mũi tên
+const WAVE_SECONDS = 2;  // đúng một lượt động tác Wave
 const THIRD_DISTANCE = 3.6;
 const THIRD_HEIGHT = 0.1;
 
@@ -26,6 +28,7 @@ const _cameraOffset = new THREE.Vector3();
  * Đi bộ góc nhìn thứ nhất.
  *  - Click vào màn hình để khóa chuột, rê chuột để nhìn; Esc để thả chuột.
  *  - W/A/S/D (hoặc di chuyển), Shift chạy, mũi tên ←/→/↑/↓ để xoay khi chưa khóa chuột.
+ *  - C: vẫy tay chào (bước đi thì thôi vẫy).
  *  - Va chạm: tia ngang vào mesh tòa nhà; đứng trên sàn bằng tia hướng xuống (lên được bậc ≤ 0.5 m).
  *  - Vật liệu trong suốt (kính) không chặn, để không bị kẹt ở cửa kính. Bật "xuyên tường" để bỏ va chạm.
  */
@@ -44,6 +47,7 @@ export class WalkMode {
     this.position = ctx.engine.camera.position.clone(); // vị trí mắt, độc lập với camera góc nhìn thứ ba
     this.facing = 0; // model Blender quay mặt theo +Z sau khi xuất glTF
     this.view = 'third';
+    this.waveLeft = 0; // giây còn lại của lượt vẫy tay
     this.avatar = null;
     this.mixer = null;
     this.actions = {};
@@ -122,6 +126,7 @@ export class WalkMode {
     if (!this.enabled) return;
     this.enabled = false;
     this.showFloorNotice(false);
+    this.waveLeft = 0;
     this.keys.clear();
     if (this.controls.isLocked) this.controls.unlock();
     window.removeEventListener('keydown', this._onKey);
@@ -140,7 +145,7 @@ export class WalkMode {
       this.avatar.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       this.ctx.engine.scene.add(this.avatar);
       this.mixer = new THREE.AnimationMixer(this.avatar);
-      for (const clip of gltf.animations) this.actions[clip.name] = this.mixer.clipAction(clip);
+      for (const clip of characterClips(gltf)) this.actions[clip.name] = this.mixer.clipAction(clip);
       this.playAction('Idle');
       this.syncAvatar();
     }).catch((error) => {
@@ -156,6 +161,13 @@ export class WalkMode {
     next.reset().fadeIn(0.18).play();
     this.action?.fadeOut(0.18);
     this.action = next;
+  }
+
+  /** Vẫy tay một lượt. Góc nhìn thứ nhất không thấy tay mình, nhưng người gần đó vẫn chào lại. */
+  wave() {
+    if (!this.enabled || this.waveLeft > 0) return;
+    this.waveLeft = WAVE_SECONDS;
+    this.ctx.bus.emit('walk:waved');
   }
 
   setView(view) {
@@ -236,6 +248,10 @@ export class WalkMode {
     const k = e.code;
     if (k === 'KeyV') {
       if (down && !e.repeat) this.setView(this.view === 'first' ? 'third' : 'first');
+      return;
+    }
+    if (k === 'KeyC' && !e.ctrlKey && !e.metaKey) {
+      if (down && !e.repeat) this.wave();
       return;
     }
     if (!/^(KeyW|KeyA|KeyS|KeyD|ShiftLeft|ShiftRight|Arrow(Up|Down|Left|Right))$/.test(k)) return;
@@ -333,7 +349,8 @@ export class WalkMode {
     this.checkPortal();
     this.updateCamera();
     this.syncAvatar();
-    this.playAction(moved ? (running ? 'Run' : 'Walk') : 'Idle');
+    this.waveLeft = moved ? 0 : Math.max(0, this.waveLeft - dt);
+    this.playAction(moved ? (running ? 'Run' : 'Walk') : this.waveLeft > 0 ? 'Wave' : 'Idle');
     this.mixer?.update(dt);
   }
 

@@ -80,6 +80,7 @@ export function nextNode(from, previous, random = Math.random) {
 export const LANE = 0.35;         // đi lệch về bên phải để hai người ngược chiều không đâm nhau
 const ARRIVE = 0.4;
 const PERSONAL = 1.1;             // giữ khoảng cách với người phía trước
+const ANSWER_RANGE = 6;     // m: người chơi vẫy tay thì bot trong khoảng này chào lại
 
 const aim = (from, to) => {
   const p = toLocal(NODES[from].d, NODES[from].a), q = toLocal(NODES[to].d, NODES[to].a);
@@ -130,9 +131,7 @@ export class Walker {
     }
     if (player && this.greetAgain <= 0 && Math.abs(player.y - this.y) < 1
       && Math.hypot(player.x - this.x, player.z - this.z) < 1.8) {
-      this.state = 'greet';
-      this.wait = 2;                  // đúng một lượt động tác Wave
-      this.greetAgain = 20;
+      this.greet();
       return;
     }
     const dx = this.leg.x - this.x, dz = this.leg.z - this.z;
@@ -151,6 +150,19 @@ export class Walker {
     // Sang cạnh mới hơi sớm (ARRIVE) nên cao độ có thể lệch vài cm: lên xuống tối đa 1 m/s cho khỏi giật
     this.y += Math.max(-dt, Math.min(dt, this.floor() - this.y));
     this.turn(ux, uz, dt);
+  }
+
+  /** Dừng lại, quay về phía người chơi và vẫy tay. */
+  greet() {
+    this.state = 'greet';
+    this.wait = 2;                    // đúng một lượt động tác Wave
+    this.greetAgain = 20;
+  }
+
+  /** Người chơi vừa vẫy tay: ở gần, cùng tầng thì chào lại. */
+  answer(player) {
+    if (this.state === 'greet' || Math.abs(player.y - this.y) >= 1) return;
+    if (Math.hypot(player.x - this.x, player.z - this.z) < ANSWER_RANGE) this.greet();
   }
 
   /** Người đi cùng chiều ngay phía trước chậm hơn thì đi theo tốc độ của họ. */
