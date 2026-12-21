@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WalkMode } from './WalkMode.js';
 
 const FLY_SECONDS = 1.1;
+const MAX_POLAR = Math.PI * 0.49;   // khi tự xoay: không chui xuống dưới mặt đất
 const _dir = new THREE.Vector3();
 const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 const ease = (t) => t * t * (3 - 2 * t);
@@ -27,7 +28,7 @@ export class NavigationFeature {
 
     // Math.PI * 0.49 = không cho camera xuống dưới mặt đất.
     // Đặt Math.PI nếu muốn nhìn từ dưới lên như Blender (khi làm việc).
-    this.orbit.maxPolarAngle = Math.PI * 0.49;
+    this.orbit.maxPolarAngle = MAX_POLAR;
 
     // Nút chuột kiểu Blender: giữa = xoay, phải = kéo dời; chuột trái vẫn xoay cho người quen web.
     this.orbit.mouseButtons = {
@@ -70,10 +71,24 @@ export class NavigationFeature {
       // Đặt tâm xoay ngay trước mặt để chuyển chế độ không bị giật khung hình
       cam.getWorldDirection(_dir);
       this.orbit.target.copy(cam.position).addScaledVector(_dir, 8);
+      this.allowPolar(cam.position, this.orbit.target);
       this.orbit.enabled = true;
       this.orbit.update();
     }
     this.bus.emit('nav:modeChanged', m);
+  }
+
+  /**
+   * Camera dựng sẵn trong nhà nhìn ngang hoặc hơi ngước lên, vượt giới hạn góc của OrbitControls: để nguyên giới hạn thì
+   * camera bị đẩy lên khỏi vị trí đặt sẵn, chui vào trong trần. Nới giới hạn vừa đủ cho góc nhìn đó.
+   */
+  allowPolar(...points) {
+    let polar = MAX_POLAR;
+    for (let i = 0; i < points.length; i += 2) {
+      _dir.subVectors(points[i], points[i + 1]);
+      if (_dir.lengthSq() > 0) polar = Math.max(polar, Math.acos(THREE.MathUtils.clamp(_dir.y / _dir.length(), -1, 1)) + 1e-3);
+    }
+    this.orbit.maxPolarAngle = Math.min(Math.PI, polar);
   }
 
   flyTo(position, target) {
@@ -87,6 +102,7 @@ export class NavigationFeature {
       this.walk.placeAt(position.x, position.z, _euler.y, _euler.x, position.y);
       return;
     }
+    this.allowPolar(cam.position, this.orbit.target, position, target);
     this.fly = {
       t: 0,
       fromPos: cam.position.clone(),
@@ -104,7 +120,10 @@ export class NavigationFeature {
       const k = ease(f.t);
       this.engine.camera.position.lerpVectors(f.fromPos, f.toPos, k);
       this.orbit.target.lerpVectors(f.fromTarget, f.toTarget, k);
-      if (f.t >= 1) this.fly = null;
+      if (f.t >= 1) {
+        this.fly = null;
+        this.allowPolar(f.toPos, f.toTarget);
+      }
     }
     this.orbit.update();
   }
