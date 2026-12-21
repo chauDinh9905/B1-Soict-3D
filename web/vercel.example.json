@@ -10,7 +10,7 @@
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "X-Frame-Options": "DENY",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.gstatic.com 'wasm-unsafe-eval'; connect-src 'self' https://www.gstatic.com wss://THAY-BANG-HOST-WS; img-src 'self' data: https:; font-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob: https://www.gstatic.com; frame-ancestors 'none'"
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.gstatic.com 'wasm-unsafe-eval'; connect-src 'self' blob: https://www.gstatic.com wss://THAY-BANG-HOST-WS; img-src 'self' data: blob: https:; font-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob: https://www.gstatic.com; frame-ancestors 'none'"
       },
       "continue": true
     },
