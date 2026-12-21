@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { characterClips } from '../../shared/waveClip.js';
+import { crowdClips } from './poses.js';
 
 // Model nhân vật có 54 mảnh. Gộp còn 1 mảnh thân + 1 mảnh chi tiết nhỏ để mỗi bot tốn 1–2 draw call thay vì 54.
 const DETAIL = /^(eye|ear|mouth|nose|finger|thumb)|button|lace|piping|placket/i;
@@ -42,6 +42,32 @@ function plainGeometry(mesh, color) {
   return geometry;
 }
 
+const bareRoot = (gltf) => {
+  const root = cloneSkinned(gltf.scene);
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0);
+  return root;
+};
+
+// Đồ dùng: vài khối hộp nhỏ, dùng chung cho mọi bot. Đồ trên bàn theo toạ độ nhân vật; điện thoại, sách gắn vào tay phải.
+const box = (w, h, d, x, y, z, tilt = 0) => new THREE.BoxGeometry(w, h, d).rotateX(tilt).translate(x, y, z);
+const paint = (hex, options) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.6, ...options });
+const DARK = paint(0x2b2f36), PAPER = paint(0xf4f1e6), COVER = paint(0x8c2f39);
+const SCREEN = paint(0x9fc4e8, { emissive: 0x6fa3d6, emissiveIntensity: 0.5 });
+const DESK_TOP = 0.76;
+const DESK_PROPS = {
+  notebook: [[box(0.2, 0.012, 0.27, -0.02, DESK_TOP + 0.006, 0.5), PAPER]],
+  laptop: [
+    [mergeGeometries([box(0.32, 0.018, 0.2, 0, DESK_TOP + 0.009, 0.46), box(0.32, 0.21, 0.012, 0, DESK_TOP + 0.115, 0.585, 0.2)]), DARK],
+    [box(0.29, 0.18, 0.004, 0, DESK_TOP + 0.115, 0.576, 0.2), SCREEN],
+  ],
+};
+const HAND_PROPS = {
+  phone: [box(0.075, 0.15, 0.012, 0, 0.09, 0.03), DARK],
+  book: [box(0.17, 0.02, 0.24, 0, 0.1, 0.03), COVER],
+};
+const HELD = { Phone: 'phone', SitPhone: 'phone', Call: 'phone', Read: 'book' };   // động tác nào cầm gì
+
 /** Từ glb nhân vật tạo khuôn cho một kiểu trang phục. Không sửa gltf.scene: nhân vật người chơi đang dùng chung. */
 export function buildTemplate(gltf, outfit) {
   const root = cloneSkinned(gltf.scene);
@@ -77,12 +103,12 @@ export function buildTemplate(gltf, outfit) {
   add('detail', parts.detail);
   for (const mesh of meshes) if (!logos.includes(mesh)) mesh.removeFromParent();
   for (const mesh of logos) mesh.userData.near = true;
-  return { root, clips: characterClips(gltf) };
+  return { root, clips: crowdClips(gltf, () => bareRoot(gltf)) };
 }
 
 /** Một bot: bản sao của khuôn, dùng chung geometry và material. */
 export class Character {
-  constructor(template) {
+  constructor(template, props = []) {
     this.root = cloneSkinned(template.root);
     this.near = [];
     // Khung bao đặt tay, rộng hơn mọi động tác: khỏi tính lại theo xương và không bị ẩn nhầm ở mép màn hình
@@ -97,6 +123,21 @@ export class Character {
     this.actions = Object.fromEntries(template.clips.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
     this.action = null;
     this.pending = 0;
+    for (const name of props) for (const [geometry, material] of DESK_PROPS[name]) this.addProp(this.root, geometry, material);
+    this.held = {};
+  }
+
+  addProp(parent, geometry, material) {
+    const mesh = new THREE.Mesh(geometry, material);
+    parent.add(mesh);
+    this.near.push(mesh);
+    return mesh;
+  }
+
+  /** Chỉ hiện thứ mà động tác đang làm cần cầm. */
+  hold(name) {
+    if (name && !this.held[name]) this.held[name] = this.addProp(this.root.getObjectByName('HandR'), ...HAND_PROPS[name]);
+    for (const [key, mesh] of Object.entries(this.held)) mesh.userData.hidden = key !== name;
   }
 
   play(name, timeScale = 1) {
@@ -104,13 +145,16 @@ export class Character {
     next.timeScale = timeScale;
     if (next === this.action) return;
     next.reset().fadeIn(0.2).play();
+    // Mỗi bot bắt đầu ở một nhịp khác nhau, khỏi làm đều tăm tắp; vẫy tay thì phải từ đầu
+    if (!/Wave/.test(next.getClip().name)) next.time = Math.random() * next.getClip().duration;
+    this.hold(HELD[next.getClip().name]);
     this.action?.fadeOut(0.2);
     this.action = next;
   }
 
   /** Ở gần mới vẽ mắt, ngón tay, chữ trên áo và đổ bóng. */
   setDetail(near, shadow) {
-    for (const mesh of this.near) mesh.visible = near;
+    for (const mesh of this.near) mesh.visible = near && !mesh.userData.hidden;
     this.body.castShadow = shadow;
   }
 
