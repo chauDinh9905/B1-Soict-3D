@@ -36,7 +36,7 @@ Hiện có (2026-12-02), cả 4 glb của B1 đều có `COL_*`:
 | `b1.glb` | `COL_Ngoai_Floor` (thềm), `COL_Ngoai_Wall` (mặt tiền tầng 1–2, kính chặn, **cửa chính mở**), `COL_Ngoai_Wing` (cánh nhà) | |
 | `b1_sanh.glb` | `COL_Sanh_Floor`, `COL_Sanh_Wall` | `Spawn_Sanh`, `Portal_SanhToGiangDuong` (trước cửa thang máy 3) |
 | `b1_lophoc.glb` | `COL_LopHoc2_*`, `COL_LopHoc3_*` | |
-| `b1_giangduong.glb` | `COL_Aud_Floor`, `COL_Aud_Wall` | `Spawn_GiangDuong`, `Portal_GiangDuongToSanh` (cửa phụ phía đông; cửa phụ phía tây đi bộ ra hành lang tầng 3) |
+| `b1_giangduong.glb` | `COL_Aud_Floor`, `COL_Aud_Wall` | `Spawn_GiangDuong` (không có cổng ra: hai cửa phụ đi bộ thẳng ra hành lang tầng 3, xuống sảnh bằng cầu thang) |
 
 `COL_*` của sàn phải **chồng mí** giữa các mảnh (`collision.pad_floor`), lan can và khe cầu thang phải có tấm chắn kín (`rail_panel`, `sanh.stair_panels`); thiếu thì người rơi xuyên tầng.
 

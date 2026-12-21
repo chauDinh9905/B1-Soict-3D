@@ -159,8 +159,8 @@
       "id": "giangduong",
       "kind": "interior",
       "model": "models/buildings/b1/b1_giangduong.glb",
-      "bytes": 301384,
-      "hash": "ed1bce2ef6f4d006",
+      "bytes": 301176,
+      "hash": "760572f617489eb9",
       "bbox": {
         "min": [
           -17.584117889404297,
@@ -197,19 +197,7 @@
           ]
         }
       ],
-      "portals": [
-        {
-          "name": "Portal_GiangDuongToSanh",
-          "position": [
-            0.2484479546546936,
-            8.100000381469727,
-            9.2147855758667
-          ],
-          "target": "Spawn_Sanh",
-          "radius": 1,
-          "targetArea": "sanh"
-        }
-      ],
+      "portals": [],
       "colliders": [
         "COL_Aud_Floor",
         "COL_Aud_Wall"
