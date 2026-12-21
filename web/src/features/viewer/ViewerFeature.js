@@ -40,6 +40,15 @@ const GROUPS = [
   { title: 'Giảng đường B1', test: /^Cam_Aud/ },
 ];
 
+// Camera "nhìn từ trên" đặt cao ~70 m, không đứng được. Khi đang đi bộ thì đứng ở góc này của cùng khu vực
+// (nếu không, người bị đặt xuống sàn tầng 1 ngay bên dưới camera).
+const WALK_INSTEAD = {
+  Cam_SanhPlan: 'Cam_SanhEntry',
+  Cam_LopHoc2Plan: 'Cam_LopHoc2Lifts34',
+  Cam_LopHoc3Plan: 'Cam_LopHoc3Hall',
+  Cam_AudPlan: 'Cam_AudRear',
+};
+
 const _pos = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
@@ -118,6 +127,7 @@ export class ViewerFeature {
 
     this.off = [
       bus.on('nav:modeChanged', (m) => {
+        this.mode = m;
         this.el.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === m));
         this.perspective.hidden = m !== 'walk';
         this.runSpeed.hidden = m !== 'walk';
@@ -224,7 +234,7 @@ export class ViewerFeature {
 
   /** Bay tới camera Blender; tâm xoay = điểm camera đang nhìn trúng trên model (không có thì 30 m phía trước). */
   goTo(building, name) {
-    const cam = building.cameras[name];
+    const cam = building.cameras[(this.mode === 'walk' && WALK_INSTEAD[name]) || name];
     if (!cam) return;
     cam.updateWorldMatrix(true, false);
     cam.getWorldPosition(_pos);

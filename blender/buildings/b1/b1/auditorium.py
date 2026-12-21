@@ -398,19 +398,12 @@ def build_auditorium(root, info):
     cam('Cam_AudBoard', r_last - 1.0, -0.35, z_last + 1.6, fan.R_CUT + 1.0, 0.05, z0 + 2.8, 22)
     cam('Cam_AudPlan', rr(0.5), 0.0, z0 + 44.0 * depth / 11.5, rr(0.5), 0.0, z0, 38)   # 11.5 m = first hall depth
 
-    # ---------------- collision proxies, spawn and portal (web: WalkMode / avatar) ----------------
+    # ---------------- collision proxies and spawn (web: WalkMode / avatar) ----------------
     finish(pad_floor(col_f.build(coll)))
     finish(col_w.build(coll))
 
     # Arrival point: on the floor between the stage and the first row, looking at the seats (away from the centre C).
     ps = fan.pol(fan.R_CUT + 2.6, th0)
     marker(coll, 'Spawn_GiangDuong', ps, z0, ps - C)
-    # Exit: just inside the east side door (EXIT sign), looking at it. Entering the circle takes the avatar to Spawn_Sanh.
-    da, db = max(door_pts, key=lambda d: d[0].x + d[1].x)
-    dc = (da + db) / 2
-    nin = Vector((-(db - da).y, (db - da).x)).normalized()
-    if nin.dot(cen - dc) < 0:
-        nin = -nin
-    pp = dc + nin * 1.2
-    marker(coll, 'Portal_GiangDuongToSanh', pp, z0, -nin, target='Spawn_Sanh', radius=1.0)
+    # No exit portal: both side doors open onto the floor-3 corridors (lophoc.py), the stairs there lead down to the lobby.
     return coll

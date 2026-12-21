@@ -1,0 +1,4 @@
+/* Nhãn trên đầu bot. Anchor3D dời khối ngoài; khối trong tự canh giữa phía trên đầu. */
+.crowd-label { pointer-events: none; }
+.crowd-label span { display: block; padding: 3px 8px; border: 1px solid var(--glass-line); border-radius: var(--r-pill); background: var(--glass-solid);
+  color: var(--on-dark); font: 700 11px/1 var(--font); white-space: nowrap; transform: translate(-50%, -100%); }

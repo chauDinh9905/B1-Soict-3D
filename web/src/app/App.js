@@ -16,6 +16,7 @@ import { TourFeature } from '../features/tour/TourFeature.js';
 import { MinimapFeature } from '../features/minimap/MinimapFeature.js';
 import { FeedbackFeature } from '../features/feedback/FeedbackFeature.js';
 import { LostItemsFeature } from '../features/lost-items/LostItemsFeature.js';
+import { CrowdFeature } from '../features/crowd/CrowdFeature.js';
 import { setupDebug } from '../shared/debug.js';
 
 /**
@@ -30,6 +31,7 @@ const FEATURES = [
   InfoPanelFeature,
   StudyFeature,            // sau NavigationFeature: update() chiếu ghim 3D sau khi camera đã di chuyển
   ViaFeature,              // sau NavigationFeature: update() chiếu ghim 3D sau khi camera đã di chuyển
+  CrowdFeature,            // sau NavigationFeature: nhãn bot chiếu lên màn hình sau khi camera đã di chuyển
   TourFeature,
   MinimapFeature,
   FeedbackFeature,

@@ -17,6 +17,7 @@ CSS riêng của feature để cạnh nó (`hotspots.css`) và import trong file
 | info-panel | TODO | |
 | study | chạy được: nút "Cùng học", chọn góc, Pomodoro + âm thanh nền, số người mỗi góc (hỏi lại mỗi 60 giây), ghim 3D | Nam |
 | via | chạy được: nút "Xin vía", danh sách môn, xin / cho vía, lượt của tôi, ghim trên bảng giảng đường | Nam |
+| crowd | chạy được: bot đi quanh B1 và trong sảnh, có nhãn "Bot", vẫy tay khi người chơi tới gần | Nam |
 | tour | TODO | |
 | minimap | TODO | |
 | feedback | TODO (cần backend) | |
