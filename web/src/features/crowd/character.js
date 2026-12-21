@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { characterClips } from '../../shared/waveClip.js';
 
 // Model nhân vật có 54 mảnh. Gộp còn 1 mảnh thân + 1 mảnh chi tiết nhỏ để mỗi bot tốn 1–2 draw call thay vì 54.
 const DETAIL = /^(eye|ear|mouth|nose|finger|thumb)|button|lace|piping|placket/i;
@@ -76,7 +77,7 @@ export function buildTemplate(gltf, outfit) {
   add('detail', parts.detail);
   for (const mesh of meshes) if (!logos.includes(mesh)) mesh.removeFromParent();
   for (const mesh of logos) mesh.userData.near = true;
-  return { root, clips: gltf.animations };
+  return { root, clips: characterClips(gltf) };
 }
 
 /** Một bot: bản sao của khuôn, dùng chung geometry và material. */

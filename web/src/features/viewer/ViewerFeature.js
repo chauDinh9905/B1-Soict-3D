@@ -89,7 +89,9 @@ export class ViewerFeature {
           </div>
           <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để đi, giữ <kbd>Shift</kbd> để chạy.</p>
           <p>Rê chuột để nhìn. Nhấn <kbd>V</kbd> để đổi góc nhìn thứ nhất / thứ ba, hoặc nhấn <kbd>Esc</kbd> rồi chọn nút góc nhìn phía trên.</p>
+          <p>Nhấn <kbd>C</kbd> để vẫy tay chào; bot gần đó sẽ chào lại.</p>
           <p>Nhấn <kbd>Esc</kbd> để thả chuột trước khi bấm các nút.</p>
+          <button type="button" class="viewer__wave">Vẫy tay</button>
           <button type="button" class="viewer__exit-walk">Thoát đi bộ</button>
         </div>
         <p class="viewer__hint"></p>
@@ -122,6 +124,7 @@ export class ViewerFeature {
     this.el.querySelectorAll('[data-view]').forEach((b) =>
       b.addEventListener('click', () => bus.emit('walk:view', b.dataset.view)));
     this.el.querySelector('.viewer__guide-close').addEventListener('click', () => { this.walkGuide.hidden = true; });
+    this.el.querySelector('.viewer__wave').addEventListener('click', () => bus.emit('walk:wave'));
     this.el.querySelector('.viewer__exit-walk').addEventListener('click', () => bus.emit('nav:mode', 'orbit'));
     this.el.querySelector('.viewer__noclip input').addEventListener('change', (e) => bus.emit('nav:noclip', e.target.checked));
 

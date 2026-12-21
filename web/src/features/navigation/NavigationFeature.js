@@ -12,7 +12,7 @@ const ease = (t) => t * t * (3 - 2 * t);
  * Điều hướng: 2 chế độ.
  *  - orbit: xoay quanh, nhìn tổng thể
  *  - walk : đi bộ góc nhìn người, WASD + chuột (xem WalkMode.js)
- * Sự kiện nghe: 'nav:mode' ('orbit'|'walk'), 'nav:noclip' (bool),
+ * Sự kiện nghe: 'nav:mode' ('orbit'|'walk'), 'nav:noclip' (bool), 'walk:wave',
  *               'camera:flyTo' {position, target} – bay mượt (orbit) hoặc dịch chuyển (walk).
  */
 export class NavigationFeature {
@@ -47,6 +47,7 @@ export class NavigationFeature {
       bus.on('nav:mode', (m) => this.setMode(m)),
       bus.on('nav:noclip', (on) => { this.walk.noclip = !!on; }),
       bus.on('walk:view', (view) => this.walk.setView(view)),
+      bus.on('walk:wave', () => this.walk.wave()),
       bus.on('walk:runSpeed', (value) => { this.walk.runSpeed = value; }),
       bus.on('walk:locate', (reply) => reply(this.walk.position, this.walk.feetY)),   // cho feature hỏi chỗ đứng (ghim đồ thất lạc)
       bus.on('camera:flyTo', ({ position, target }) => this.flyTo(position, target)),

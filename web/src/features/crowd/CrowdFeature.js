@@ -13,8 +13,8 @@ const WALK_CLIP_SPEED = 1.7;  // tốc độ (m/s) mà động tác Walk khớp 
 /**
  * Sinh viên mô phỏng (bot) đi lại quanh B1 và trong sảnh, chạy hoàn toàn trên trình duyệt: mỗi máy thấy một nhóm khác nhau.
  * Đường đi ở routes.js, model ở character.js. Bot đi xuyên qua nhau và qua người chơi (không va chạm), nhưng dừng lại
- * vẫy tay khi người chơi tới gần. Số lượng: CONFIG.CROWD.
- * Nghe: 'world:ready', 'walk:state'. Phát: 'walk:locate'.
+ * vẫy tay khi người chơi tới gần hoặc vẫy tay trước. Số lượng: CONFIG.CROWD.
+ * Nghe: 'world:ready', 'walk:state', 'walk:waved'. Phát: 'walk:locate'.
  */
 export class CrowdFeature {
   init(ctx) {
@@ -27,6 +27,10 @@ export class CrowdFeature {
     this.off = [
       ctx.bus.on('world:ready', () => this.load().catch((error) => console.warn('Không tạo được bot:', error))),
       ctx.bus.on('walk:state', ({ active }) => { this.walking = active; }),
+      ctx.bus.on('walk:waved', () => {
+        const player = this.player();
+        if (player) this.bots.forEach(({ walker, character }) => { if (character.root.visible) walker.answer(player); });
+      }),
     ];
   }
 
