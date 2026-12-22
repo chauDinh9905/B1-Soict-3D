@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WalkMode } from './WalkMode.js';
+import { fitPosition } from '../../shared/fitView.js';
 
 const FLY_SECONDS = 1.1;
+const PORTRAIT_ASPECT = 0.8;        // hẹp hơn: màn dọc, góc nhìn mở đầu phải lùi ra mới thấy hết tòa nhà
 const MAX_POLAR = Math.PI * 0.49;   // khi tự xoay: không chui xuống dưới mặt đất
 const _dir = new THREE.Vector3();
 const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -18,6 +20,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 export class NavigationFeature {
   init(ctx) {
     const { engine, bus, config } = ctx;
+    this.ctx = ctx;
     this.engine = engine;
     this.bus = bus;
     this.orbit = new OrbitControls(engine.camera, engine.renderer.domElement);
@@ -41,6 +44,10 @@ export class NavigationFeature {
     this.walk = new WalkMode(ctx);
     this.mode = 'orbit';
     this.fly = null;
+    this.overview = null;               // hộp bao tòa nhà; còn giữ = người xem chưa tự chỉnh góc nhìn mở đầu
+    this.orbit.addEventListener('start', () => { this.overview = null; });
+    this.onResize = () => this.frameOverview();   // xoay máy (Engine đăng ký resize trước nên aspect đã mới)
+    window.addEventListener('resize', this.onResize);
 
     // Mọi bus.on đều cất hàm hủy vào this.off để dispose() dọn được
     this.off = [
@@ -53,14 +60,27 @@ export class NavigationFeature {
       bus.on('camera:flyTo', ({ position, target }) => this.flyTo(position, target)),
       // Xoay quanh tâm thật của tòa nhà thay vì điểm cố định
       bus.on('building:loaded', (b) => {
-        const center = new THREE.Box3().setFromObject(b.root).getCenter(new THREE.Vector3());
-        this.orbit.target.copy(center);
+        const box = new THREE.Box3().setFromObject(b.root);
+        this.orbit.target.copy(box.getCenter(new THREE.Vector3()));
+        if (this.mode === 'orbit' && !this.fly) { this.overview = box; this.frameOverview(); }
       }),
     ];
   }
 
+  /** Góc nhìn mở đầu: màn dọc thì lùi ra cho thấy hết tòa nhà, màn ngang dùng vị trí trong config. */
+  frameOverview() {
+    if (!this.overview) return;
+    const cam = this.engine.camera;
+    cam.position.set(...this.ctx.config.CAMERA.start);
+    if (cam.aspect < PORTRAIT_ASPECT) {
+      cam.position.copy(fitPosition(cam.position, this.orbit.target, this.overview, cam.fov, cam.aspect));
+    }
+    this.orbit.update();
+  }
+
   setMode(m) {
     if (m === this.mode) return;
+    this.overview = null;
     const cam = this.engine.camera;
     this.fly = null;
     this.mode = m;
@@ -93,6 +113,7 @@ export class NavigationFeature {
   }
 
   flyTo(position, target) {
+    this.overview = null;
     const cam = this.engine.camera;
     if (this.mode === 'walk') {
       // Đi bộ: dịch chuyển tức thì, đứng trên sàn tại đó, nhìn về target
@@ -129,5 +150,5 @@ export class NavigationFeature {
     this.orbit.update();
   }
 
-  dispose() { this.off.forEach((f) => f()); this.orbit.dispose(); this.walk.dispose(); }
+  dispose() { window.removeEventListener('resize', this.onResize); this.off.forEach((f) => f()); this.orbit.dispose(); this.walk.dispose(); }
 }

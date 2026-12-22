@@ -1,0 +1,428 @@
+From 7625c9e25cead351c3c2f728627d4e1124a6e101 Mon Sep 17 00:00:00 2001
+From: "Claude (cho nhom B1)" <noreply@example.com>
+Date: Tue, 22 Dec 2026 14:01:50 +0700
+Subject: [PATCH] =?UTF-8?q?fix(web):=20n=C3=BAt=20=C4=90i=20d=E1=BA=A1o=20?=
+ =?UTF-8?q?lu=C3=B4n=20hi=E1=BB=87n=20tr=C3=AAn=20=C4=91i=E1=BB=87n=20tho?=
+ =?UTF-8?q?=E1=BA=A1i,=20b=E1=BB=91=20c=E1=BB=A5c=20v=E1=BB=ABa=20m?=
+ =?UTF-8?q?=E1=BB=8Di=20c=E1=BB=A1=20m=C3=A0n=20d=E1=BB=8Dc=20v=C3=A0=20ng?=
+ =?UTF-8?q?ang?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ docs/UI.md                                    |  2 +
+ web/src/features/home/HomeFeature.js          |  2 +-
+ web/src/features/home/home.css                | 14 +++++++
+ web/src/features/lost-items/LostPanel.js      |  4 +-
+ .../features/navigation/NavigationFeature.js  | 27 ++++++++++++--
+ web/src/features/navigation/walk.css          | 10 ++++-
+ web/src/features/viewer/ViewerFeature.js      | 37 +++++++++++++++++--
+ web/src/features/viewer/viewer.css            |  7 +++-
+ web/src/shared/fitView.js                     | 24 ++++++++++++
+ web/src/ui/ui.css                             |  9 +++--
+ web/tests/fitView.test.js                     | 36 ++++++++++++++++++
+ 11 files changed, 156 insertions(+), 16 deletions(-)
+ create mode 100644 web/src/shared/fitView.js
+ create mode 100644 web/tests/fitView.test.js
+
+diff --git a/docs/UI.md b/docs/UI.md
+index 6c790f3..f484115 100644
+--- a/docs/UI.md
++++ b/docs/UI.md
+@@ -150,6 +150,8 @@ Cao 46 px, bo `--r-pill`, lề ngang 28 px, chữ 13 px / 900 / HOA / `.14em`.
+ Cách mép phải 14 px, các mục cách nhau 14 px, mỗi mục là nút tròn 44 px + nhãn 11 px (có bóng chữ đen để đọc trên nền 3D).
+ **Huy hiệu số** (`ui-badge`): nền vàng, chữ xanh đen, 11 px / 900, rộng tối thiểu 20 px, bo 10 px, đặt góc trên phải của nút tròn, `z-index` cao hơn nút.
+ 
++**Nút đổi chế độ** (`viewer-mode`): trên điện thoại luôn hiện ngay dưới logo, "Đi dạo" khi đang xoay quanh và "Toàn cảnh" khi đang đi dạo. Không giấu chức năng này trong bảng "Địa điểm".
++
+ ### 5.7 Nhãn gắn vào vật trong cảnh (pin)
+ Viên thuốc nền `rgb(0 51 102 / .92)`, viền trắng `.25`, chữ 12 px / 700; dây trắng 1 px dài 22 px; chấm vàng 11 px có vòng `0 0 0 5px rgb(229 156 10 / .3)`. Đặt **phía trên** vật, không đè lên chữ hoặc logo của vật. Dùng cho quầy lễ tân, bảng môn, góc học, tin thất lạc (qua `Anchor3D`).
+ 
+diff --git a/web/src/features/home/HomeFeature.js b/web/src/features/home/HomeFeature.js
+index b2bffec..3759594 100644
+--- a/web/src/features/home/HomeFeature.js
++++ b/web/src/features/home/HomeFeature.js
+@@ -33,7 +33,7 @@ export class HomeFeature {
+       <div class="home__shade" aria-hidden="true"></div>
+       <section class="home__content" aria-labelledby="home-title">
+         <p class="home__eyebrow">ĐẠI HỌC BÁCH KHOA HÀ NỘI · NHÀ B1</p>
+-        <h1 id="home-title">Bách Khoa<br><em>không khoảng cách</em></h1>
++        <h1 id="home-title">Bách Khoa <br><em>không khoảng cách</em></h1>
+         <p class="home__intro">Dạo quanh B1, ngồi chạy deadline cùng hội bạn, “xin vía” qua môn hay đăng tin tìm đồ thất lạc — tất cả trong một không gian 3D thu nhỏ.</p>
+         <div class="home__cta">
+           <button class="home__primary" type="button" data-action="tour">Vào tham quan</button>
+diff --git a/web/src/features/home/home.css b/web/src/features/home/home.css
+index 23b5f56..f20dc70 100644
+--- a/web/src/features/home/home.css
++++ b/web/src/features/home/home.css
+@@ -185,6 +185,20 @@
+   .home { overflow-y: auto; }
+   .home__nav { position: relative; left: auto; bottom: auto; transform: none; margin: 34px auto 16px; }
+ }
++/* Điện thoại nằm ngang: chữ gọn lại, sáu nút trên một hàng, không phải cuộn */
++@media (orientation: landscape) and (max-height: 500px) {
++  .home { overflow-y: auto; }
++  .home__content { margin-top: calc(clamp(64px, 18vh, 76px) + env(safe-area-inset-top)); }
++  .home__eyebrow { display: none; }
++  .home h1 { font-size: clamp(24px, 8.4vh, 34px); }
++  .home h1 br { display: none; }
++  .home__intro { max-width: 560px; margin: 6px 0 10px; font-size: clamp(13px, 4vh, 15px); line-height: 1.4; }
++  .home__cta button { min-height: 44px; min-width: 160px; font-size: 11px; }
++  .home__nav { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0; transform: translateX(-50%);
++    grid-template-columns: repeat(6, 1fr); gap: 4px; }
++  .home__nav button { gap: 4px; font-size: 11px; }
++  .home__nav-icon { width: var(--touch); height: var(--touch); }
++}
+ @media (prefers-reduced-motion: reduce) {
+   .home__cta button { transition: none; }
+   .home__primary { animation: none; }
+diff --git a/web/src/features/lost-items/LostPanel.js b/web/src/features/lost-items/LostPanel.js
+index 86b733c..53c80a4 100644
+--- a/web/src/features/lost-items/LostPanel.js
++++ b/web/src/features/lost-items/LostPanel.js
+@@ -275,7 +275,7 @@ export class LostPanel {
+         : 'Chưa chọn. Bấm "Chọn trên model", hoặc đi bộ tới chỗ đó rồi bấm "Chỗ tôi đang đứng".';
+     this.pickBtn.textContent = this.picking ? 'Đang chọn… (bấm để hủy)' : 'Chọn trên model';
+     this.pickBtn.disabled = this.host.navMode === 'walk';          // đi bộ khóa chuột vào màn hình, không bấm chọn điểm được
+-    this.pickBtn.title = this.pickBtn.disabled ? 'Đang ở chế độ Đi bộ: dùng "Chỗ tôi đang đứng"' : '';
++    this.pickBtn.title = this.pickBtn.disabled ? 'Đang ở chế độ Đi dạo: dùng "Chỗ tôi đang đứng"' : '';
+   }
+ 
+   togglePick() {
+@@ -295,7 +295,7 @@ export class LostPanel {
+   stand() {
+     this.stopPicking();
+     const p = this.host.standHere();
+-    if (!p) return this.say('Chuyển sang chế độ Đi bộ (bảng "Xem model B1"), đứng đúng chỗ để đồ rồi bấm lại.');
++    if (!p) return this.say('Chuyển sang chế độ Đi dạo (bảng "Xem model B1"), đứng đúng chỗ để đồ rồi bấm lại.');
+     this.place = p;
+     this.syncPlace();
+   }
+diff --git a/web/src/features/navigation/NavigationFeature.js b/web/src/features/navigation/NavigationFeature.js
+index 0237370..54ff81e 100644
+--- a/web/src/features/navigation/NavigationFeature.js
++++ b/web/src/features/navigation/NavigationFeature.js
+@@ -1,8 +1,10 @@
+ import * as THREE from 'three';
+ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+ import { WalkMode } from './WalkMode.js';
++import { fitPosition } from '../../shared/fitView.js';
+ 
+ const FLY_SECONDS = 1.1;
++const PORTRAIT_ASPECT = 0.8;        // hẹp hơn: màn dọc, góc nhìn mở đầu phải lùi ra mới thấy hết tòa nhà
+ const MAX_POLAR = Math.PI * 0.49;   // khi tự xoay: không chui xuống dưới mặt đất
+ const _dir = new THREE.Vector3();
+ const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+@@ -18,6 +20,7 @@ const ease = (t) => t * t * (3 - 2 * t);
+ export class NavigationFeature {
+   init(ctx) {
+     const { engine, bus, config } = ctx;
++    this.ctx = ctx;
+     this.engine = engine;
+     this.bus = bus;
+     this.orbit = new OrbitControls(engine.camera, engine.renderer.domElement);
+@@ -41,6 +44,10 @@ export class NavigationFeature {
+     this.walk = new WalkMode(ctx);
+     this.mode = 'orbit';
+     this.fly = null;
++    this.overview = null;               // hộp bao tòa nhà; còn giữ = người xem chưa tự chỉnh góc nhìn mở đầu
++    this.orbit.addEventListener('start', () => { this.overview = null; });
++    this.onResize = () => this.frameOverview();   // xoay máy (Engine đăng ký resize trước nên aspect đã mới)
++    window.addEventListener('resize', this.onResize);
+ 
+     // Mọi bus.on đều cất hàm hủy vào this.off để dispose() dọn được
+     this.off = [
+@@ -53,14 +60,27 @@ export class NavigationFeature {
+       bus.on('camera:flyTo', ({ position, target }) => this.flyTo(position, target)),
+       // Xoay quanh tâm thật của tòa nhà thay vì điểm cố định
+       bus.on('building:loaded', (b) => {
+-        const center = new THREE.Box3().setFromObject(b.root).getCenter(new THREE.Vector3());
+-        this.orbit.target.copy(center);
++        const box = new THREE.Box3().setFromObject(b.root);
++        this.orbit.target.copy(box.getCenter(new THREE.Vector3()));
++        if (this.mode === 'orbit' && !this.fly) { this.overview = box; this.frameOverview(); }
+       }),
+     ];
+   }
+ 
++  /** Góc nhìn mở đầu: màn dọc thì lùi ra cho thấy hết tòa nhà, màn ngang dùng vị trí trong config. */
++  frameOverview() {
++    if (!this.overview) return;
++    const cam = this.engine.camera;
++    cam.position.set(...this.ctx.config.CAMERA.start);
++    if (cam.aspect < PORTRAIT_ASPECT) {
++      cam.position.copy(fitPosition(cam.position, this.orbit.target, this.overview, cam.fov, cam.aspect));
++    }
++    this.orbit.update();
++  }
++
+   setMode(m) {
+     if (m === this.mode) return;
++    this.overview = null;
+     const cam = this.engine.camera;
+     this.fly = null;
+     this.mode = m;
+@@ -93,6 +113,7 @@ export class NavigationFeature {
+   }
+ 
+   flyTo(position, target) {
++    this.overview = null;
+     const cam = this.engine.camera;
+     if (this.mode === 'walk') {
+       // Đi bộ: dịch chuyển tức thì, đứng trên sàn tại đó, nhìn về target
+@@ -129,5 +150,5 @@ export class NavigationFeature {
+     this.orbit.update();
+   }
+ 
+-  dispose() { this.off.forEach((f) => f()); this.orbit.dispose(); this.walk.dispose(); }
++  dispose() { window.removeEventListener('resize', this.onResize); this.off.forEach((f) => f()); this.orbit.dispose(); this.walk.dispose(); }
+ }
+diff --git a/web/src/features/navigation/walk.css b/web/src/features/navigation/walk.css
+index 22e6021..94b9100 100644
+--- a/web/src/features/navigation/walk.css
++++ b/web/src/features/navigation/walk.css
+@@ -25,7 +25,9 @@
+ .walk-touch__hint[hidden] { display: none; }
+ /* Báo "đang tải khu vực" nằm trên cần điều khiển; hàng nút chức năng (màn ngang) thu lại để chừa chỗ hai bên */
+ .walk-touch:not([hidden]) ~ .walk-portal-error { bottom: calc(208px + env(safe-area-inset-bottom)); }
+-#ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 6px; }
++@media (min-width: 701px) and (min-height: 501px) {
++  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 6px; }
++}
+ 
+ /* Máy tính bảng: bảng xem model dừng phía trên cần. Điện thoại: đang mở bảng đó thì cất cần. */
+ @media (min-width: 701px) and (min-height: 501px) {
+@@ -41,11 +43,15 @@
+   #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 0; }
+   #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > .walk-touch { display: none; }
+ }
++/* Màn ngang hẹp: cần nhỏ lại, hàng nút nằm gọn giữa cần và nút chạy */
++@media (max-width: 760px) and (max-height: 500px) {
++  .walk-touch__stick { width: 112px; height: 112px; bottom: calc(24px + env(safe-area-inset-bottom)); }
++  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { left: calc(140px + env(safe-area-inset-left)); right: calc(96px + env(safe-area-inset-right)); padding: 0; }
++}
+ @media (max-width: 700px) and (min-height: 501px) {
+   .walk-touch__hint { bottom: calc(20px + env(safe-area-inset-bottom)); }
+   /* Đứng bên trái cột nút chức năng: cột đó dài tới gần đáy trên máy nhỏ */
+   .walk-touch__run { right: calc(84px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); }
+-  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 10px; }
+   #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > .walk-touch,
+   body:has(> .auth-panel:not([hidden])) .walk-touch { display: none; }
+ }
+diff --git a/web/src/features/viewer/ViewerFeature.js b/web/src/features/viewer/ViewerFeature.js
+index bf406c0..6d999dd 100644
+--- a/web/src/features/viewer/ViewerFeature.js
++++ b/web/src/features/viewer/ViewerFeature.js
+@@ -61,6 +61,9 @@ const TOUCH_GUIDE = `
+           <p>Kéo cần tròn bên trái để đi: đẩy nhẹ đi chậm, đẩy hết cỡ đi nhanh.</p>
+           <p>Vuốt lên cảnh để nhìn quanh. Chạm nút tia chớp để chạy, chạm lần nữa để đi bộ.</p>`;
+ 
++const WALK_NEAR = 40;   // m: đứng xa tòa nhà hơn mức này mà bấm Đi dạo thì bắt đầu ở trước sảnh, khỏi đi bộ cả quãng dài
++
++const _box = new THREE.Box3();
+ const _pos = new THREE.Vector3();
+ const _dir = new THREE.Vector3();
+ const _ray = new THREE.Raycaster();
+@@ -69,6 +72,7 @@ const _ray = new THREE.Raycaster();
+  * Bảng xem model: chuyển Xoay / Đi bộ, nhảy tới các camera dựng sẵn, bật xuyên tường.
+  * Máy tính: bảng gập được ở cạnh trái. Điện thoại: không chiếm chỗ trên cảnh; mở từ nút "Địa điểm" trong cột chức năng,
+  * hiện thành bảng trượt từ đáy như các bảng khác (docs/UI.md 6.4).
++ * Điện thoại còn có nút "Đi dạo" / "Toàn cảnh" luôn hiện dưới logo, để không phải mở bảng mới đổi được chế độ.
+  * Chỉ phát/nghe sự kiện điều hướng và camera qua bus.
+  */
+ export class ViewerFeature {
+@@ -86,7 +90,7 @@ export class ViewerFeature {
+       <div class="viewer__body">
+         <div class="viewer__modes" role="group" aria-label="Chế độ">
+           <button type="button" data-mode="orbit" class="is-on">Xoay quanh</button>
+-          <button type="button" data-mode="walk">Đi bộ</button>
++          <button type="button" data-mode="walk">Đi dạo</button>
+         </div>
+         <div class="viewer__perspective" role="group" aria-label="Góc nhìn khi đi bộ" hidden>
+           <button type="button" data-view="first">Góc nhìn thứ nhất</button>
+@@ -133,11 +137,21 @@ export class ViewerFeature {
+     this.foldBtn.addEventListener('click', () => this.fold(!this.el.classList.contains('is-folded')));
+     this.btn = addFunc(uiRoot, { icon: 'map', label: 'Địa điểm', order: 1, onClick: () => this.fold(false) });
+     this.btn.el.classList.add('viewer-open');
++    this.modeBtn = document.createElement('button');
++    this.modeBtn.type = 'button';
++    this.modeBtn.className = 'viewer-mode ui-pill ui-pill--sm';
++    this.modeBtn.dataset.keepClear = '';
++    this.modeBtn.addEventListener('click', () => {
++      bus.emit('ui:panel', { id: 'viewer-mode' });        // đang mở bảng (Cùng học, Xin vía…) thì đóng để thấy cảnh
++      this.setMode(this.mode === 'walk' ? 'orbit' : 'walk');
++    });
++    uiRoot.appendChild(this.modeBtn);
++    this.syncModeBtn();
+     this.fold(this.narrow.matches);
+     this._narrowChanged = () => this.fold(this.narrow.matches);   // xoay máy
+     this.narrow.addEventListener('change', this._narrowChanged);
+     this.el.querySelectorAll('[data-mode]').forEach((b) =>
+-      b.addEventListener('click', () => { bus.emit('nav:mode', b.dataset.mode); if (this.narrow.matches) this.fold(true); }));
++      b.addEventListener('click', () => { this.setMode(b.dataset.mode); if (this.narrow.matches) this.fold(true); }));
+     this.el.querySelectorAll('[data-view]').forEach((b) =>
+       b.addEventListener('click', () => bus.emit('walk:view', b.dataset.view)));
+     this.el.querySelector('.viewer__guide-close').addEventListener('click', () => { this.walkGuide.hidden = true; });
+@@ -154,6 +168,7 @@ export class ViewerFeature {
+         this.runSpeed.hidden = m !== 'walk';
+         this.walkGuide.hidden = m !== 'walk';
+         this.setHint(m);
++        this.syncModeBtn();
+       }),
+       bus.on('walk:viewChanged', (view) => {
+         this.el.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('is-on', b.dataset.view === view));
+@@ -220,6 +235,22 @@ export class ViewerFeature {
+     }
+   }
+ 
++  setMode(mode) {
++    this.ctx.bus.emit('nav:mode', mode);
++    if (mode !== 'walk') return;
++    const building = this.ctx.world.buildings.values().next().value;
++    if (!building?.cameras.Cam_Lobby) return;
++    _box.setFromObject(building.root).expandByScalar(WALK_NEAR);
++    if (!_box.containsPoint(this.ctx.engine.camera.position)) this.goTo(building, 'Cam_Lobby');
++  }
++
++  syncModeBtn() {
++    const walking = this.mode === 'walk';
++    this.modeBtn.innerHTML = `${icon(walking ? 'orbit' : 'walk')}<span>${walking ? 'Toàn cảnh' : 'Đi dạo'}</span>`;   // chuỗi cố định
++    this.modeBtn.classList.toggle('ui-pill--primary', !walking);
++    this.modeBtn.classList.toggle('is-walking', walking);
++  }
++
+   fold(folded) {
+     this.el.classList.toggle('is-folded', folded);
+     this.foldBtn.setAttribute('aria-expanded', String(!folded));
+@@ -280,5 +311,5 @@ export class ViewerFeature {
+     this.ctx.bus.emit('camera:flyTo', { position: _pos.clone(), target });
+   }
+ 
+-  dispose() { this.off.forEach((f) => f()); this.narrow.removeEventListener('change', this._narrowChanged); this.btn.remove(); this.el.remove(); }
++  dispose() { this.off.forEach((f) => f()); this.narrow.removeEventListener('change', this._narrowChanged); this.btn.remove(); this.modeBtn.remove(); this.el.remove(); }
+ }
+diff --git a/web/src/features/viewer/viewer.css b/web/src/features/viewer/viewer.css
+index 286454c..a40fb91 100644
+--- a/web/src/features/viewer/viewer.css
++++ b/web/src/features/viewer/viewer.css
+@@ -32,11 +32,16 @@
+ .viewer button.viewer__room { font-weight: 600; border-color: var(--c-accent); color: var(--c-accent); text-align: center; }
+ .viewer button.viewer__room:disabled { opacity: .55; cursor: progress; }
+ .viewer__views h3 { margin: 8px 0 2px; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--viewer-note); }
+-.viewer__title--sheet, .viewer-open { display: none; }
++.viewer__title--sheet, .viewer-open, .viewer-mode { display: none; }
+ /* Điện thoại (dọc, ngang): bảng trượt từ đáy, luôn nền tối như .ui-panel ở cả hai giao diện sáng/tối.
+    Dùng #ui > để thắng các luật [data-theme="dark"] .viewer trong global.css. */
+ @media (max-width: 700px), (max-height: 500px) {
+   .viewer-open { display: flex; }
++  /* Đổi chế độ bằng một chạm: ngay dưới logo, cùng một chỗ ở cả hai chế độ và mọi cỡ màn hình */
++  .viewer-mode { position: absolute; z-index: var(--z-hud); left: calc(16px + env(safe-area-inset-left)); top: calc(var(--top-bar) + 4px);
++    display: inline-flex; min-height: var(--touch); }
++  .viewer-mode.is-walking { border-color: var(--glass-line); background: var(--glass-solid); }
++  #ui:has(> .viewer:not(.is-folded)) > .viewer-mode { visibility: hidden; }
+   #ui > .viewer { --viewer-note: var(--on-dark-2); --c-line: var(--glass-line); --c-accent: var(--red); z-index: var(--z-panel);
+     top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(70dvh, calc(100dvh - var(--top-bar) - 8px)); overflow: hidden;
+     padding-bottom: env(safe-area-inset-bottom); border: 1px solid var(--glass-line); border-radius: var(--r-panel) var(--r-panel) 0 0;
+diff --git a/web/src/shared/fitView.js b/web/src/shared/fitView.js
+new file mode 100644
+index 0000000..7a04e97
+--- /dev/null
++++ b/web/src/shared/fitView.js
+@@ -0,0 +1,24 @@
++import * as THREE from 'three';
++
++const MARGIN = 1.06;   // chừa mép để tòa nhà không sát viền màn hình
++
++/**
++ * Vị trí camera (nhìn về target) đủ xa để cả hộp bao nằm trong khung hình. Giữ nguyên hướng nhìn, chỉ lùi ra;
++ * vị trí ban đầu đã đủ xa thì giữ nguyên. fov là góc dọc (độ), aspect = rộng / cao.
++ */
++export function fitPosition(position, target, box, fov, aspect) {
++  const back = position.clone().sub(target);
++  let distance = back.length();
++  back.normalize();
++  const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
++  const up = back.clone().cross(right);
++  const tanV = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
++  const tanH = tanV * aspect;
++  const corner = new THREE.Vector3();
++  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
++    corner.set(x, y, z).sub(target);
++    const need = Math.max(Math.abs(corner.dot(right)) / tanH, Math.abs(corner.dot(up)) / tanV) * MARGIN;
++    distance = Math.max(distance, corner.dot(back) + need);
++  }
++  return target.clone().addScaledVector(back, distance);
++}
+diff --git a/web/src/ui/ui.css b/web/src/ui/ui.css
+index 71f3a2e..e7f07fc 100644
+--- a/web/src/ui/ui.css
++++ b/web/src/ui/ui.css
+@@ -110,9 +110,10 @@
+     background: radial-gradient(ellipse 100% 55% at 100% 62%, rgb(2 10 28 / .72), transparent); }
+   .ui-nav { gap: 0; justify-content: space-around; padding: 0 8px; }
+   .ui-nav__item { width: auto; flex: 1 1 0; max-width: 82px; font-size: 11px; }
+-  .ui-funcs { left: auto; right: calc(14px + env(safe-area-inset-right)); top: 60%; bottom: auto; transform: translateY(-50%);
+-    flex-direction: column; justify-content: flex-start; gap: 10px; padding: 0; }
+-  .ui-funcs .ui-nav__item { flex: none; gap: 5px; }
++  /* Bám đáy và co khoảng cách theo chiều cao: đủ 6 nút vẫn không tràn trên máy thấp hoặc khi thanh địa chỉ đang hiện */
++  .ui-funcs { left: auto; right: calc(14px + env(safe-area-inset-right)); top: auto; bottom: calc(clamp(8px, 5dvh, 64px) + env(safe-area-inset-bottom));
++    flex-direction: column; justify-content: flex-start; gap: clamp(2px, 1.6dvh, 12px); padding: 0; }
++  .ui-funcs .ui-nav__item { flex: none; gap: clamp(1px, .7dvh, 5px); }
+   .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
+   .ui-funcs .ui-nav__item > span:last-child { padding: 2px 7px; border-radius: var(--r-pill); background: var(--glass-solid); text-shadow: none; }
+   .ui-panel { background: var(--glass-sheet); top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(70dvh, calc(100dvh - var(--top-bar) - 8px));
+@@ -125,7 +126,7 @@
+ @media (max-height: 500px) {
+   .ui-funcs { left: 0; right: 0; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none;
+     flex-direction: row; justify-content: center; gap: 0; }
+-  .ui-funcs .ui-nav__item { flex: none; width: 60px; gap: 4px; font-size: 11px; }
++  .ui-funcs .ui-nav__item { flex: 0 1 60px; min-width: 0; gap: 4px; font-size: 11px; }
+   .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
+   .ui-funcs .ui-nav__item > span:last-child { padding: 2px 5px; border-radius: var(--r-pill); background: var(--glass-solid); text-shadow: none; white-space: nowrap; }
+   #ui > :is(.ui-panel, .lost-panel) { background: var(--glass-sheet); top: 0; right: 0; bottom: 0; left: auto; width: min(380px, 60%); max-height: none;
+diff --git a/web/tests/fitView.test.js b/web/tests/fitView.test.js
+new file mode 100644
+index 0000000..9c616c6
+--- /dev/null
++++ b/web/tests/fitView.test.js
+@@ -0,0 +1,36 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import * as THREE from 'three';
++import { fitPosition } from '../src/shared/fitView.js';
++
++const box = new THREE.Box3(new THREE.Vector3(-45, 0, -22), new THREE.Vector3(42, 50, 32));
++const start = new THREE.Vector3(-36, 20, -62);
++
++/** Góc hộp xa tâm màn hình nhất theo NDC (≤ 1 là nằm trong khung). */
++function farthest(position, target, fov, aspect) {
++  const cam = new THREE.PerspectiveCamera(fov, aspect, 0.1, 3000);
++  cam.position.copy(position);
++  cam.lookAt(target);
++  cam.updateMatrixWorld();
++  let max = 0;
++  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
++    const p = new THREE.Vector3(x, y, z).project(cam);
++    max = Math.max(max, Math.abs(p.x), Math.abs(p.y));
++  }
++  return max;
++}
++
++test('màn dọc: lùi camera để cả tòa nhà nằm trong khung ở mọi cỡ điện thoại', () => {
++  const target = box.getCenter(new THREE.Vector3());
++  for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024]]) {
++    const p = fitPosition(start, target, box, 70, w / h);
++    assert.ok(farthest(p, target, 70, w / h) <= 1, `${w}x${h} vẫn bị cắt`);
++    assert.ok(p.y > 1, `${w}x${h} camera chui xuống đất`);
++  }
++});
++
++test('đã đủ xa thì giữ nguyên vị trí', () => {
++  const target = box.getCenter(new THREE.Vector3());
++  const far = new THREE.Vector3(-300, 40, -500);
++  assert.ok(fitPosition(far, target, box, 70, 0.5).distanceTo(far) < 1e-6);
++});
+-- 
+2.43.0
+

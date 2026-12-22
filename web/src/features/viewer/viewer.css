@@ -32,11 +32,16 @@
 .viewer button.viewer__room { font-weight: 600; border-color: var(--c-accent); color: var(--c-accent); text-align: center; }
 .viewer button.viewer__room:disabled { opacity: .55; cursor: progress; }
 .viewer__views h3 { margin: 8px 0 2px; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--viewer-note); }
-.viewer__title--sheet, .viewer-open { display: none; }
+.viewer__title--sheet, .viewer-open, .viewer-mode { display: none; }
 /* Điện thoại (dọc, ngang): bảng trượt từ đáy, luôn nền tối như .ui-panel ở cả hai giao diện sáng/tối.
    Dùng #ui > để thắng các luật [data-theme="dark"] .viewer trong global.css. */
 @media (max-width: 700px), (max-height: 500px) {
   .viewer-open { display: flex; }
+  /* Đổi chế độ bằng một chạm: ngay dưới logo, cùng một chỗ ở cả hai chế độ và mọi cỡ màn hình */
+  .viewer-mode { position: absolute; z-index: var(--z-hud); left: calc(16px + env(safe-area-inset-left)); top: calc(var(--top-bar) + 4px);
+    display: inline-flex; min-height: var(--touch); }
+  .viewer-mode.is-walking { border-color: var(--glass-line); background: var(--glass-solid); }
+  #ui:has(> .viewer:not(.is-folded)) > .viewer-mode { visibility: hidden; }
   #ui > .viewer { --viewer-note: var(--on-dark-2); --c-line: var(--glass-line); --c-accent: var(--red); z-index: var(--z-panel);
     top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(70dvh, calc(100dvh - var(--top-bar) - 8px)); overflow: hidden;
     padding-bottom: env(safe-area-inset-bottom); border: 1px solid var(--glass-line); border-radius: var(--r-panel) var(--r-panel) 0 0;

@@ -61,6 +61,9 @@ const TOUCH_GUIDE = `
           <p>Kéo cần tròn bên trái để đi: đẩy nhẹ đi chậm, đẩy hết cỡ đi nhanh.</p>
           <p>Vuốt lên cảnh để nhìn quanh. Chạm nút tia chớp để chạy, chạm lần nữa để đi bộ.</p>`;
 
+const WALK_NEAR = 40;   // m: đứng xa tòa nhà hơn mức này mà bấm Đi dạo thì bắt đầu ở trước sảnh, khỏi đi bộ cả quãng dài
+
+const _box = new THREE.Box3();
 const _pos = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
@@ -69,6 +72,7 @@ const _ray = new THREE.Raycaster();
  * Bảng xem model: chuyển Xoay / Đi bộ, nhảy tới các camera dựng sẵn, bật xuyên tường.
  * Máy tính: bảng gập được ở cạnh trái. Điện thoại: không chiếm chỗ trên cảnh; mở từ nút "Địa điểm" trong cột chức năng,
  * hiện thành bảng trượt từ đáy như các bảng khác (docs/UI.md 6.4).
+ * Điện thoại còn có nút "Đi dạo" / "Toàn cảnh" luôn hiện dưới logo, để không phải mở bảng mới đổi được chế độ.
  * Chỉ phát/nghe sự kiện điều hướng và camera qua bus.
  */
 export class ViewerFeature {
@@ -86,7 +90,7 @@ export class ViewerFeature {
       <div class="viewer__body">
         <div class="viewer__modes" role="group" aria-label="Chế độ">
           <button type="button" data-mode="orbit" class="is-on">Xoay quanh</button>
-          <button type="button" data-mode="walk">Đi bộ</button>
+          <button type="button" data-mode="walk">Đi dạo</button>
         </div>
         <div class="viewer__perspective" role="group" aria-label="Góc nhìn khi đi bộ" hidden>
           <button type="button" data-view="first">Góc nhìn thứ nhất</button>
@@ -133,11 +137,21 @@ export class ViewerFeature {
     this.foldBtn.addEventListener('click', () => this.fold(!this.el.classList.contains('is-folded')));
     this.btn = addFunc(uiRoot, { icon: 'map', label: 'Địa điểm', order: 1, onClick: () => this.fold(false) });
     this.btn.el.classList.add('viewer-open');
+    this.modeBtn = document.createElement('button');
+    this.modeBtn.type = 'button';
+    this.modeBtn.className = 'viewer-mode ui-pill ui-pill--sm';
+    this.modeBtn.dataset.keepClear = '';
+    this.modeBtn.addEventListener('click', () => {
+      bus.emit('ui:panel', { id: 'viewer-mode' });        // đang mở bảng (Cùng học, Xin vía…) thì đóng để thấy cảnh
+      this.setMode(this.mode === 'walk' ? 'orbit' : 'walk');
+    });
+    uiRoot.appendChild(this.modeBtn);
+    this.syncModeBtn();
     this.fold(this.narrow.matches);
     this._narrowChanged = () => this.fold(this.narrow.matches);   // xoay máy
     this.narrow.addEventListener('change', this._narrowChanged);
     this.el.querySelectorAll('[data-mode]').forEach((b) =>
-      b.addEventListener('click', () => { bus.emit('nav:mode', b.dataset.mode); if (this.narrow.matches) this.fold(true); }));
+      b.addEventListener('click', () => { this.setMode(b.dataset.mode); if (this.narrow.matches) this.fold(true); }));
     this.el.querySelectorAll('[data-view]').forEach((b) =>
       b.addEventListener('click', () => bus.emit('walk:view', b.dataset.view)));
     this.el.querySelector('.viewer__guide-close').addEventListener('click', () => { this.walkGuide.hidden = true; });
@@ -154,6 +168,7 @@ export class ViewerFeature {
         this.runSpeed.hidden = m !== 'walk';
         this.walkGuide.hidden = m !== 'walk';
         this.setHint(m);
+        this.syncModeBtn();
       }),
       bus.on('walk:viewChanged', (view) => {
         this.el.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('is-on', b.dataset.view === view));
@@ -220,6 +235,22 @@ export class ViewerFeature {
     }
   }
 
+  setMode(mode) {
+    this.ctx.bus.emit('nav:mode', mode);
+    if (mode !== 'walk') return;
+    const building = this.ctx.world.buildings.values().next().value;
+    if (!building?.cameras.Cam_Lobby) return;
+    _box.setFromObject(building.root).expandByScalar(WALK_NEAR);
+    if (!_box.containsPoint(this.ctx.engine.camera.position)) this.goTo(building, 'Cam_Lobby');
+  }
+
+  syncModeBtn() {
+    const walking = this.mode === 'walk';
+    this.modeBtn.innerHTML = `${icon(walking ? 'orbit' : 'walk')}<span>${walking ? 'Toàn cảnh' : 'Đi dạo'}</span>`;   // chuỗi cố định
+    this.modeBtn.classList.toggle('ui-pill--primary', !walking);
+    this.modeBtn.classList.toggle('is-walking', walking);
+  }
+
   fold(folded) {
     this.el.classList.toggle('is-folded', folded);
     this.foldBtn.setAttribute('aria-expanded', String(!folded));
@@ -280,5 +311,5 @@ export class ViewerFeature {
     this.ctx.bus.emit('camera:flyTo', { position: _pos.clone(), target });
   }
 
-  dispose() { this.off.forEach((f) => f()); this.narrow.removeEventListener('change', this._narrowChanged); this.btn.remove(); this.el.remove(); }
+  dispose() { this.off.forEach((f) => f()); this.narrow.removeEventListener('change', this._narrowChanged); this.btn.remove(); this.modeBtn.remove(); this.el.remove(); }
 }
