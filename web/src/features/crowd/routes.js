@@ -123,6 +123,10 @@ export const LANE = 0.35;         // đi lệch về bên phải để hai ngư�
 export const WIDE_LANE = 2.2;     // ngoài sân mỗi người lệch một khoảng khác nhau tới từng này, khỏi nối đuôi thành cụm
 const ARRIVE = 0.4;
 const PERSONAL = 1.1;             // giữ khoảng cách với người phía trước
+export const BODY_GAP = 0.6;      // m: hai người (tâm tới tâm) không lại gần nhau hơn mức này; người ngồi chiếm ít chỗ hơn
+export const SEATED_GAP = 0.4;
+const STOP_GAP = 0.85;            // bot dừng trước người chơi từng này
+const PATIENCE = 1.5;             // giây đợi người chơi tránh ra, rồi quay lại đường cũ
 const ANSWER_RANGE = 6;           // m: người chơi vẫy tay thì bot trong khoảng này chào lại
 
 const laneAt = (id, wideLane) => (NODES[id].narrow ? 0 : NODES[id].wide ? wideLane : LANE);
@@ -159,6 +163,13 @@ export class Person {
   answer(player) {
     if (this.state === 'greet' || Math.abs(player.y - this.y) >= 1) return;
     if (Math.hypot(player.x - this.x, player.z - this.z) < ANSWER_RANGE) this.greet();
+  }
+
+  /** Người chơi đang đứng chắn ngay trước mặt theo hướng đi (ux, uz). */
+  facesPlayer(player, ux, uz) {
+    if (!player || Math.abs(player.y - this.y) >= 1) return false;
+    const ox = player.x - this.x, oz = player.z - this.z;
+    return ox * ux + oz * uz > 0 && Math.hypot(ox, oz) < STOP_GAP && Math.abs(ox * uz - oz * ux) < BODY_GAP;
   }
 
   turn(dx, dz, dt) {
@@ -233,6 +244,15 @@ export class Walker extends Person {
       return;
     }
     const ux = dx / dist, uz = dz / dist;
+    if (this.facesPlayer(player, ux, uz)) {
+      if (this.waited) { this.waited = false; this.head(this.to, this.from); return; }
+      this.waited = true;
+      this.state = 'idle';
+      this.rest = 'Look';
+      this.wait = PATIENCE;
+      return;
+    }
+    this.waited = false;
     const step = Math.min(this.paceBehind(others, ux, uz) * dt, dist);
     this.x += ux * step;
     this.z += uz * step;

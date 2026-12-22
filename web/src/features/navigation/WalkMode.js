@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { damp } from '../../shared/math.js';
+import { stepAround } from '../../shared/bodies.js';
+import { outOfSeats } from '../../world/hallSeats.js';
 import { safeFloor } from '../../shared/floorSafety.js';
 import { characterClips } from '../../shared/waveClip.js';
 import { TouchControls } from './TouchControls.js';
@@ -12,6 +14,7 @@ const RADIUS = 0.35;     // bán kính "thân người"
 const STEP_UP = 0.5;     // bước lên được bậc cao tối đa
 const RUN_STEP = 0.12;   // chạy: mỗi lần di chuyển ngắn hơn chiều sâu bậc thang (0.28 m)
 const LOOK_KEYS = 1.8;   // rad/s khi xoay bằng phím mũi tên
+const CROWD_RANGE = 2;   // m: chỉ xét va chạm với bot trong khoảng này
 const WAVE_SECONDS = 2;  // đúng một lượt động tác Wave
 const THIRD_DISTANCE = 3.6;
 const THIRD_HEIGHT = 0.1;
@@ -32,6 +35,8 @@ const _cameraOffset = new THREE.Vector3();
  *  - Điện thoại: cần điều khiển để đi, vuốt cảnh để nhìn, nút chạy (TouchControls.js).
  *  - C: vẫy tay chào (bước đi thì thôi vẫy).
  *  - Va chạm: tia ngang vào mesh tòa nhà; đứng trên sàn bằng tia hướng xuống (lên được bậc ≤ 0.5 m).
+ *  - Bàn ghế giảng đường: chặn theo khối (world/hallSeats.js), đi theo lối đi.
+ *  - Bot: không đi xuyên qua, chạm vào thì trượt vòng (shared/bodies.js); lỡ đứng chồng lên thì vẫn bước ra được.
  *  - Vật liệu trong suốt (kính) không chặn, để không bị kẹt ở cửa kính. Bật "xuyên tường" để bỏ va chạm.
  */
 export class WalkMode {
@@ -233,6 +238,10 @@ export class WalkMode {
     this.floorY = y;
     this.feetY = y;
     this.position.set(x, y + this.ctx.config.WALK.eyeHeight, z);
+    if (this.leaveSeats()) {                 // góc nhìn dựng sẵn nằm giữa dãy ghế: đứng ra chỗ trống gần nhất
+      this.floorY = this.feetY = this.sampleFloor(this.position.x, this.position.z, y + STEP_UP) ?? y;
+      this.position.y = this.feetY + this.ctx.config.WALK.eyeHeight;
+    }
     cam.getWorldDirection(_fwd);
     this.facing = Math.atan2(_fwd.x, _fwd.z);
     this.updateCamera();
@@ -293,6 +302,28 @@ export class WalkMode {
     return hit;
   }
 
+  /** Đang lấn vào bàn ghế giảng đường thì đẩy ra mép; trả true nếu có đẩy. */
+  leaveSeats() {
+    if (this.noclip) return false;
+    const building = this.ctx.world.buildings.get('b1');
+    if (!building?.interiors.giangduong) return false;
+    const o = building.root.position;
+    const p = outOfSeats(this.position.x - o.x, this.feetY - o.y, this.position.z - o.z);
+    if (!p) return false;
+    this.position.x = p.x + o.x;
+    this.position.z = p.z + o.z;
+    return true;
+  }
+
+  /** Bot đứng gần, cùng tầng (CrowdFeature trả lời). Bật "xuyên tường" thì bỏ qua. */
+  nearbyPeople() {
+    let people = [];
+    if (!this.noclip) {
+      this.ctx.bus.emit('crowd:near', { x: this.position.x, y: this.feetY, z: this.position.z, range: CROWD_RANGE, reply: (list) => { people = list; } });
+    }
+    return people;
+  }
+
   update(dt) {
     if (!this.enabled) return;
     if (this.portalBusy) return;
@@ -322,10 +353,13 @@ export class WalkMode {
       const v = (running ? this.runSpeed : speed) * push;
       const steps = running ? Math.max(1, Math.ceil(v * dt / RUN_STEP)) : 1;
       const step = v * dt / steps;
+      const people = this.nearbyPeople();
       for (let i = 0; i < steps; i++) {
+        const bodyStep = stepAround(this.position, _move.x * step, _move.z * step, people);
+        const beforeX = this.position.x, beforeZ = this.position.z;
         // Thử từng trục để trượt dọc tường; khi chạy, kiểm tra từng đoạn để không bỏ qua bậc.
         for (const axis of ['x', 'z']) {
-          const comp = _move[axis] * step;
+          const comp = bodyStep[axis];
           if (Math.abs(comp) < 1e-6) continue;
           _dir.set(0, 0, 0);
           _dir[axis] = Math.sign(comp);
@@ -337,6 +371,13 @@ export class WalkMode {
             this.position[axis] += comp;
           }
         }
+        // Tường chặn mất một trục thì phần còn lại có thể đâm vào bot: bỏ bước này
+        const dxStep = this.position.x - beforeX, dzStep = this.position.z - beforeZ;
+        if (people.length && (dxStep !== bodyStep.x || dzStep !== bodyStep.z)) {
+          const ok = stepAround({ x: beforeX, z: beforeZ }, dxStep, dzStep, people);
+          if (Math.hypot(ok.x - dxStep, ok.z - dzStep) > 1e-6) { this.position.x = beforeX; this.position.z = beforeZ; }
+        }
+        this.leaveSeats();
         if (running) {
           // Chân bám đúng mặt bậc trước khi kiểm tra va chạm ở đoạn chạy tiếp theo.
           const stepFloor = safeFloor(this.sampleFloor(this.position.x, this.position.z, this.feetY + STEP_UP), this.feetY);

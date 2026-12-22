@@ -1,13 +1,12 @@
 // Bot có việc riêng, ở yên một chỗ: giảng viên, sinh viên trong giảng đường, người đợi thang, gọi điện... – thuần toán như routes.js.
+import { AISLE, FAN } from '../../world/hallSeats.js';
 import { FLOOR2, FLOOR3, HALL, Person, arm, toLocal } from './routes.js';
 
-// Quạt giảng đường, chép từ blender/buildings/b1/b1/auditorium.py (tâm C, góc trục th0, bán kính hàng ghế đầu, góc hai mép
-// từng hàng). Đổi footprint hay hàng ghế bên Blender thì sửa lại.
-const FAN = { x: -3.375, z: 22.416, axis: 1.5137, row0: 15.03, stage: 12.35 };
+// Quạt giảng đường, chép từ blender/buildings/b1/b1/auditorium.py (góc hai mép từng hàng; tâm, trục, lối đi ở
+// world/hallSeats.js). Đổi footprint hay hàng ghế bên Blender thì sửa lại.
 const SPAN = [0.372, 0.398, 0.421, 0.442, 0.46, 0.477, 0.491, 0.505];
 // Hai tường bên là đường thẳng: ở bán kính r, tường lệch khỏi trục một góc EDGE.angle − asin(EDGE.offset / r)
 const EDGE = { angle: 0.7776, offset: 5.93 };
-const AISLE = 13 * Math.PI / 180;
 export const ROWS = SPAN.length;
 
 const fan = (r, angle) => ({ x: FAN.x + r * Math.cos(FAN.axis + angle), z: FAN.z - r * Math.sin(FAN.axis + angle) });
@@ -137,7 +136,7 @@ export class Performer extends Person {
   /** Đang ngồi thì không tự chào người đi ngang; người chơi vẫy tay trước thì vẫy lại. */
   update(dt, _others, player = null) {
     this.greetAgain -= dt;
-    if (this.state === 'walk') { this.step(dt); return; }
+    if (this.state === 'walk') { this.step(dt, player); return; }
     this.wait -= dt;
     if (this.state === 'greet') {
       if (player && !this.seated) this.turn(player.x - this.x, player.z - this.z, dt);
@@ -155,10 +154,11 @@ export class Performer extends Person {
     }
   }
 
-  step(dt) {
+  step(dt, player) {
     const goal = this.path[this.place];
     const dx = goal.x - this.x, dz = goal.z - this.z, dist = Math.hypot(dx, dz);
     if (dist < 0.05) { this.state = 'act'; this.look(); return; }
+    if (this.facesPlayer(player, dx / dist, dz / dist)) return;      // đợi người chơi tránh ra
     const step = Math.min(this.speed * dt, dist);
     this.x += dx / dist * step;
     this.z += dz / dist * step;

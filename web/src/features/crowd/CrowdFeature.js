@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { h } from '../../ui/dom.js';
 import { Anchor3D } from '../../ui/components/Anchor3D.js';
-import { FLOOR2, FLOOR3, Walker } from './routes.js';
+import { BODY_GAP, FLOOR2, FLOOR3, SEATED_GAP, Walker } from './routes.js';
 import { CAST, Performer, audience, inHall } from './activities.js';
 import { CrowdModel, OUTFITS } from './character.js';
 import './crowd.css';
@@ -37,9 +37,10 @@ async function loadSimplifier() {
  * Sinh viên mô phỏng (bot) ở sân, sảnh, tầng 2–3 và giảng đường, chạy hoàn toàn trên trình duyệt: mỗi máy thấy một nhóm khác nhau.
  * Người đi lại: routes.js; người có việc riêng (giảng bài, tự học...): activities.js; động tác: poses.js; model: character.js.
  * Cả đám đông vẽ bằng vài lệnh (character.js) nên thêm bot gần như không tốn thêm lệnh vẽ.
- * Bot đi xuyên qua nhau và qua người chơi (không va chạm), nhưng dừng lại
- * vẫy tay khi người chơi tới gần hoặc vẫy tay trước. Số lượng: CONFIG.CROWD.
- * Nghe: 'world:ready', 'walk:state', 'walk:waved'. Phát: 'walk:locate'.
+ * Người chơi và bot không đi xuyên qua nhau: người chơi hỏi chỗ đứng của bot gần đó qua 'crowd:near' (WalkMode.js), bot thì
+ * dừng trước mặt người chơi rồi quay lại (routes.js). Bot với bot vẫn đi xuyên qua nhau.
+ * Bot dừng lại vẫy tay khi người chơi tới gần hoặc vẫy tay trước. Số lượng: CONFIG.CROWD.
+ * Nghe: 'world:ready', 'walk:state', 'walk:waved', 'crowd:near'. Phát: 'walk:locate'.
  */
 export class CrowdFeature {
   init(ctx) {
@@ -51,6 +52,7 @@ export class CrowdFeature {
     this.off = [
       ctx.bus.on('world:ready', () => this.load().catch((error) => console.warn('Không tạo được bot:', error))),
       ctx.bus.on('walk:state', ({ active }) => { this.walking = active; }),
+      ctx.bus.on('crowd:near', ({ x, y, z, range, reply }) => reply(this.near(x, y, z, range))),
       ctx.bus.on('walk:waved', () => {
         const player = this.player();
         if (player) this.bots.forEach(({ person, visible }) => { if (visible) person.answer(player); });
@@ -99,6 +101,14 @@ export class CrowdFeature {
     this.ctx.bus.emit('walk:locate', (eye, feetY) => { at = { x: eye.x, y: feetY, z: eye.z }; });
     if (at) { at.x -= this.building.root.position.x; at.z -= this.building.root.position.z; }
     return at;
+  }
+
+  /** Bot đang hiện, cùng tầng, trong khoảng range (m) quanh điểm (x, z) của thế giới; y = độ cao chân. */
+  near(x, y, z, range) {
+    if (!this.bots.length) return [];
+    const o = this.building.root.position;
+    return this.bots.filter(({ person: p, visible }) => visible && Math.abs(o.y + p.y - y) < 1 && Math.hypot(o.x + p.x - x, o.z + p.z - z) < range)
+      .map(({ person: p }) => ({ x: o.x + p.x, z: o.z + p.z, gap: p.seated ? SEATED_GAP : BODY_GAP }));
   }
 
   /** Khu nào đang có thể nhìn thấy (camera đã đổi về toạ độ tòa nhà). */
