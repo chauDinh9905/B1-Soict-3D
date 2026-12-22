@@ -150,7 +150,9 @@ Cao 46 px, bo `--r-pill`, lề ngang 28 px, chữ 13 px / 900 / HOA / `.14em`.
 Cách mép phải 14 px, các mục cách nhau 14 px, mỗi mục là nút tròn 44 px + nhãn 11 px (có bóng chữ đen để đọc trên nền 3D).
 **Huy hiệu số** (`ui-badge`): nền vàng, chữ xanh đen, 11 px / 900, rộng tối thiểu 20 px, bo 10 px, đặt góc trên phải của nút tròn, `z-index` cao hơn nút.
 
-**Nút đổi chế độ** (`viewer-mode`): trên điện thoại luôn hiện ngay dưới logo, "Đi dạo" khi đang xoay quanh và "Toàn cảnh" khi đang đi dạo. Không giấu chức năng này trong bảng "Địa điểm". Bên cạnh là nút **Bản đồ** (`minimap`), thu gọn sẵn, chạm để mở bản đồ nhỏ.
+**Nút đổi chế độ** (`viewer-mode`): trên điện thoại luôn hiện ngay dưới logo, "Đi dạo" khi đang xoay quanh và "Toàn cảnh" khi đang đi dạo. Không giấu chức năng này trong bảng "Địa điểm". Bên cạnh là nút **Bản đồ** (`minimap`), thu gọn sẵn, chạm để mở bản đồ nhỏ (màn ngang: ở góc phải). Khi đi dạo, không đặt gì lâu dài ở 1/3 giữa màn hình theo chiều ngang, trừ hàng nút ở đáy và thanh trên cùng: đó là hướng người chơi đang nhìn.
+
+**Đi dạo ở màn ngang:** cột / hàng chức năng gom thành một nút "Chức năng" cạnh nút chạy; chạm để bung, chọn xong hoặc chạm ra ngoài thì gom lại. Đang chạy đồng hồ Cùng học thì nút này hiện giờ còn lại.
 
 ### 5.7 Nhãn gắn vào vật trong cảnh (pin)
 Viên thuốc nền `rgb(0 51 102 / .92)`, viền trắng `.25`, chữ 12 px / 700; dây trắng 1 px dài 22 px; chấm vàng 11 px có vòng `0 0 0 5px rgb(229 156 10 / .3)`. Đặt **phía trên** vật, không đè lên chữ hoặc logo của vật. Dùng cho quầy lễ tân, bảng môn, góc học, tin thất lạc (qua `Anchor3D`).

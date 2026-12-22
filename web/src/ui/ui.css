@@ -39,6 +39,7 @@
 #ui > .ui-funcs { pointer-events: none; }
 .ui-funcs .ui-nav__item { font-variant-numeric: tabular-nums; pointer-events: auto; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
 .ui-funcs .ui-nav__ring { background: var(--glass-solid); }
+.ui-funcs .ui-funcs__more { display: none; order: 999; }
 
 /* ---------- 5.4 Nút pill. Mỗi màn hình chỉ MỘT nút --primary ---------- */
 .ui-pill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 28px;
