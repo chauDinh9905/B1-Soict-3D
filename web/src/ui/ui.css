@@ -110,9 +110,10 @@
     background: radial-gradient(ellipse 100% 55% at 100% 62%, rgb(2 10 28 / .72), transparent); }
   .ui-nav { gap: 0; justify-content: space-around; padding: 0 8px; }
   .ui-nav__item { width: auto; flex: 1 1 0; max-width: 82px; font-size: 11px; }
-  .ui-funcs { left: auto; right: calc(14px + env(safe-area-inset-right)); top: 60%; bottom: auto; transform: translateY(-50%);
-    flex-direction: column; justify-content: flex-start; gap: 10px; padding: 0; }
-  .ui-funcs .ui-nav__item { flex: none; gap: 5px; }
+  /* Bám đáy và co khoảng cách theo chiều cao: đủ 6 nút vẫn không tràn trên máy thấp hoặc khi thanh địa chỉ đang hiện */
+  .ui-funcs { left: auto; right: calc(14px + env(safe-area-inset-right)); top: auto; bottom: calc(clamp(8px, 5dvh, 64px) + env(safe-area-inset-bottom));
+    flex-direction: column; justify-content: flex-start; gap: clamp(2px, 1.6dvh, 12px); padding: 0; }
+  .ui-funcs .ui-nav__item { flex: none; gap: clamp(1px, .7dvh, 5px); }
   .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
   .ui-funcs .ui-nav__item > span:last-child { padding: 2px 7px; border-radius: var(--r-pill); background: var(--glass-solid); text-shadow: none; }
   .ui-panel { background: var(--glass-sheet); top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(70dvh, calc(100dvh - var(--top-bar) - 8px));
@@ -125,7 +126,7 @@
 @media (max-height: 500px) {
   .ui-funcs { left: 0; right: 0; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none;
     flex-direction: row; justify-content: center; gap: 0; }
-  .ui-funcs .ui-nav__item { flex: none; width: 60px; gap: 4px; font-size: 11px; }
+  .ui-funcs .ui-nav__item { flex: 0 1 60px; min-width: 0; gap: 4px; font-size: 11px; }
   .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
   .ui-funcs .ui-nav__item > span:last-child { padding: 2px 5px; border-radius: var(--r-pill); background: var(--glass-solid); text-shadow: none; white-space: nowrap; }
   #ui > :is(.ui-panel, .lost-panel) { background: var(--glass-sheet); top: 0; right: 0; bottom: 0; left: auto; width: min(380px, 60%); max-height: none;

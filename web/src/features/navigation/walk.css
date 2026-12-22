@@ -25,7 +25,9 @@
 .walk-touch__hint[hidden] { display: none; }
 /* Báo "đang tải khu vực" nằm trên cần điều khiển; hàng nút chức năng (màn ngang) thu lại để chừa chỗ hai bên */
 .walk-touch:not([hidden]) ~ .walk-portal-error { bottom: calc(208px + env(safe-area-inset-bottom)); }
-#ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 6px; }
+@media (min-width: 701px) and (min-height: 501px) {
+  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 6px; }
+}
 
 /* Máy tính bảng: bảng xem model dừng phía trên cần. Điện thoại: đang mở bảng đó thì cất cần. */
 @media (min-width: 701px) and (min-height: 501px) {
@@ -41,11 +43,15 @@
   #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 0; }
   #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > .walk-touch { display: none; }
 }
+/* Màn ngang hẹp: cần nhỏ lại, hàng nút nằm gọn giữa cần và nút chạy */
+@media (max-width: 760px) and (max-height: 500px) {
+  .walk-touch__stick { width: 112px; height: 112px; bottom: calc(24px + env(safe-area-inset-bottom)); }
+  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { left: calc(140px + env(safe-area-inset-left)); right: calc(96px + env(safe-area-inset-right)); padding: 0; }
+}
 @media (max-width: 700px) and (min-height: 501px) {
   .walk-touch__hint { bottom: calc(20px + env(safe-area-inset-bottom)); }
   /* Đứng bên trái cột nút chức năng: cột đó dài tới gần đáy trên máy nhỏ */
   .walk-touch__run { right: calc(84px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); }
-  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 10px; }
   #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > .walk-touch,
   body:has(> .auth-panel:not([hidden])) .walk-touch { display: none; }
 }

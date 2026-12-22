@@ -33,7 +33,7 @@ export class HomeFeature {
       <div class="home__shade" aria-hidden="true"></div>
       <section class="home__content" aria-labelledby="home-title">
         <p class="home__eyebrow">ĐẠI HỌC BÁCH KHOA HÀ NỘI · NHÀ B1</p>
-        <h1 id="home-title">Bách Khoa<br><em>không khoảng cách</em></h1>
+        <h1 id="home-title">Bách Khoa <br><em>không khoảng cách</em></h1>
         <p class="home__intro">Dạo quanh B1, ngồi chạy deadline cùng hội bạn, “xin vía” qua môn hay đăng tin tìm đồ thất lạc — tất cả trong một không gian 3D thu nhỏ.</p>
         <div class="home__cta">
           <button class="home__primary" type="button" data-action="tour">Vào tham quan</button>

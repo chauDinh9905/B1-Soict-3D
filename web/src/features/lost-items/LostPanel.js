@@ -275,7 +275,7 @@ export class LostPanel {
         : 'Chưa chọn. Bấm "Chọn trên model", hoặc đi bộ tới chỗ đó rồi bấm "Chỗ tôi đang đứng".';
     this.pickBtn.textContent = this.picking ? 'Đang chọn… (bấm để hủy)' : 'Chọn trên model';
     this.pickBtn.disabled = this.host.navMode === 'walk';          // đi bộ khóa chuột vào màn hình, không bấm chọn điểm được
-    this.pickBtn.title = this.pickBtn.disabled ? 'Đang ở chế độ Đi bộ: dùng "Chỗ tôi đang đứng"' : '';
+    this.pickBtn.title = this.pickBtn.disabled ? 'Đang ở chế độ Đi dạo: dùng "Chỗ tôi đang đứng"' : '';
   }
 
   togglePick() {
@@ -295,7 +295,7 @@ export class LostPanel {
   stand() {
     this.stopPicking();
     const p = this.host.standHere();
-    if (!p) return this.say('Chuyển sang chế độ Đi bộ (bảng "Xem model B1"), đứng đúng chỗ để đồ rồi bấm lại.');
+    if (!p) return this.say('Chuyển sang chế độ Đi dạo (bảng "Xem model B1"), đứng đúng chỗ để đồ rồi bấm lại.');
     this.place = p;
     this.syncPlace();
   }
