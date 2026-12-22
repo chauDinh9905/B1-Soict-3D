@@ -14,6 +14,7 @@
  *   walk:runSpeed number            tốc độ chạy khi giữ Shift (m/s)
  *   walk:wave                      người chơi muốn vẫy tay (nút trong bảng xem model)   walk:waved  vừa bắt đầu vẫy
  *   walk:locate (reply)            hỏi chỗ người chơi đứng: NavigationFeature gọi reply(eyePosition, feetY)
+ *   crowd:near {x,y,z,range,reply}  hỏi bot đứng gần: CrowdFeature gọi reply([{x,z,gap}]) để người chơi không đi xuyên qua
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   auth:open                      (feature khác xin mở form đăng nhập; AuthFeature nghe)
  *   rt:status 'connected'|'disconnected'  (trạng thái websocket)
