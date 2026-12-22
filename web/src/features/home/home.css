@@ -157,12 +157,13 @@
 :root[data-theme="light"] .home-login__error, :root[data-theme="light"] .home-register__error, :root[data-theme="light"] .home-email__error { color: #a6192f !important; }
 
 @media (max-width: 700px) {
-  .home-header { padding: 16px; }
+  .home-header { padding: calc(16px + env(safe-area-inset-top)) 16px 16px; }
   .home-brand img { width: clamp(104px, 26vw, 140px); }
   .home-header__actions { gap: 6px; }
   .home-header__actions button { min-height: 44px; padding: 0 10px; font-size: 12px; }
   .home-header__theme { width: 44px; }
-  .home__content { margin-top: clamp(86px, 12vh, 124px); }
+  .home__content { margin-top: calc(clamp(86px, 12vh, 124px) + env(safe-area-inset-top)); }
+  :root[data-theme="light"] .home__secondary { background: rgb(255 255 255 / .88); }
   .home__eyebrow { font-size: 10px; letter-spacing: .2em; }
   .home h1 { font-size: clamp(34px, 7.2vw, 50px); }
   .home__intro { font-size: 15px; margin: 18px 0 22px; }
@@ -188,4 +189,21 @@
   .home__cta button { transition: none; }
   .home__primary { animation: none; }
   .home__building::after { transition: none; }
+}
+
+/* Đang trong cảnh 3D trên điện thoại: hai nút tròn gọn, nền đặc để đọc được trên tường trắng lẫn trời tối */
+@media (max-width: 700px), (max-height: 500px) {
+  .home[hidden] ~ .home-header { padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right));
+    padding-top: calc(14px + env(safe-area-inset-top)); pointer-events: none; }
+  .home[hidden] ~ .home-header button { pointer-events: auto; }
+  .home[hidden] ~ .home-header .home-header__actions button { width: var(--touch); padding: 0; border-color: var(--glass-line); background: var(--glass-solid); color: #fff; }
+  .home[hidden] ~ .home-header .auth-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-height: 500px) {
+  body:has(#ui > :is(.ui-panel, .lost-panel):not([hidden]), #ui > .viewer:not(.is-folded)) .home-header__actions { visibility: hidden; }
+}
+/* Nhãn icon trang chủ trên điện thoại nằm đè lên ảnh tòa nhà: cho nền riêng để đọc được */
+@media (max-width: 700px) {
+  .home__nav button > span:last-child { padding: 2px 8px; border-radius: var(--r-pill); background: rgb(4 14 34 / .6); }
+  :root[data-theme="light"] .home__nav button > span:last-child { background: rgb(255 255 255 / .85); }
 }

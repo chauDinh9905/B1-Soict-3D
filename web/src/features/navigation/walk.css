@@ -1,2 +1,54 @@
 .walk-portal-error { position: fixed; z-index: 200; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 12px; border-radius: 10px; background: #142542; color: #fff; box-shadow: 0 6px 20px #0008; font: 14px/1.4 sans-serif; }
 .walk-portal-error button { margin-left: 8px; padding: 6px 10px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+
+/* Điều khiển bằng ngón tay (TouchControls.js) – số đo ở docs/UI.md 5.8. Khung ngoài không chặn vuốt trên cảnh 3D. */
+#ui > .walk-touch { pointer-events: none; }
+.walk-touch { position: absolute; inset: 0; z-index: var(--z-hud); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.walk-touch[hidden] { display: none; }
+.walk-touch__stick { position: absolute; left: calc(34px + env(safe-area-inset-left)); bottom: calc(60px + env(safe-area-inset-bottom));
+  width: 132px; height: 132px; border-radius: var(--r-round); border: 1.5px solid color-mix(in srgb, white 42%, transparent);
+  background: linear-gradient(color-mix(in srgb, white 4%, transparent), color-mix(in srgb, white 13%, transparent)),
+    color-mix(in srgb, var(--dark) 30%, transparent);
+  color: white; pointer-events: auto; touch-action: none; }
+.walk-touch__knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: var(--r-round);
+  background: white; box-shadow: 0 0 0 6px color-mix(in srgb, var(--gold) 45%, transparent); transition: translate .12s; }
+.walk-touch__stick.is-held .walk-touch__knob { transition: none; }
+.walk-touch__arrow { position: absolute; inset: 0; display: flex; justify-content: center; padding-top: 3px; opacity: .75; }
+.walk-touch__arrow.is-right { rotate: 90deg; }
+.walk-touch__arrow.is-down { rotate: 180deg; }
+.walk-touch__arrow.is-left { rotate: 270deg; }
+.walk-touch__run { position: absolute; right: calc(34px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom));
+  background: var(--glass-solid); pointer-events: auto; touch-action: manipulation; }
+.walk-touch__run[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 25%, transparent); }
+.walk-touch__hint { position: absolute; left: 0; right: 0; bottom: var(--bottom-controls); margin: 0; color: white;
+  text-shadow: 0 1px 3px var(--dark), 0 0 8px var(--dark); }
+.walk-touch__hint[hidden] { display: none; }
+/* Báo "đang tải khu vực" nằm trên cần điều khiển; hàng nút chức năng (màn ngang) thu lại để chừa chỗ hai bên */
+.walk-touch:not([hidden]) ~ .walk-portal-error { bottom: calc(208px + env(safe-area-inset-bottom)); }
+#ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 6px; }
+
+/* Máy tính bảng: bảng xem model dừng phía trên cần. Điện thoại: đang mở bảng đó thì cất cần. */
+@media (min-width: 701px) and (min-height: 501px) {
+  #ui:has(> .walk-touch:not([hidden])) > .viewer { max-height: calc(100% - var(--top-bar) - 224px - env(safe-area-inset-bottom)); }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  #ui:has(> .viewer:not(.is-folded)) > .walk-touch { display: none; }
+}
+@media (max-height: 500px) {
+  .walk-touch__stick { left: calc(20px + env(safe-area-inset-left)); bottom: calc(36px + env(safe-area-inset-bottom)); }
+  .walk-touch__run { right: calc(24px + env(safe-area-inset-right)); }
+  .walk-touch__hint { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 0; }
+  #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > .walk-touch { display: none; }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  .walk-touch__hint { bottom: calc(20px + env(safe-area-inset-bottom)); }
+  /* Đứng bên trái cột nút chức năng: cột đó dài tới gần đáy trên máy nhỏ */
+  .walk-touch__run { right: calc(84px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); }
+  #ui:has(> .walk-touch:not([hidden])) > .ui-funcs { gap: 10px; }
+  #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > .walk-touch,
+  body:has(> .auth-panel:not([hidden])) .walk-touch { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk-touch__knob { transition: none; }
+}

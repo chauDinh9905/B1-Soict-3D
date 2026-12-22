@@ -110,14 +110,27 @@
     background: radial-gradient(ellipse 100% 55% at 100% 62%, rgb(2 10 28 / .72), transparent); }
   .ui-nav { gap: 0; justify-content: space-around; padding: 0 8px; }
   .ui-nav__item { width: auto; flex: 1 1 0; max-width: 82px; font-size: 11px; }
-  .ui-funcs { left: auto; right: calc(14px + env(safe-area-inset-right)); top: 62%; bottom: auto; transform: translateY(-50%);
-    flex-direction: column; justify-content: flex-start; gap: 14px; padding: 0; }
+  .ui-funcs { left: auto; right: calc(14px + env(safe-area-inset-right)); top: 60%; bottom: auto; transform: translateY(-50%);
+    flex-direction: column; justify-content: flex-start; gap: 10px; padding: 0; }
   .ui-funcs .ui-nav__item { flex: none; gap: 5px; }
   .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
-  .ui-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(70dvh, calc(100dvh - var(--top-bar) - 8px));
+  .ui-funcs .ui-nav__item > span:last-child { padding: 2px 7px; border-radius: var(--r-pill); background: var(--glass-solid); text-shadow: none; }
+  .ui-panel { background: var(--glass-sheet); top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(70dvh, calc(100dvh - var(--top-bar) - 8px));
     border-radius: var(--r-panel) var(--r-panel) 0 0; padding-bottom: env(safe-area-inset-bottom); }
   #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > :is(.viewer, .ui-funcs),
   body:has(> .auth-panel:not([hidden])) #ui > :is(.viewer, .ui-funcs) { visibility: hidden; }
+}
+
+/* Điện thoại nằm ngang: hàng nút thấp, hẹp để chừa chỗ hai ngón cái; bảng cao hết màn, đè lên thanh trên cùng */
+@media (max-height: 500px) {
+  .ui-funcs { left: 0; right: 0; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none;
+    flex-direction: row; justify-content: center; gap: 0; }
+  .ui-funcs .ui-nav__item { flex: none; width: 60px; gap: 4px; font-size: 11px; }
+  .ui-funcs .ui-nav__ring { width: var(--touch); height: var(--touch); }
+  .ui-funcs .ui-nav__item > span:last-child { padding: 2px 5px; border-radius: var(--r-pill); background: var(--glass-solid); text-shadow: none; white-space: nowrap; }
+  #ui > :is(.ui-panel, .lost-panel) { background: var(--glass-sheet); top: 0; right: 0; bottom: 0; left: auto; width: min(380px, 60%); max-height: none;
+    padding-right: env(safe-area-inset-right); border-radius: var(--r-panel) 0 0 var(--r-panel); }
+  #ui:has(> :is(.ui-panel, .panel, .lost-panel):not([hidden])) > .ui-funcs { visibility: hidden; }
 }
 
 :where(.ui-nav__item, .ui-pill, .ui-round, .ui-side__item, .ui-pin__label):focus-visible {

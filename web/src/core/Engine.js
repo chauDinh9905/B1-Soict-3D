@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 
+const PORTRAIT_FOV = 70;   // fov là góc DỌC: khung điện thoại dựng đứng cần góc lớn hơn, không thì bề ngang nhìn rất hẹp
+
 /** Renderer + scene + camera + vòng lặp. Không chứa gì riêng của dự án. */
 export class Engine {
   constructor(container, cam) {
     this.container = container;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(cam.fov, 1, cam.near, cam.far);
+    this.fov = cam.fov;
     this.camera.position.set(...cam.start);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -26,6 +29,7 @@ export class Engine {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
+    this.camera.fov = w / h < 0.8 ? PORTRAIT_FOV : this.fov;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }

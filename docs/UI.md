@@ -231,9 +231,9 @@ Góc mobile trong sảnh: lấy `Cam_SanhEntry`, hạ độ cao mắt về 2,4 m
 |---|---|---|---|
 | 1 | `tokens.css`, `fonts.css`, `ui.css`, `icons.js`; thay biến cũ trong `global.css` | Nam, **Ninh duyệt** | **Đã làm** (nhánh `feature/ui-tokens`). Xem thử: `/ui-kit.html` khi `npm run dev`. Biến cũ `--c-*` còn là bí danh tạm |
 | 2 | Đổi `study`, `via` sang bảng kính tối + hàng icon | Nam | Hiện là bảng trắng, chiếm góc |
-| 3 | Đổi `viewer` (bảng "Xem model") | Nam | Gom vào icon "Đi dạo" / "Giảng đường" thay cho bảng dài bên trái |
+| 3 | Đổi `viewer` (bảng "Xem model") | Nam | Gom vào icon "Đi dạo" / "Giảng đường" thay cho bảng dài bên trái. **Điện thoại: đã làm** (nút Địa điểm trong cột phải, bảng trượt từ đáy); máy tính vẫn là bảng bên trái |
 | 4 | Trang chủ (landing) + `applyDusk` | Nam | Hiện web mở thẳng vào cảnh 3D, chưa có trang chủ |
-| 5 | Cần điều khiển, vòng đích | **Toàn** | Hiện trong code **chưa có xử lý cảm ứng nào**, điện thoại chưa đi được |
+| 5 | Cần điều khiển, vòng đích | **Toàn** | **Đã làm cần, nút chạy, vuốt để nhìn** (`features/navigation/TouchControls.js`). Vòng đích (chạm sàn để tới đó) chưa làm, chờ chốt mục 10.2 |
 | 6 | Pin gắn vật (lễ tân, bảng môn, góc học, tin thất lạc) | Ninh | Qua `Anchor3D` |
 | 7 | Mẫu máy tính khi đang tham quan + mẫu bảng chức năng | cần dựng mẫu, rồi duyệt | Mục 6.3, 6.4 |
 

@@ -3,6 +3,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { damp } from '../../shared/math.js';
 import { safeFloor } from '../../shared/floorSafety.js';
 import { characterClips } from '../../shared/waveClip.js';
+import { TouchControls } from './TouchControls.js';
 import './walk.css';
 
 // Đồ nội thất / chi tiết nhỏ: không chặn đường, không đứng lên được (tránh kẹt giữa dãy ghế).
@@ -28,6 +29,7 @@ const _cameraOffset = new THREE.Vector3();
  * Đi bộ góc nhìn thứ nhất.
  *  - Click vào màn hình để khóa chuột, rê chuột để nhìn; Esc để thả chuột.
  *  - W/A/S/D (hoặc di chuyển), Shift chạy, mũi tên ←/→/↑/↓ để xoay khi chưa khóa chuột.
+ *  - Điện thoại: cần điều khiển để đi, vuốt cảnh để nhìn, nút chạy (TouchControls.js).
  *  - C: vẫy tay chào (bước đi thì thôi vẫy).
  *  - Va chạm: tia ngang vào mesh tòa nhà; đứng trên sàn bằng tia hướng xuống (lên được bậc ≤ 0.5 m).
  *  - Vật liệu trong suốt (kính) không chặn, để không bị kẹt ở cửa kính. Bật "xuyên tường" để bỏ va chạm.
@@ -57,10 +59,12 @@ export class WalkMode {
     this.canvas = ctx.engine.renderer.domElement;
     this._onKey = (e) => this.onKey(e, true);
     this._onKeyUp = (e) => this.onKey(e, false);
-    this._onClick = () => { if (this.enabled && !this.controls.isLocked) this.controls.lock(); };
+    this.touch = new TouchControls({ canvas: this.canvas, uiRoot: ctx.uiRoot, onLook: (yaw, pitch) => this.look(yaw, pitch) });
+    this._onClick = () => { if (this.enabled && !this.touch.usingTouch && !this.controls.isLocked) this.controls.lock(); };
     this._onBlur = () => this.keys.clear();
     const reset = () => { this.solids = null; };                       // dựng lại khi có model mới
     this.offs = [ctx.bus.on('building:loaded', reset), ctx.bus.on('interior:loaded', reset), ctx.bus.on('area:unloaded', reset),
+      ctx.bus.on('ui:panel', () => this.touch.release()),
       ctx.bus.on('area:failed', ({ buildingId, id }) => { this.failedArea = { buildingId, id }; if (this.floorNotice) this.showFloorNotice(true); }),
       ctx.bus.on('area:groupReady', () => { this.failedArea = null; if (this.floorNotice) this.showFloorNotice(true); })];
   }
@@ -119,6 +123,7 @@ export class WalkMode {
     window.addEventListener('keyup', this._onKeyUp);
     window.addEventListener('blur', this._onBlur);
     this.canvas.addEventListener('click', this._onClick);
+    this.touch.enable();
     this.ctx.bus.emit('walk:state', { active: true });
   }
 
@@ -133,6 +138,7 @@ export class WalkMode {
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('blur', this._onBlur);
     this.canvas.removeEventListener('click', this._onClick);
+    this.touch.disable();
     if (this.avatar) this.avatar.visible = false;
     this.ctx.engine.camera.position.copy(this.position);
     this.ctx.bus.emit('walk:state', { active: false });
@@ -259,6 +265,15 @@ export class WalkMode {
     if (down) this.keys.add(k); else this.keys.delete(k);
   }
 
+  /** Xoay hướng nhìn thêm (yaw, pitch) rad, không ngửa/cúi quá đỉnh đầu. */
+  look(yaw, pitch) {
+    const cam = this.ctx.engine.camera;
+    _euler.setFromQuaternion(cam.quaternion);
+    _euler.y += yaw;
+    _euler.x = THREE.MathUtils.clamp(_euler.x + pitch, -1.45, 1.45);
+    cam.quaternion.setFromEuler(_euler);
+  }
+
   /** Có vật cản theo hướng dir (đã chuẩn hóa) trong khoảng dist ở hai độ cao (đầu gối, ngực)? */
   blocked(pos, dir, dist) {
     const solids = this.solidList;
@@ -287,27 +302,23 @@ export class WalkMode {
     // Xoay bằng phím mũi tên (khi chưa khóa chuột, hoặc máy không hỗ trợ khóa chuột)
     const turn = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);
     const tilt = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
-    if (turn || tilt) {
-      _euler.setFromQuaternion(cam.quaternion);
-      _euler.y += turn * LOOK_KEYS * dt;
-      _euler.x = THREE.MathUtils.clamp(_euler.x + tilt * LOOK_KEYS * dt, -1.45, 1.45);
-      cam.quaternion.setFromEuler(_euler);
-    }
+    if (turn || tilt) this.look(turn * LOOK_KEYS * dt, tilt * LOOK_KEYS * dt);
 
     // Hướng đi: theo hướng nhìn, chiếu xuống mặt phẳng ngang
     cam.getWorldDirection(_fwd);
     _fwd.y = 0;
     _fwd.normalize();
     _right.crossVectors(_fwd, cam.up).normalize();
-    const f = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
-    const r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+    const f = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0) + this.touch.move.y;
+    const r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + this.touch.move.x;
+    const push = Math.min(1, Math.hypot(f, r));   // phím: 1; cần điều khiển: đẩy nhẹ thì đi chậm
     const startX = this.position.x;
     const startZ = this.position.z;
     let waitingForFloor = false;
-    const running = k.has('ShiftLeft') || k.has('ShiftRight');
+    const running = k.has('ShiftLeft') || k.has('ShiftRight') || this.touch.running;
     if (f || r) {
       _move.set(0, 0, 0).addScaledVector(_fwd, f).addScaledVector(_right, r).normalize();
-      const v = running ? this.runSpeed : speed;
+      const v = (running ? this.runSpeed : speed) * push;
       const steps = running ? Math.max(1, Math.ceil(v * dt / RUN_STEP)) : 1;
       const step = v * dt / steps;
       for (let i = 0; i < steps; i++) {
@@ -351,7 +362,7 @@ export class WalkMode {
     this.syncAvatar();
     this.waveLeft = moved ? 0 : Math.max(0, this.waveLeft - dt);
     this.playAction(moved ? (running ? 'Run' : 'Walk') : this.waveLeft > 0 ? 'Wave' : 'Idle');
-    this.mixer?.update(dt);
+    this.mixer?.update(moved ? dt * push : dt);   // chân bước đúng nhịp khi đi chậm
   }
 
   async checkPortal() {
@@ -370,6 +381,7 @@ export class WalkMode {
           if (this.portalLocked) continue;
           this.portalBusy = true;
           this.keys.clear();
+          this.touch.release();
           const loadingTimer = setTimeout(() => this.showPortalLoading(true), 120);
           try {
             await loader.ensureGroup(portal.targetArea);
@@ -461,6 +473,7 @@ export class WalkMode {
     this.floorNotice?.remove();
     this.offs.forEach((f) => f());
     this.disable();
+    this.touch.dispose();
     this.controls.dispose();
     if (this.avatar) {
       this.mixer?.stopAllAction();
