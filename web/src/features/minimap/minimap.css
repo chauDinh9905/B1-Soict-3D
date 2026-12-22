@@ -21,6 +21,17 @@
   border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid white; }
 .minimap__dot.is-out { opacity: .55; }
 
+/* Điện thoại: nút "Bản đồ" cạnh nút đổi chế độ dưới logo, mặc định thu gọn; chạm thì bản đồ mở ngay bên dưới */
 @media (max-width: 700px), (max-height: 500px) {
-  .minimap { display: none; }
+  .minimap { --map: min(148px, calc(100dvh - var(--top-bar) - 140px)); right: auto; bottom: auto; width: auto; justify-items: start; pointer-events: none;
+    left: calc(16px + 140px + 8px + env(safe-area-inset-left)); top: calc(var(--top-bar) + 4px); }
+  #ui > .minimap { pointer-events: none; }
+  .minimap > * { pointer-events: auto; }
+  .minimap__toggle { min-height: var(--touch); padding: 0 16px; }
+  .minimap__toggle[aria-expanded="true"] { border-color: var(--gold); color: var(--gold); }
+  .minimap__stage { width: var(--map); }
+  #ui:has(> .viewer:not(.is-folded)) > .minimap { display: none; }
+}
+@media (max-width: 700px) and (min-height: 501px) {        /* màn dọc: bản đồ mở ra sát mép trái, chừa cột nút bên phải */
+  .minimap__stage { margin-left: -148px; }
 }

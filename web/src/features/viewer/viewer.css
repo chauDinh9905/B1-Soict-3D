@@ -39,7 +39,7 @@
   .viewer-open { display: flex; }
   /* Đổi chế độ bằng một chạm: ngay dưới logo, cùng một chỗ ở cả hai chế độ và mọi cỡ màn hình */
   .viewer-mode { position: absolute; z-index: var(--z-hud); left: calc(16px + env(safe-area-inset-left)); top: calc(var(--top-bar) + 4px);
-    display: inline-flex; min-height: var(--touch); }
+    display: inline-flex; width: 140px; padding: 0 12px; min-height: var(--touch); }
   .viewer-mode.is-walking { border-color: var(--glass-line); background: var(--glass-solid); }
   #ui:has(> .viewer:not(.is-folded)) > .viewer-mode { visibility: hidden; }
   #ui > .viewer { --viewer-note: var(--on-dark-2); --c-line: var(--glass-line); --c-accent: var(--red); z-index: var(--z-panel);

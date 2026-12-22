@@ -12,7 +12,7 @@ const _dir = new THREE.Vector3();
 const _box = new THREE.Box3();
 
 /**
- * Bản đồ nhỏ góc phải dưới (ẩn trên điện thoại ≤ 700px – chỗ đó là cột nút chức năng).
+ * Bản đồ nhỏ: máy tính ở góc phải dưới; điện thoại là nút "Bản đồ" dưới logo, thu gọn sẵn, chạm để mở.
  *  - Ảnh nền: chụp cảnh từ trên xuống bằng camera trực giao NGAY LÚC CHẠY (không cần Cam_Top từ Blender),
  *    chụp trong update() – tức trong vòng lặp vẽ, trước khung hình chính – nên không bị nháy hình.
  *  - Chấm vàng có mũi tên = vị trí và hướng nhìn của camera. Bắc ở trên.
@@ -35,6 +35,10 @@ export class MinimapFeature {
     this.toggleBtn = h('button', { type: 'button', class: 'minimap__toggle', 'aria-expanded': 'true', onClick: () => this.toggle() }, 'Bản đồ');
     this.el = h('section', { class: 'minimap', 'data-keep-clear': '', hidden: true, 'aria-label': 'Bản đồ nhỏ' }, this.toggleBtn, this.stage);
     ctx.uiRoot.appendChild(this.el);
+    this.narrow = matchMedia('(max-width: 700px), (max-height: 500px)');
+    this.onNarrow = () => this.setCollapsed(this.narrow.matches);
+    this.narrow.addEventListener('change', this.onNarrow);
+    this.onNarrow();
 
     this.off = [
       ctx.bus.on('building:loaded', (b) => this.setBuilding(b)),
@@ -109,8 +113,10 @@ export class MinimapFeature {
     this.ctx.bus.emit('camera:flyTo', { position, target });
   }
 
-  toggle() {
-    this.collapsed = !this.collapsed;
+  toggle() { this.setCollapsed(!this.collapsed); }
+
+  setCollapsed(collapsed) {
+    this.collapsed = collapsed;
     this.el.classList.toggle('is-collapsed', this.collapsed);
     this.toggleBtn.setAttribute('aria-expanded', String(!this.collapsed));
   }
@@ -120,6 +126,7 @@ export class MinimapFeature {
 
   dispose() {
     this.off.forEach((f) => f());
+    this.narrow.removeEventListener('change', this.onNarrow);
     this.el.remove();
   }
 }
