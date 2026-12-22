@@ -26,3 +26,7 @@
   /* Màn hẹp: cất cột nút và bảng xem model khi đang tour (giống khi mở .ui-panel trong ui.css); thẻ tour có nút đóng riêng */
   #ui:has(> .tour:not([hidden])) > :is(.viewer, .ui-funcs) { visibility: hidden; }
 }
+@media (min-width: 701px) and (max-height: 500px) {        /* điện thoại nằm ngang: thẻ ở góc trái dưới, không che tòa nhà */
+  .tour { left: calc(16px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(340px, 45%); transform: none; }
+  #ui:has(> .tour:not([hidden])) > :is(.viewer, .ui-funcs) { visibility: hidden; }
+}

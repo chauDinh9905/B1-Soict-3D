@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { icon } from '../../ui/icons.js';
+import { addFunc } from '../../ui/components/FuncBar.js';
 import './viewer.css';
 
 // Nhãn tiếng Việt cho camera Cam_* xuất từ Blender; tên lạ vẫn hiện, bằng tên gốc.
@@ -50,25 +51,38 @@ const WALK_INSTEAD = {
   Cam_AudPlan: 'Cam_AudRear',
 };
 
+// Hướng dẫn đi bộ: bàn phím + chuột, và ngón tay (điện thoại, máy tính bảng).
+const KEY_GUIDE = `
+          <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để đi, giữ <kbd>Shift</kbd> để chạy.</p>
+          <p>Rê chuột để nhìn. Nhấn <kbd>V</kbd> để đổi góc nhìn thứ nhất / thứ ba, hoặc nhấn <kbd>Esc</kbd> rồi chọn nút góc nhìn phía trên.</p>
+          <p>Nhấn <kbd>C</kbd> để vẫy tay chào; bot gần đó sẽ chào lại.</p>
+          <p>Nhấn <kbd>Esc</kbd> để thả chuột trước khi bấm các nút.</p>`;
+const TOUCH_GUIDE = `
+          <p>Kéo cần tròn bên trái để đi: đẩy nhẹ đi chậm, đẩy hết cỡ đi nhanh.</p>
+          <p>Vuốt lên cảnh để nhìn quanh. Chạm nút tia chớp để chạy, chạm lần nữa để đi bộ.</p>`;
+
 const _pos = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
 
 /**
  * Bảng xem model: chuyển Xoay / Đi bộ, nhảy tới các camera dựng sẵn, bật xuyên tường.
+ * Máy tính: bảng gập được ở cạnh trái. Điện thoại: không chiếm chỗ trên cảnh; mở từ nút "Địa điểm" trong cột chức năng,
+ * hiện thành bảng trượt từ đáy như các bảng khác (docs/UI.md 6.4).
  * Chỉ phát/nghe sự kiện điều hướng và camera qua bus.
  */
 export class ViewerFeature {
   init(ctx) {
     this.ctx = ctx;
-    this.narrow = matchMedia('(max-width: 700px)');   // điện thoại: bảng che gần hết cảnh nên mặc định gập
+    this.narrow = matchMedia('(max-width: 700px), (max-height: 500px)');   // điện thoại (dọc, ngang): bảng che gần hết cảnh nên mặc định gập
+    this.touch = matchMedia('(pointer: coarse)').matches;   // không có chuột, bàn phím: hướng dẫn khác
     const { bus, uiRoot } = ctx;
 
     this.el = document.createElement('aside');
     this.el.className = 'viewer';
     this.el.dataset.keepClear = '';      // ghim 3D tránh chỗ này (Anchor3D)
     this.el.innerHTML = `
-      <button type="button" class="viewer__fold"><strong>Xem model B1</strong>${icon('chevron', { size: 20 })}</button>
+      <button type="button" class="viewer__fold"><strong class="viewer__title">Xem model B1</strong><strong class="viewer__title viewer__title--sheet">Địa điểm</strong>${icon('chevron', { size: 20 })}</button>
       <div class="viewer__body">
         <div class="viewer__modes" role="group" aria-label="Chế độ">
           <button type="button" data-mode="orbit" class="is-on">Xoay quanh</button>
@@ -87,10 +101,7 @@ export class ViewerFeature {
             <strong>Điều khiển đi bộ</strong>
             <button type="button" class="viewer__guide-close" aria-label="Tắt hướng dẫn đi bộ">×</button>
           </div>
-          <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để đi, giữ <kbd>Shift</kbd> để chạy.</p>
-          <p>Rê chuột để nhìn. Nhấn <kbd>V</kbd> để đổi góc nhìn thứ nhất / thứ ba, hoặc nhấn <kbd>Esc</kbd> rồi chọn nút góc nhìn phía trên.</p>
-          <p>Nhấn <kbd>C</kbd> để vẫy tay chào; bot gần đó sẽ chào lại.</p>
-          <p>Nhấn <kbd>Esc</kbd> để thả chuột trước khi bấm các nút.</p>
+          ${this.touch ? TOUCH_GUIDE : KEY_GUIDE}
           <button type="button" class="viewer__wave">Vẫy tay</button>
           <button type="button" class="viewer__exit-walk">Thoát đi bộ</button>
         </div>
@@ -120,7 +131,11 @@ export class ViewerFeature {
 
     this.foldBtn = this.el.querySelector('.viewer__fold');
     this.foldBtn.addEventListener('click', () => this.fold(!this.el.classList.contains('is-folded')));
+    this.btn = addFunc(uiRoot, { icon: 'map', label: 'Địa điểm', order: 1, onClick: () => this.fold(false) });
+    this.btn.el.classList.add('viewer-open');
     this.fold(this.narrow.matches);
+    this._narrowChanged = () => this.fold(this.narrow.matches);   // xoay máy
+    this.narrow.addEventListener('change', this._narrowChanged);
     this.el.querySelectorAll('[data-mode]').forEach((b) =>
       b.addEventListener('click', () => { bus.emit('nav:mode', b.dataset.mode); if (this.narrow.matches) this.fold(true); }));
     this.el.querySelectorAll('[data-view]').forEach((b) =>
@@ -131,6 +146,7 @@ export class ViewerFeature {
     this.el.querySelector('.viewer__noclip input').addEventListener('change', (e) => bus.emit('nav:noclip', e.target.checked));
 
     this.off = [
+      bus.on('ui:panel', ({ id }) => { if (id !== 'viewer' && this.narrow.matches) this.fold(true); }),
       bus.on('nav:modeChanged', (m) => {
         this.mode = m;
         this.el.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === m));
@@ -207,9 +223,16 @@ export class ViewerFeature {
   fold(folded) {
     this.el.classList.toggle('is-folded', folded);
     this.foldBtn.setAttribute('aria-expanded', String(!folded));
+    if (!folded && this.narrow.matches) this.ctx.bus.emit('ui:panel', { id: 'viewer' });
   }
 
   setHint(mode) {
+    if (this.touch) {
+      this.hint.textContent = mode === 'walk'
+        ? 'Kéo cần để đi, vuốt để nhìn.'
+        : 'Vuốt để xoay, chụm hai ngón để thu phóng, kéo hai ngón để di chuyển.';
+      return;
+    }
     this.hint.textContent = mode === 'walk'
       ? 'Click vào màn hình để khóa chuột. Phím mũi tên xoay khi chưa khóa chuột.'
       : 'Kéo chuột trái xoay, chuột phải di chuyển, lăn chuột để zoom.';
@@ -257,5 +280,5 @@ export class ViewerFeature {
     this.ctx.bus.emit('camera:flyTo', { position: _pos.clone(), target });
   }
 
-  dispose() { this.off.forEach((f) => f()); this.el.remove(); }
+  dispose() { this.off.forEach((f) => f()); this.narrow.removeEventListener('change', this._narrowChanged); this.btn.remove(); this.el.remove(); }
 }
