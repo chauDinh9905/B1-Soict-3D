@@ -5,6 +5,8 @@ import { FLOOR2, FLOOR3, HALL, Person, arm, toLocal } from './routes.js';
 // từng hàng). Đổi footprint hay hàng ghế bên Blender thì sửa lại.
 const FAN = { x: -3.375, z: 22.416, axis: 1.5137, row0: 15.03, stage: 12.35 };
 const SPAN = [0.372, 0.398, 0.421, 0.442, 0.46, 0.477, 0.491, 0.505];
+// Hai tường bên là đường thẳng: ở bán kính r, tường lệch khỏi trục một góc EDGE.angle − asin(EDGE.offset / r)
+const EDGE = { angle: 0.7776, offset: 5.93 };
 const AISLE = 13 * Math.PI / 180;
 export const ROWS = SPAN.length;
 
@@ -16,7 +18,7 @@ export function inHall({ x, y, z }) {
   if (y < FLOOR3 - 0.3 || y > FLOOR3 + 7) return false;
   const r = Math.hypot(x - FAN.x, z - FAN.z);
   const angle = Math.atan2(FAN.z - z, x - FAN.x) - FAN.axis;
-  return r > 11.4 && r < 28.7 && Math.abs(angle) < SPAN[Math.max(0, Math.min(ROWS - 1, Math.floor(r - FAN.row0)))] + 0.05;
+  return r > 11.4 && r < 28.7 && Math.abs(angle) < EDGE.angle - Math.asin(EDGE.offset / r) + 0.01;
 }
 
 /** Các ghế của một hàng (0 = hàng đầu). block: 'E' | 'M' | 'W' (đông, giữa, tây). Cùng công thức với seat_row bên Blender. */
@@ -77,6 +79,30 @@ export const CAST = [
   ...pair('ground', HALL, toLocal(13.5, 9.5), toLocal(14.4, 9.1)),
   standing('ground', HALL, toLocal(14, -9), toLocal(30, -12), 'gọi điện', ['Call', 'Look']),
 ];
+
+// Việc của những người ngồi thêm cho kín chỗ: hai hàng cuối tự học, các hàng trên theo lớp
+const IN_CLASS = [
+  ['ghi bài', ['SitWrite', 'SitListen'], ['notebook']], ['nghe giảng', ['SitListen'], ['notebook']], ['gõ máy', ['SitType', 'SitListen'], ['laptop']],
+  ['ghi bài', ['SitWrite'], ['notebook']], ['nghe giảng', ['SitListen']], ['xem điện thoại', ['SitPhone', 'SitListen']],
+];
+const SELF_STUDY = [
+  ['tự học', ['SitType', 'SitWrite'], ['laptop']], ['tự học', ['SitWrite', 'SitListen'], ['notebook']], ['tự học', ['SitType'], ['laptop']],
+];
+
+/** Thêm tối đa `count` người vào các ghế còn trống, rải đều khắp giảng đường; lần nào cũng ra cùng một chỗ ngồi. */
+export function audience(count) {
+  const taken = CAST.filter((c) => c.seated);
+  const free = [];
+  for (let row = 0; row < ROWS; row++) for (const block of ['E', 'M', 'W']) for (const seat of seats(row, block)) {
+    if (!taken.some((c) => Math.hypot(c.x - seat.x, c.z - seat.z) < 0.45)) free.push({ row, seat });
+  }
+  return Array.from({ length: Math.min(count, free.length) }, (_, i) => {
+    const [{ row, seat }] = free.splice(Math.floor(free.length * ((i * 0.618) % 1)), 1);
+    const tasks = row >= ROWS - 2 ? SELF_STUDY : IN_CLASS;
+    const [label, clips, props = []] = tasks[i % tasks.length];
+    return { zone: 'hall', seated: true, label, clips, props, ...seat };
+  });
+}
 
 /** Một bot trong CAST: thay phiên các động tác; có `path` thì thỉnh thoảng đi sang chỗ khác. */
 export class Performer extends Person {

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { CAST, Performer, ROWS, inHall, seats } from '../src/features/crowd/activities.js';
+import { CAST, Performer, ROWS, audience, inHall, seats } from '../src/features/crowd/activities.js';
 import { EDGES, NODES, toLocal } from '../src/features/crowd/routes.js';
 import { buildClips } from '../src/features/crowd/poses.js';
+import { PoseBank } from '../src/features/crowd/poseBank.js';
 import { fixWave } from '../src/shared/waveClip.js';
 import { loadRig } from './helpers/rig.js';
 
@@ -37,7 +38,16 @@ test('ghế giảng đường: mỗi dãy có ghế, cách nhau khoảng nửa m
   }
 });
 
+test('người ngồi thêm: đủ số, mỗi người một ghế trống, không quá số ghế', () => {
+  const people = [...CAST.filter((c) => c.seated), ...audience(60)];
+  assert.equal(audience(60).length, 60);
+  people.forEach((a, i) => people.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.45)));
+  assert.ok(audience(60).some((p) => p.label === 'tự học'));
+  assert.ok(audience(1000).length < 1000);
+});
+
 test('inHall: hành lang, sảnh thang máy, tầng dưới không tính là trong giảng đường', () => {
+  assert.equal(inHall({ x: 2.7, y: 9.7, z: 10.6 }), false);       // hành lang ngay ngoài cửa đông
   for (const p of [{ x: 5.28, y: 9.7, z: 10.95 }, { x: -4.3, y: 9.7, z: 12.2 }, { x: -3, y: 6.1, z: 3 }, { x: 0, y: 1.6, z: -40 }]) assert.equal(inHall(p), false);
   assert.ok(inHall({ x: -3.2, y: 13.8, z: -5.3 }));
 });
@@ -87,3 +97,30 @@ for (const file of ['HUST_Character.glb', 'HUST_Female_Character.glb']) {
     }
   });
 }
+
+test('PoseBank: tư thế tính sẵn trùng với AnimationMixer, chuyển động tác thì trộn dần', () => {
+  const { root, clips } = loadRig('HUST_Character.glb');
+  const bones = ['Hips', 'Head', 'HandR', 'FootL'].map((name) => root.getObjectByName(name));
+  const bank = new PoseBank(root, bones, bones.map(() => new THREE.Matrix4()), buildClips(clips, root));
+  const out = new Float32Array(bank.size), at = (i) => new THREE.Vector3(out[i * 12 + 3], out[i * 12 + 7], out[i * 12 + 11]);
+  const mixer = new THREE.AnimationMixer(root);
+  for (const name of ['Walk', 'SitType', 'Talk']) {
+    const baked = bank.get(name);
+    const action = mixer.clipAction(clips.find((c) => c.name === name) ?? bank.clips.get(name)).play();
+    for (let t = 0; t < baked.duration; t += 0.07) {
+      mixer.setTime(t);
+      root.updateMatrixWorld(true);
+      bank.sample(out, 0, baked, t + baked.duration * 3);
+      bones.forEach((bone, i) => assert.ok(at(i).distanceTo(bone.getWorldPosition(new THREE.Vector3())) < 0.006, `${name} ${bone.name} ${t.toFixed(2)}`));
+    }
+    action.stop();
+  }
+  bank.sample(out, 0, bank.get('Idle'), 0);
+  const from = at(2);
+  bank.sample(out, 0, bank.get('SitType'), 0);
+  const to = at(2);
+  bank.sample(out, 0, bank.get('Idle'), 0);
+  bank.sample(out, 0, bank.get('SitType'), 0, 0.5);
+  assert.ok(at(2).distanceTo(from.lerp(to, 0.5)) < 1e-4);
+  assert.equal(bank.get('không có'), bank.get('Idle'));
+});

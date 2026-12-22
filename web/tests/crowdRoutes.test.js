@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EDGES, FLOOR2, FLOOR3, HALL, NODES, Walker, nextNode, toLocal } from '../src/features/crowd/routes.js';
+import { EDGES, FLOOR2, FLOOR3, HALL, NODES, WIDE_LANE, Walker, nextNode, toLocal } from '../src/features/crowd/routes.js';
 
 // khu → [cao độ thấp nhất, cao nhất]
 const ZONES = { ground: [0, HALL], floor2: [FLOOR2, FLOOR2], floor3: [FLOOR3, FLOOR3] };
@@ -48,7 +48,7 @@ for (const [zone, [low, high]] of Object.entries(ZONES)) test(`bot đi liên t�
         const t = Math.max(0, Math.min(1, ((b.x - p.x) * (q.x - p.x) + (b.z - p.z) * (q.z - p.z)) / len2));
         return Math.hypot(b.x - p.x - t * (q.x - p.x), b.z - p.z - t * (q.z - p.z));
       }));
-      assert.ok(off < 0.8, `lệch đường ${off.toFixed(2)} m`);
+      assert.ok(off < (NODES[b.from].wide || NODES[b.to].wide ? WIDE_LANE + 0.7 : 0.8), `lệch đường ${off.toFixed(2)} m`);
     }
   }
   const resting = bots.filter((b) => b.state === 'idle');

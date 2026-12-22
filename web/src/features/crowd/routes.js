@@ -22,15 +22,15 @@ export const arm = (side, s, t) => ({ d: (s - t) * H, a: side * (s + t) * H });
 
 export const HALL = 0.75;                      // cao độ sàn sảnh = 5 bậc × 0.15 m
 export const FLOOR2 = 4.5, FLOOR3 = 8.1;       // sàn tầng 2, 3 (layout.level_top)
-// inside: trong sảnh; stop: có thể đứng lại; narrow: cửa hẹp, đi giữa lối; zone: 'ground' (sân + sảnh) | 'floor2' | 'floor3'
+// inside: trong sảnh; stop: có thể đứng lại; narrow: cửa hẹp, đi giữa lối; wide: chỗ rộng, mỗi người một làn; zone: 'ground' (sân + sảnh) | 'floor2' | 'floor3'
 const node = (d, a, y = 0, extra = {}) => ({ d, a, y, zone: 'ground', ...extra });
 
 export const NODES = {
   // Sân trước
-  yard: node(34, 0, 0, { stop: true }),
-  yardFar: node(48, 4, 0, { stop: true }),
-  yardW: node(42, -17, 0, { stop: true }),
-  yardE: node(42, 17, 0, { stop: true }),
+  yard: node(34, 0, 0, { stop: true, wide: true }),
+  yardFar: node(48, 4, 0, { stop: true, wide: true }),
+  yardW: node(42, -17, 0, { stop: true, wide: true }),
+  yardE: node(42, 17, 0, { stop: true, wide: true }),
   // Bậc thềm, hiên, cửa chính
   stepLow: node(27.6, 0),
   stepTop: node(25.5, 0, HALL),
@@ -50,10 +50,10 @@ export const NODES = {
 for (const [k, side] of [['W', -1], ['E', 1]]) {
   for (const [name, s, t] of [['front1', 33, -6], ['front2', 47, -6], ['end1', 55, 0], ['end2', 55, 14], ['back1', 47, 19], ['back2', 18, 19]]) {
     const p = arm(side, s, t);
-    NODES[name + k] = node(p.d, p.a, 0, { stop: name === 'front2' });
+    NODES[name + k] = node(p.d, p.a, 0, { stop: name === 'front2', wide: true });
   }
 }
-NODES.rear = node(-27, 0, 0, { stop: true });
+NODES.rear = node(-27, 0, 0, { stop: true, wide: true });
 // Tầng 2 và 3 cùng mặt bằng: sảnh thang máy, lối đi cạnh cầu thang, hành lang hai cánh
 const CORRIDOR = 1.9;                          // giữa hành lang, tính từ mặt trước cánh nhà
 for (const [zone, y] of [['floor2', FLOOR2], ['floor3', FLOOR3]]) {
@@ -120,15 +120,18 @@ export function nextNode(from, previous, random = Math.random) {
 }
 
 export const LANE = 0.35;         // đi lệch về bên phải để hai người ngược chiều không đâm nhau
+export const WIDE_LANE = 2.2;     // ngoài sân mỗi người lệch một khoảng khác nhau tới từng này, khỏi nối đuôi thành cụm
 const ARRIVE = 0.4;
 const PERSONAL = 1.1;             // giữ khoảng cách với người phía trước
 const ANSWER_RANGE = 6;           // m: người chơi vẫy tay thì bot trong khoảng này chào lại
 
-const aim = (from, to) => {
+const laneAt = (id, wideLane) => (NODES[id].narrow ? 0 : NODES[id].wide ? wideLane : LANE);
+
+const aim = (from, to, wideLane = LANE) => {
   const p = toLocal(NODES[from].d, NODES[from].a), q = toLocal(NODES[to].d, NODES[to].a);
   const len = Math.hypot(q.x - p.x, q.z - p.z) || 1;
   const ux = (q.x - p.x) / len, uz = (q.z - p.z) / len;
-  const lane = NODES[to].narrow ? 0 : LANE, startLane = NODES[from].narrow ? 0 : LANE;
+  const lane = laneAt(to, wideLane), startLane = laneAt(from, wideLane);
   return { p, x: q.x - uz * lane, z: q.z + ux * lane, startX: p.x - uz * startLane, startZ: p.z + ux * startLane, ux, uz, len };
 };
 
@@ -176,6 +179,7 @@ export class Walker extends Person {
     const start = pickWeighted(edges.map(([from, to, w]) => ({ from, to, weight: w * aim(from, to).len })), random);
     const [from, to] = random() < 0.5 ? [start.from, start.to] : [start.to, start.from];
     this.speed = 1.1 + random() * 0.4;
+    this.lane = LANE + random() * (WIDE_LANE - LANE);
     this.state = 'walk';
     this.wait = 0;
     this.head(from, to);
@@ -186,7 +190,7 @@ export class Walker extends Person {
     this.y = this.floor();
   }
 
-  head(from, to) { this.from = from; this.to = to; this.leg = aim(from, to); }
+  head(from, to) { this.from = from; this.to = to; this.leg = aim(from, to, this.lane); }
 
   /** Đang ở trong sảnh (chỉ vẽ khi khối sảnh đã nạp). */
   get inside() { return !!(NODES[this.from].inside || NODES[this.to].inside); }
