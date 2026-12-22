@@ -39,7 +39,7 @@
   .viewer-open { display: flex; }
   /* Đổi chế độ bằng một chạm: ngay dưới logo, cùng một chỗ ở cả hai chế độ và mọi cỡ màn hình */
   .viewer-mode { position: absolute; z-index: var(--z-hud); left: calc(16px + env(safe-area-inset-left)); top: calc(var(--top-bar) + 4px);
-    display: inline-flex; min-height: var(--touch); }
+    display: inline-flex; width: 140px; padding: 0 12px; min-height: var(--touch); }
   .viewer-mode.is-walking { border-color: var(--glass-line); background: var(--glass-solid); }
   #ui:has(> .viewer:not(.is-folded)) > .viewer-mode { visibility: hidden; }
   #ui > .viewer { --viewer-note: var(--on-dark-2); --c-line: var(--glass-line); --c-accent: var(--red); z-index: var(--z-panel);
@@ -70,6 +70,11 @@
 }
 @media (min-width: 701px) and (max-height: 500px) {        /* điện thoại nằm ngang: đứng bên phải, cao hết màn */
   #ui > .viewer { left: auto; top: 0; width: min(380px, 60%); max-height: none; border-radius: var(--r-panel) 0 0 var(--r-panel); }
+}
+/* Màn ngang: đưa nút lên cùng hàng với logo, vì phía dưới là cần điều khiển và chiều cao còn rất ít khi có thanh địa chỉ.
+   Đang mở bảng thì về dưới logo: bảng che nửa phải, còn cần điều khiển đã được cất. */
+@media (min-width: 560px) and (max-height: 500px) {
+  #ui:not(:has(> :is(.ui-panel, .lost-panel):not([hidden]))) > .viewer-mode { left: calc(168px + env(safe-area-inset-left)); top: calc(18px + env(safe-area-inset-top)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .viewer__fold svg { transition: none; }

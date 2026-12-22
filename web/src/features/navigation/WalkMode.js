@@ -113,8 +113,9 @@ export class WalkMode {
   enable() {
     this.enabled = true;
     const cam = this.ctx.engine.camera;
-    // Giữ hướng nhìn đang có, bỏ nghiêng (roll)
+    // Giữ hướng nhìn đang có, bỏ nghiêng (roll); đang nhìn từ trên cao xuống thì ngẩng lên, khỏi chỉ thấy mặt đất
     _euler.setFromQuaternion(cam.quaternion);
+    _euler.x = THREE.MathUtils.clamp(_euler.x, -0.3, 0.3);
     _euler.z = 0;
     cam.quaternion.setFromEuler(_euler);
     this.placeAt(cam.position.x, cam.position.z);
