@@ -5,7 +5,8 @@
 
 /* Pin gắn vật – docs/UI.md 5.7: viên thuốc, dây trắng 22 px, chấm vàng. Đặt phía trên vật. */
 .pin { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none;
-  font: 700 12px/1 var(--font); color: white; cursor: pointer; transform: translate(-50%, calc(-100% + 5.5px)); }
+  font: 700 12px/1 var(--font); color: white; cursor: pointer; 
+  translate: -50% calc(-100% + 5.5px); }   /* không dùng transform: Anchor3D gán transform cho chính phần tử này */
 .pin::before { content: ''; position: absolute; inset: -8px -6px; }                        /* vùng chạm rộng hơn hình */
 .pin__label { max-width: 180px; padding: 7px 12px; border: 1px solid color-mix(in srgb, white 25%, transparent); border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--navy) 92%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

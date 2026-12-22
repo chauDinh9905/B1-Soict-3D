@@ -18,6 +18,7 @@ export function addFunc(uiRoot, { icon: name, label, onClick, order = 0 }) {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = 'ui-nav__item';
+  el.dataset.keepClear = '';
   el.style.order = order;
   el.setAttribute('aria-pressed', 'false');
   el.innerHTML = `<span class="ui-nav__ring">${icon(name)}</span>`;   // icon là hằng trong ui/icons.js
