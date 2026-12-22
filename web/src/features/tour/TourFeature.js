@@ -39,7 +39,7 @@ export class TourFeature {
     this.pauseBtn = h('button', { type: 'button', class: 'tour__btn', onClick: () => this.setPaused(!this.paused) });
     const close = h('button', { type: 'button', class: 'tour__btn', 'aria-label': 'Kết thúc tour', onClick: () => this.stop() });
     close.innerHTML = icon('close');
-    this.el = h('section', { class: 'tour', hidden: true, 'aria-live': 'polite', 'aria-label': 'Tour tự động' },
+    this.el = h('section', { class: 'tour', 'data-keep-clear': '', hidden: true, 'aria-live': 'polite', 'aria-label': 'Tour tự động' },
       h('div', { class: 'tour__head' }, this.stepEl, close),
       this.titleEl, this.textEl,
       h('div', { class: 'tour__progress' }, this.bar),

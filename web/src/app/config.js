@@ -13,7 +13,11 @@ export const CONFIG = {
   // Vị trí đầu lấy gần Cam_Ref trong Blender (x=-36, y_bắc=62 -> z=-62)
   CAMERA: { fov: 55, near: 0.1, far: 3000, start: [-36, 20, -62], target: [0, 10, 0] },
   WALK: { eyeHeight: 1.65, speed: 1.7, runSpeed: 3.2 },
-  // Số sinh viên mô phỏng (bot) đi quanh B1; 0 = tắt
-  CROWD: { desktop: 14, mobile: 6 },
+  // Sinh viên mô phỏng (bot). ground: đi quanh sân và sảnh; floor: đi ở mỗi tầng 2, 3; hall: người ngồi thêm trong giảng
+  // đường; cast: phần bot có việc riêng (giảng viên, người đợi thang...) được dùng, 0–1. Đặt hết về 0 = tắt.
+  CROWD: {
+    desktop: { ground: 40, floor: 10, hall: 32, cast: 1 },
+    mobile: { ground: 16, floor: 5, hall: 12, cast: 1 },
+  },
   DEBUG: new URLSearchParams(location.search).has('debug'), // thêm ?debug vào URL
 };

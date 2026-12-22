@@ -30,6 +30,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font)
 }
 :root[data-theme="dark"] .viewer,
 :root[data-theme="dark"] .panel { background: #102142; color: #eef3ff; }
+:root[data-theme="dark"] .viewer { --viewer-note: var(--on-dark-2); color-scheme: dark; }
 :root[data-theme="dark"] .viewer button:not(.viewer__fold),
 :root[data-theme="dark"] .viewer__walk-guide,
 :root[data-theme="dark"] .viewer__walk-guide kbd { background: #182b4b; color: #eef3ff; }

@@ -1,40 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { fixWave } from '../src/shared/waveClip.js';
 import { Walker } from '../src/features/crowd/routes.js';
-
-/** Đọc xương và clip Wave thẳng từ glb (không cần trình duyệt để giải nén mesh). */
-function loadRig(file) {
-  const bytes = readFileSync(new URL(`../public/models/characters/${file}`, import.meta.url));
-  const size = bytes.readUInt32LE(12);
-  const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + size));
-  const values = (index) => {
-    const a = gltf.accessors[index];
-    const start = 28 + size + (gltf.bufferViews[a.bufferView].byteOffset ?? 0) + (a.byteOffset ?? 0);
-    const count = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type];
-    return Float32Array.from({ length: count }, (_, i) => bytes.readFloatLE(start + i * 4));
-  };
-  const nodes = gltf.nodes.map((n) => {
-    const o = new THREE.Object3D();
-    o.name = THREE.PropertyBinding.sanitizeNodeName(n.name);
-    if (n.translation) o.position.fromArray(n.translation);
-    if (n.rotation) o.quaternion.fromArray(n.rotation);
-    return o;
-  });
-  gltf.nodes.forEach((n, i) => n.children?.forEach((c) => nodes[i].add(nodes[c])));
-  const root = new THREE.Group();
-  gltf.scenes[0].nodes.forEach((i) => root.add(nodes[i]));
-  const wave = gltf.animations.find((a) => a.name === 'Wave');
-  const tracks = wave.channels.filter((c) => c.target.path === 'rotation').map((c) => new THREE.QuaternionKeyframeTrack(
-    `${nodes[c.target.node].name}.quaternion`, values(wave.samplers[c.sampler].input), values(wave.samplers[c.sampler].output)));
-  return { root, clip: new THREE.AnimationClip('Wave', -1, tracks) };
-}
+import { loadRig } from './helpers/rig.js';
 
 for (const file of ['HUST_Character.glb', 'HUST_Female_Character.glb']) {
   test(`${file}: vẫy tay ở phía trước, ngang đầu, rồi về tư thế đứng yên`, () => {
-    const { root, clip } = loadRig(file);
+    const { root, clips } = loadRig(file);
+    const clip = clips.find((c) => c.name === 'Wave');
     const mixer = new THREE.AnimationMixer(root);
     mixer.clipAction(fixWave(clip)).play();
     const at = (time, name) => {

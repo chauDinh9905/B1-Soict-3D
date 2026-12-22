@@ -33,7 +33,7 @@ export class MinimapFeature {
     this.stage = h('div', { class: 'minimap__stage', title: 'Bấm để bay tới chỗ này', onClick: (e) => this.click(e) },
       this.canvas, this.dot, h('span', { class: 'minimap__north', 'aria-hidden': 'true' }, 'B'));
     this.toggleBtn = h('button', { type: 'button', class: 'minimap__toggle', 'aria-expanded': 'true', onClick: () => this.toggle() }, 'Bản đồ');
-    this.el = h('section', { class: 'minimap', hidden: true, 'aria-label': 'Bản đồ nhỏ' }, this.toggleBtn, this.stage);
+    this.el = h('section', { class: 'minimap', 'data-keep-clear': '', hidden: true, 'aria-label': 'Bản đồ nhỏ' }, this.toggleBtn, this.stage);
     ctx.uiRoot.appendChild(this.el);
 
     this.off = [

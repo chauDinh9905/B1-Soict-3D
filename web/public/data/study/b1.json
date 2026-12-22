@@ -4,7 +4,7 @@
     {
       "id": "b1-sanh",
       "name": "Bàn đá sảnh B1",
-      "description": "Góc sảnh tầng 1, nhìn ra cửa chính. TODO (nhóm nội dung): kiểm tra lại mô tả.",
+      "description": "Góc sảnh tầng 1, nhìn ra cửa chính.",
       "interiorId": "sanh",
       "view": "Cam_SanhEntry",
       "defaultSound": "fan"

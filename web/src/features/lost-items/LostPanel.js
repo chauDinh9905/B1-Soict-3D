@@ -41,7 +41,7 @@ export class LostPanel {
     this.body = h('div', { class: 'lost-body' });
     this.tabs = h('nav', { class: 'lost-tabs' },
       this.tab('list', 'Tin đang mở'), this.tab('mine', 'Tin của tôi'));
-    this.el = h('aside', { class: 'lost-panel', hidden: true, role: 'dialog', 'aria-label': 'Đồ thất lạc' },
+    this.el = h('aside', { class: 'lost-panel', 'data-keep-clear': '', hidden: true, role: 'dialog', 'aria-label': 'Đồ thất lạc' },
       h('header', { class: 'lost-head' }, h('h2', null, 'Đồ thất lạc'),
         h('button', { type: 'button', class: 'lost-x', 'aria-label': 'Đóng', onClick: () => this.close() }, '×')),
       this.tabs, this.body);

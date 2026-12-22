@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { icon } from '../../ui/icons.js';
 import './viewer.css';
 
 // Nhãn tiếng Việt cho camera Cam_* xuất từ Blender; tên lạ vẫn hiện, bằng tên gốc.
 const LABELS = {
-  Cam_Ref: 'Mặt trước (ảnh ref)',
+  Cam_Ref: 'Mặt trước',
   Cam_Aerial: 'Toàn cảnh từ trên cao',
   Cam_Lobby: 'Vành sảnh',
   Cam_Porch: 'Dưới mái đón xe',
@@ -60,15 +61,14 @@ const _ray = new THREE.Raycaster();
 export class ViewerFeature {
   init(ctx) {
     this.ctx = ctx;
+    this.narrow = matchMedia('(max-width: 700px)');   // điện thoại: bảng che gần hết cảnh nên mặc định gập
     const { bus, uiRoot } = ctx;
 
     this.el = document.createElement('aside');
     this.el.className = 'viewer';
+    this.el.dataset.keepClear = '';      // ghim 3D tránh chỗ này (Anchor3D)
     this.el.innerHTML = `
-      <div class="viewer__head">
-        <strong>Xem model B1</strong>
-        <button type="button" class="viewer__fold" aria-label="Thu gọn">–</button>
-      </div>
+      <button type="button" class="viewer__fold"><strong>Xem model B1</strong>${icon('chevron', { size: 20 })}</button>
       <div class="viewer__body">
         <div class="viewer__modes" role="group" aria-label="Chế độ">
           <button type="button" data-mode="orbit" class="is-on">Xoay quanh</button>
@@ -118,9 +118,11 @@ export class ViewerFeature {
     this.roomBtns = {};
     this.setHint('orbit');
 
-    this.el.querySelector('.viewer__fold').addEventListener('click', () => this.el.classList.toggle('is-folded'));
+    this.foldBtn = this.el.querySelector('.viewer__fold');
+    this.foldBtn.addEventListener('click', () => this.fold(!this.el.classList.contains('is-folded')));
+    this.fold(this.narrow.matches);
     this.el.querySelectorAll('[data-mode]').forEach((b) =>
-      b.addEventListener('click', () => bus.emit('nav:mode', b.dataset.mode)));
+      b.addEventListener('click', () => { bus.emit('nav:mode', b.dataset.mode); if (this.narrow.matches) this.fold(true); }));
     this.el.querySelectorAll('[data-view]').forEach((b) =>
       b.addEventListener('click', () => bus.emit('walk:view', b.dataset.view)));
     this.el.querySelector('.viewer__guide-close').addEventListener('click', () => { this.walkGuide.hidden = true; });
@@ -202,6 +204,11 @@ export class ViewerFeature {
     }
   }
 
+  fold(folded) {
+    this.el.classList.toggle('is-folded', folded);
+    this.foldBtn.setAttribute('aria-expanded', String(!folded));
+  }
+
   setHint(mode) {
     this.hint.textContent = mode === 'walk'
       ? 'Click vào màn hình để khóa chuột. Phím mũi tên xoay khi chưa khóa chuột.'
@@ -246,6 +253,7 @@ export class ViewerFeature {
     const hit = _ray.intersectObject(building.root, true).find((h) => h.object.isMesh && h.object.visible);
     const dist = hit ? Math.max(2, hit.distance) : 30;
     const target = _pos.clone().addScaledVector(_dir, dist);
+    if (this.narrow.matches) this.fold(true);           // chọn xong thì trả màn hình cho cảnh 3D
     this.ctx.bus.emit('camera:flyTo', { position: _pos.clone(), target });
   }
 

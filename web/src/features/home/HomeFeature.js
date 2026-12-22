@@ -20,7 +20,7 @@ export class HomeFeature {
       <button class="home-brand" type="button" aria-label="Về trang chủ">
         <img src="/images/soict-logo.png" alt="SOICT – Đại học Bách khoa Hà Nội" />
       </button>
-      <div class="home-header__actions">
+      <div class="home-header__actions" data-keep-clear>
         <button class="home-header__theme" type="button" aria-label="Chuyển chế độ sáng tối" title="Chuyển chế độ sáng tối"></button>
         <button class="home-header__login" type="button">${icon('user', { size: 17 })}<span>Đăng nhập</span></button>
       </div>`;
