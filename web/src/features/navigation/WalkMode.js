@@ -30,7 +30,7 @@ const _cameraOffset = new THREE.Vector3();
 
 /**
  * Đi bộ góc nhìn thứ nhất.
- *  - Click vào màn hình để khóa chuột, rê chuột để nhìn; Esc để thả chuột.
+ *  - Giữ chuột và kéo để nhìn; hoặc click để khóa chuột rồi rê để nhìn, Esc để thả chuột.
  *  - W/A/S/D (hoặc di chuyển), Shift chạy, mũi tên ←/→/↑/↓ để xoay khi chưa khóa chuột.
  *  - Điện thoại: cần điều khiển để đi, vuốt cảnh để nhìn, nút chạy (TouchControls.js).
  *  - C: vẫy tay chào (bước đi thì thôi vẫy).
@@ -65,7 +65,7 @@ export class WalkMode {
     this._onKey = (e) => this.onKey(e, true);
     this._onKeyUp = (e) => this.onKey(e, false);
     this.touch = new TouchControls({ canvas: this.canvas, uiRoot: ctx.uiRoot, onLook: (yaw, pitch) => this.look(yaw, pitch) });
-    this._onClick = () => { if (this.enabled && !this.touch.usingTouch && !this.controls.isLocked) this.controls.lock(); };
+    this._onClick = () => { if (this.enabled && !this.touch.usingTouch && !this.touch.dragged && !this.controls.isLocked) this.controls.lock(); };
     this._onBlur = () => this.keys.clear();
     const reset = () => { this.solids = null; };                       // dựng lại khi có model mới
     this.offs = [ctx.bus.on('building:loaded', reset), ctx.bus.on('interior:loaded', reset), ctx.bus.on('area:unloaded', reset),
@@ -260,8 +260,11 @@ export class WalkMode {
   }
 
   onKey(e, down) {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.code;
+    // Đang gõ chữ thì không đi. Nhả phím thì luôn nhận, không thì bấm sang ô nhập lúc đang giữ phím là đi mãi.
+    // Thanh trượt, ô đánh dấu vẫn giữ tiêu điểm sau khi bấm: chỉ chừa phím mũi tên cho chúng.
+    if (down && e.target instanceof HTMLTextAreaElement) return;
+    if (down && e.target instanceof HTMLInputElement && (!/^(range|checkbox)$/.test(e.target.type) || k.startsWith('Arrow'))) return;
     if (k === 'KeyV') {
       if (down && !e.repeat) this.setView(this.view === 'first' ? 'third' : 'first');
       return;

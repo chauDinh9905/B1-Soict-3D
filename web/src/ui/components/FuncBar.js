@@ -27,7 +27,7 @@ function createMore(bar) {
     const item = e.target.closest('.ui-nav__item');
     if (item) setOpen(item === el && !isOpen());
   });
-  const outside = (e) => { if (isOpen() && !bar.contains(e.target)) setOpen(false); };
+  const outside = (e) => { if (isOpen() && !bar.contains(e.target) && !e.target.closest?.('.walk-touch')) setOpen(false); };
   document.addEventListener('pointerdown', outside);
   setOpen(false);
   bar.appendChild(el);

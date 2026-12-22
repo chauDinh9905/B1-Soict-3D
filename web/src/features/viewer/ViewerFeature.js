@@ -54,7 +54,7 @@ const WALK_INSTEAD = {
 // Hướng dẫn đi bộ: bàn phím + chuột, và ngón tay (điện thoại, máy tính bảng).
 const KEY_GUIDE = `
           <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để đi, giữ <kbd>Shift</kbd> để chạy.</p>
-          <p>Rê chuột để nhìn. Nhấn <kbd>V</kbd> để đổi góc nhìn thứ nhất / thứ ba, hoặc nhấn <kbd>Esc</kbd> rồi chọn nút góc nhìn phía trên.</p>
+          <p>Giữ chuột và kéo để nhìn quanh, hoặc bấm một cái để khóa chuột rồi rê. Nhấn <kbd>V</kbd> để đổi góc nhìn thứ nhất / thứ ba, hoặc nhấn <kbd>Esc</kbd> rồi chọn nút góc nhìn phía trên.</p>
           <p>Nhấn <kbd>C</kbd> để vẫy tay chào; bot gần đó sẽ chào lại.</p>
           <p>Nhấn <kbd>Esc</kbd> để thả chuột trước khi bấm các nút.</p>`;
 const TOUCH_GUIDE = `
@@ -265,7 +265,7 @@ export class ViewerFeature {
       return;
     }
     this.hint.textContent = mode === 'walk'
-      ? 'Click vào màn hình để khóa chuột. Phím mũi tên xoay khi chưa khóa chuột.'
+      ? 'Giữ chuột và kéo để nhìn, hoặc bấm một cái để khóa chuột (Esc để thả). Phím mũi tên cũng xoay được.'
       : 'Kéo chuột trái xoay, chuột phải di chuyển, lăn chuột để zoom.';
   }
 
