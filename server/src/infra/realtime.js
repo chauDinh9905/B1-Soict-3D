@@ -2,13 +2,15 @@
 //
 //   Trình duyệt ──HTTP qua Vercel──> POST /api/realtime/ticket  → vé ngẫu nhiên, hạn 60 giây, dùng MỘT lần
 //   Trình duyệt ──wss thẳng tới backend──> /ws  → gửi { type: 'auth', ticket } trong 5 giây đầu
-//                                              → { type: 'subscribe', channel: 'study:b1' | 'luck:IT3100' }
+//                                              → { type: 'subscribe', channel: 'study:b1' | 'luck:IT3100' | 'presence:b1' }
 //
 // - Vì sao vé: rewrite của Vercel không chuyển tiếp websocket → trình duyệt nối thẳng tên miền backend, cookie `sid`
 //   (thuộc tên miền Vercel) không đi theo. Vé lấy qua Vercel nên vẫn qua originSecret, rate limit. Vé không nằm trên
 //   URL để không lọt vào log.
 // - Kiểm tra Origin lúc bắt tay (websocket không bị CORS chặn) – thay vai trò originSecret, vốn chỉ áp cho HTTP.
 // - Websocket CHỈ ĐẨY XUỐNG: mọi thao tác ghi vẫn đi HTTP (xác thực, rate limit, sameOrigin giữ nguyên).
+//   Ngoại lệ duy nhất: chỗ đứng của người đang đi dạo (tin 'move' / 'leave' trên kênh presence, docs/decisions/009) –
+//   không ghi xuống đâu cả, chỉ giữ trong bộ nhớ (infra/presence.js).
 // - Nhiều bản sao: sự kiện đi qua Redis pub/sub (infra/events.js). Không cần sticky session.
 // - Gộp sự kiện: mỗi kênh gửi tối đa một lần mỗi FLUSH_MS; kênh study gửi số người đã tính lại (tối đa 5 giây/lần).
 import { WebSocketServer } from 'ws';
@@ -17,7 +19,8 @@ import { randomBytes } from 'node:crypto';
 import { config } from '../config.js';
 import { hashToken } from '../shared/tokens.js';
 import { isAllowedOrigin } from '../middleware/sameOrigin.js';
-import { CHANNEL_PREFIX, isChannel } from './events.js';
+import { CHANNEL_PREFIX, isChannel, isPresenceChannel } from './events.js';
+import { PresenceRooms, TICK_MS } from './presence.js';
 
 export const WS_PATH = '/ws';
 export const TICKET_TTL_S = 60;
@@ -25,6 +28,8 @@ const AUTH_TIMEOUT_MS = 5_000;
 const PING_MS = 30_000;
 const MAX_CHANNELS = 5;
 const MAX_MESSAGE_BYTES = 1024;
+const MAX_MESSAGES = 400, MESSAGE_WINDOW_MS = 10_000;   // mỗi kết nối; đi dạo gửi 5 tin / giây, chừa chỗ cho mạng dồn cục
+const MAX_BACKLOG_BYTES = 64 * 1024;  // người nhận chậm: bỏ các nhịp vị trí, khi kịp thì gửi lại toàn bộ
 const FLUSH_MS = 1_000;
 const STUDY_MIN_INTERVAL_MS = 5_000;
 const STUDY_REFRESH_MS = 60_000;      // phiên tự hết giờ không phát sự kiện → định kỳ tính lại cho kênh có người nghe
@@ -39,10 +44,10 @@ function compileTrust(v) {
 
 const ticketKey = (t) => `rt:ticket:${hashToken(t)}`;
 
-/** Cấp vé (route POST /api/realtime/ticket gọi). Lưu sha256 của vé, không lưu vé gốc. */
-export async function issueTicket(redis, { userId = null } = {}) {
+/** Cấp vé (route POST /api/realtime/ticket gọi). Lưu sha256 của vé, không lưu vé gốc. name: tên cho người khác thấy khi đi dạo. */
+export async function issueTicket(redis, { userId = null, name = null } = {}) {
   const ticket = randomBytes(24).toString('base64url');
-  await redis.set(ticketKey(ticket), JSON.stringify({ userId }), { EX: TICKET_TTL_S });
+  await redis.set(ticketKey(ticket), JSON.stringify({ userId, name }), { EX: TICKET_TTL_S });
   return ticket;
 }
 
@@ -65,6 +70,7 @@ export function attachRealtime(server, { redis, log, refreshers = {} }) {
   const listeners = new Map();             // channel -> Set<ws>
   const pending = new Map();               // channel -> mảng sự kiện chờ gửi
   const studyState = new Map();            // channel -> { lastAt, timer }
+  const presence = new PresenceRooms();
   let closing = false;
 
   const reject = (socket, status, text) => {
@@ -87,26 +93,39 @@ export function attachRealtime(server, { redis, log, refreshers = {} }) {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
   }
 
-  function unsubscribeAll(ws) {
-    for (const ch of ws.channels) listeners.get(ch)?.delete(ws);
-    ws.channels.clear();
+  function unsubscribe(ws, channel) {
+    ws.channels.delete(channel);
+    const set = listeners.get(channel);
+    set?.delete(ws);
+    if (set && !set.size) listeners.delete(channel);        // tên kênh do trình duyệt đặt: không để dồn lại
+    if (isPresenceChannel(channel)) presence.leave(channel, ws.id);
+  }
+
+  /** Quá nhiều tin trong một khoảng ngắn: không phải trình duyệt bình thường. */
+  function flooding(ws) {
+    const now = Date.now();
+    if (now - ws.windowAt > MESSAGE_WINDOW_MS) { ws.windowAt = now; ws.messages = 0; }
+    return ++ws.messages > MAX_MESSAGES;
   }
 
   function onConnection(ws, ip) {
     perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
+    ws.id = randomBytes(6).toString('base64url');           // mã trên kênh presence: đổi mỗi lần nối, không suy ra được tài khoản
     ws.channels = new Set();
     ws.identity = null;
+    ws.windowAt = ws.messages = 0;
     ws.alive = true;
     const authTimer = setTimeout(() => { if (!ws.identity) ws.close(4001, 'auth timeout'); }, AUTH_TIMEOUT_MS);
     ws.on('pong', () => { ws.alive = true; });
     ws.on('close', () => {
       clearTimeout(authTimer);
-      unsubscribeAll(ws);
+      for (const ch of [...ws.channels]) unsubscribe(ws, ch);
       const n = (perIp.get(ip) ?? 1) - 1;
       if (n > 0) perIp.set(ip, n); else perIp.delete(ip);
     });
     ws.on('error', () => {});
     ws.on('message', async (raw, isBinary) => {
+      if (flooding(ws)) return ws.close(4429, 'too many messages');
       let msg;
       try { msg = isBinary ? null : JSON.parse(raw.toString('utf8')); } catch { msg = null; }
       if (!msg || typeof msg.type !== 'string') return ws.close(4400, 'bad message');
@@ -119,19 +138,24 @@ export function attachRealtime(server, { redis, log, refreshers = {} }) {
         return send(ws, { type: 'ready' });
       }
       if (msg.type === 'subscribe') {
-        if (!isChannel(msg.channel)) return send(ws, { type: 'error', code: 'BAD_CHANNEL' });
+        if (!isChannel(msg.channel) && !isPresenceChannel(msg.channel)) return send(ws, { type: 'error', code: 'BAD_CHANNEL' });
         if (!ws.channels.has(msg.channel) && ws.channels.size >= MAX_CHANNELS) return send(ws, { type: 'error', code: 'TOO_MANY_CHANNELS' });
         ws.channels.add(msg.channel);
         if (!listeners.has(msg.channel)) listeners.set(msg.channel, new Set());
         listeners.get(msg.channel).add(ws);
         send(ws, { type: 'subscribed', channel: msg.channel });
+        if (isPresenceChannel(msg.channel)) return sendPeople(ws, msg.channel);
         const snap = await snapshot(msg.channel).catch(() => null);      // trạng thái hiện tại để khỏi chờ sự kiện đầu
         if (snap) send(ws, { type: 'event', channel: msg.channel, events: [snap] });
         return;
       }
-      if (msg.type === 'unsubscribe') {
-        ws.channels.delete(msg.channel);
-        listeners.get(msg.channel)?.delete(ws);
+      if (msg.type === 'unsubscribe') return unsubscribe(ws, msg.channel);
+      if (msg.type === 'move' || msg.type === 'leave') {
+        if (!isPresenceChannel(msg.channel) || !ws.channels.has(msg.channel)) return send(ws, { type: 'error', code: 'NOT_SUBSCRIBED' });
+        if (msg.type === 'leave') return presence.leave(msg.channel, ws.id);
+        const code = presence.move(msg.channel, ws.id, msg.showName === false ? null : ws.identity.name ?? null, msg);
+        if (code && ws.moveError !== code) send(ws, { type: 'error', code });   // báo một lần, không báo mỗi bước chân
+        ws.moveError = code;
         return;
       }
       if (msg.type === 'ping') return send(ws, { type: 'pong' });
@@ -153,6 +177,27 @@ export function attachRealtime(server, { redis, log, refreshers = {} }) {
     const text = JSON.stringify({ type: 'event', channel, events });
     for (const ws of set) if (ws.readyState === ws.OPEN) ws.send(text);
   }
+
+  /** Gửi lại toàn bộ người đang có mặt (vừa nối vào, hoặc đã bỏ lỡ vài nhịp vì mạng chậm). */
+  function sendPeople(ws, channel) {
+    ws.behind = false;
+    send(ws, { type: 'event', channel, events: [presence.snapshot(channel, ws.id)] });
+  }
+
+  const presenceTimer = setInterval(() => {
+    for (const [channel, event] of presence.flush()) {
+      const text = JSON.stringify({ type: 'event', channel, events: [event] });
+      for (const ws of listeners.get(channel) ?? []) {
+        if (ws.bufferedAmount > MAX_BACKLOG_BYTES) ws.behind = true;
+        else if (!ws.behind && ws.readyState === ws.OPEN) ws.send(text);
+      }
+    }
+    for (const ws of wss.clients) {
+      if (!ws.behind || ws.bufferedAmount > MAX_BACKLOG_BYTES) continue;
+      for (const channel of ws.channels) if (isPresenceChannel(channel)) sendPeople(ws, channel);
+    }
+  }, TICK_MS);
+  presenceTimer.unref();
 
   // Kênh cần tính lại (study): gộp – tối đa một lần mỗi STUDY_MIN_INTERVAL_MS.
   function scheduleRefresh(channel) {
@@ -213,7 +258,7 @@ export function attachRealtime(server, { redis, log, refreshers = {} }) {
     async close() {
       closing = true;
       server.off('upgrade', onUpgrade);
-      clearInterval(flushTimer); clearInterval(refreshTimer); clearInterval(pingTimer);
+      clearInterval(flushTimer); clearInterval(refreshTimer); clearInterval(pingTimer); clearInterval(presenceTimer);
       for (const st of studyState.values()) clearTimeout(st.timer);
       for (const ws of wss.clients) ws.close(1001, 'server restarting');
       await new Promise((ok) => wss.close(ok));

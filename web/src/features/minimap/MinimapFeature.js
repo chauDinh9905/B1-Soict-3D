@@ -16,8 +16,9 @@ const _box = new THREE.Box3();
  *  - Ảnh nền: chụp cảnh từ trên xuống bằng camera trực giao NGAY LÚC CHẠY (không cần Cam_Top từ Blender),
  *    chụp trong update() – tức trong vòng lặp vẽ, trước khung hình chính – nên không bị nháy hình.
  *  - Chấm vàng có mũi tên = vị trí và hướng nhìn của camera. Bắc ở trên.
+ *  - Chấm đỏ = người thật đang đi dạo (PeopleFeature); huy hiệu trên nút "Bản đồ" = số người đó, thấy cả khi thu gọn.
  *  - Chế độ Xoay quanh: bấm lên bản đồ để bay tới chỗ đó. Chế độ Đi bộ: chỉ xem (tránh dịch chuyển lên mái nhà).
- * Nghe: 'building:loaded', 'nav:modeChanged', 'theme:changed'. Phát: 'camera:flyTo'.
+ * Nghe: 'building:loaded', 'nav:modeChanged', 'theme:changed'. Phát: 'camera:flyTo', 'people:list'.
  */
 export class MinimapFeature {
   init(ctx) {
@@ -30,9 +31,11 @@ export class MinimapFeature {
 
     this.canvas = h('canvas', { class: 'minimap__map', width: MAP_PX, height: MAP_PX, 'aria-hidden': 'true' });
     this.dot = h('span', { class: 'minimap__dot' }, h('span', { class: 'minimap__arrow' }));
+    this.others = h('div', { class: 'minimap__others', 'aria-hidden': 'true' });
     this.stage = h('div', { class: 'minimap__stage', title: 'Bấm để bay tới chỗ này', onClick: (e) => this.click(e) },
-      this.canvas, this.dot, h('span', { class: 'minimap__north', 'aria-hidden': 'true' }, 'B'));
-    this.toggleBtn = h('button', { type: 'button', class: 'minimap__toggle', 'aria-expanded': 'true', onClick: () => this.toggle() }, 'Bản đồ');
+      this.canvas, this.others, this.dot, h('span', { class: 'minimap__north', 'aria-hidden': 'true' }, 'B'));
+    this.toggleBtn = h('button', { type: 'button', class: 'minimap__toggle', 'aria-expanded': 'true', onClick: () => this.toggle() }, 'Bản đồ',
+      this.badge = h('span', { class: 'ui-badge', hidden: true }));
     this.el = h('section', { class: 'minimap', 'data-keep-clear': '', hidden: true, 'aria-label': 'Bản đồ nhỏ' }, this.toggleBtn, this.stage);
     ctx.uiRoot.appendChild(this.el);
     this.narrow = matchMedia('(max-width: 700px), (max-height: 500px)');
@@ -90,6 +93,7 @@ export class MinimapFeature {
   update() {
     if (!this.frame || this.el.hidden) return;
     if (this.needShot && this.shoot()) this.needShot = false;
+    this.showPeople();
     if (this.collapsed) return;
     const cam = this.ctx.engine.camera;
     const p = worldToMap(this.frame, cam.position.x, cam.position.z);
@@ -98,6 +102,29 @@ export class MinimapFeature {
     this.dot.style.top = `${p.v * 100}%`;
     this.dot.style.transform = `translate(-50%, -50%) rotate(${headingDeg(_dir.x, _dir.z)}deg)`;
     this.dot.classList.toggle('is-out', !p.inside);
+  }
+
+  /** Người thật đang đi dạo: số người trên nút, và mỗi người một chấm khi bản đồ đang mở. */
+  showPeople() {
+    let people = [];
+    this.ctx.bus.emit('people:list', (list) => { people = list; });
+    if (people.length !== this.count) {
+      this.count = people.length;
+      this.badge.hidden = !this.count;
+      this.badge.textContent = this.count;
+      this.toggleBtn.setAttribute('aria-label', this.count ? `Bản đồ, ${this.count} người khác đang đi dạo` : 'Bản đồ');
+      this.toggleBtn.title = this.count ? `${this.count} người khác đang đi dạo` : '';
+    }
+    if (this.collapsed) return;
+    while (this.others.childElementCount < people.length) this.others.append(h('span', { class: 'minimap__person' }));
+    while (this.others.childElementCount > people.length) this.others.lastChild.remove();
+    people.forEach(({ x, z }, i) => {
+      const p = worldToMap(this.frame, x, z);
+      const { style, classList } = this.others.children[i];
+      style.left = `${p.u * 100}%`;
+      style.top = `${p.v * 100}%`;
+      classList.toggle('is-out', !p.inside);
+    });
   }
 
   click(e) {

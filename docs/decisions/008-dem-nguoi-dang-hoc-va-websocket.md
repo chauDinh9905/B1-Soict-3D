@@ -13,6 +13,7 @@
   cookie `sid` thuộc tên miền Vercel nên không đi theo kết nối websocket. Vé gửi trong tin nhắn đầu, không nằm trên URL (không vào log).
 - Kiểm tra `Origin` lúc bắt tay; giới hạn kết nối mỗi IP và mỗi bản sao; ping 30 giây; đóng `1001` khi tắt.
 - Websocket **chỉ đẩy xuống**; thao tác ghi vẫn đi HTTP – không mở thêm đường ghi nào phải bảo vệ.
+  (Ngoại lệ từ quyết định 009: chỗ đứng của người đang đi dạo.)
 - Đồng bộ nhiều bản sao bằng **Redis pub/sub** (kết nối riêng cho subscribe). Không cần sticky session.
 - Mất websocket → polling `GET /api/study/live` mỗi 60 giây.
 **Vì sao không Kafka để đồng bộ:** sự kiện ở đây chỉ có giá trị vài giây, không cần lưu lâu hay đọc lại; Redis pub/sub có sẵn và đủ

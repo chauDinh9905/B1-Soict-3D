@@ -5,6 +5,7 @@ import { crowdClips } from './poses.js';
 import { PoseBank } from './poseBank.js';
 
 /*
+ * Dùng chung cho bot (features/crowd) và người thật (features/people).
  * Vẽ cả đám đông bằng vài lệnh, không phụ thuộc số bot. Mỗi glb nhân vật (CrowdModel) gộp thành một lưới, vẽ instanced:
  * gần: đủ chi tiết; xa: lưới rút gọn; bóng đổ: lưới rút gọn; chữ và huy hiệu trên áo: mỗi ảnh một lệnh.
  * Tư thế của từng bot do CPU trộn từ PoseBank rồi ghi thành một hàng của texture `poses`: các xương, rồi 3 ô
@@ -44,6 +45,18 @@ const PROPS = [
 ];
 const HELD = { Phone: 'phone', SitPhone: 'phone', Call: 'phone', Read: 'book' };   // động tác nào cầm gì
 const bit = (name) => 1 << (PART[name] - 3);
+
+/** Bộ rút gọn lưới của meshoptimizer; trình duyệt không chạy được thì vẽ lưới gốc. */
+export async function loadSimplifier() {
+  try {
+    const { MeshoptSimplifier } = await import('three/addons/libs/meshopt_simplifier.module.js');
+    await MeshoptSimplifier.ready;
+    return MeshoptSimplifier;
+  } catch (error) {
+    console.warn('Không rút gọn được lưới nhân vật:', error);
+    return null;
+  }
+}
 
 /** Chép về cùng một bộ thuộc tính để gộp được (các mảnh trong glb có kiểu số và uv khác nhau). */
 function plainGeometry(source, { color = null, part = 0, bone = null, uv = false }) {

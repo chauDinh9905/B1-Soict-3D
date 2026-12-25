@@ -1,4 +1,9 @@
-/** WebSocket chỉ nhận dữ liệu; vé và polling đều đi qua ApiClient (docs/API.md). */
+const MAX_BACKLOG = 4096;      // byte: mạng không kịp gửi thì thôi, lần sau gửi vị trí mới hơn
+
+/**
+ * WebSocket chỉ nhận dữ liệu, trừ chỗ đứng của người đang đi dạo (publish, kênh presence).
+ * Vé và polling đều đi qua ApiClient (docs/API.md).
+ */
 export class RealtimeClient {
   constructor({ api, bus, url = '', WebSocketClass = globalThis.WebSocket }) {
     this.api = api;
@@ -16,7 +21,7 @@ export class RealtimeClient {
   /** onEvents nhận mảng sự kiện của kênh. Hàm trả về hủy đăng ký; một kết nối dùng chung tối đa 5 kênh. */
   subscribe(channel, onEvents = () => {}) {
     if (this.disposed) throw new Error('RealtimeClient đã đóng');
-    if (!/^(study|luck):[A-Za-z0-9-]{1,32}$/.test(channel)) throw new Error('Kênh realtime không hợp lệ');
+    if (!/^(study|luck|presence):[A-Za-z0-9-]{1,32}$/.test(channel)) throw new Error('Kênh realtime không hợp lệ');
     if (!this.channels.has(channel) && this.channels.size >= 5) throw new Error('Chỉ được đăng ký tối đa 5 kênh');
     const first = !this.channels.has(channel);
     const listeners = this.channels.get(channel) ?? new Set();
@@ -36,6 +41,13 @@ export class RealtimeClient {
       if (this.state === 'ready') this._send({ type: 'unsubscribe', channel });
       if (!this.channels.size) { this._stop(); this._setState('idle'); }
     };
+  }
+
+  /** Gửi tin ngắn hạn ('move', 'leave') lên kênh đang nghe. false = chưa gửi được (mất kết nối, mạng nghẽn), bỏ luôn tin đó. */
+  publish(channel, message) {
+    if (this.state !== 'ready' || !this.channels.has(channel) || this.socket.bufferedAmount > MAX_BACKLOG) return false;
+    this._send({ ...message, channel });
+    return true;
   }
 
   _setState(state) {

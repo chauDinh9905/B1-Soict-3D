@@ -3,7 +3,7 @@ import { h } from '../../ui/dom.js';
 import { Anchor3D } from '../../ui/components/Anchor3D.js';
 import { BODY_GAP, FLOOR2, FLOOR3, SEATED_GAP, Walker } from './routes.js';
 import { CAST, Performer, audience, inHall } from './activities.js';
-import { CrowdModel, OUTFITS } from './character.js';
+import { CrowdModel, OUTFITS, loadSimplifier } from '../../world/characters/character.js';
 import './crowd.css';
 
 const MODELS = ['/models/characters/HUST_Character.glb', '/models/characters/HUST_Female_Character.glb'];
@@ -21,22 +21,10 @@ const _frustum = new THREE.Frustum();
 const _view = new THREE.Matrix4();
 const WALK_CLIP_SPEED = 1.7;  // tốc độ (m/s) mà động tác Walk khớp bước chân, bằng CONFIG.WALK.speed
 
-/** Bộ rút gọn lưới của meshoptimizer; trình duyệt không chạy được thì vẽ lưới gốc. */
-async function loadSimplifier() {
-  try {
-    const { MeshoptSimplifier } = await import('three/addons/libs/meshopt_simplifier.module.js');
-    await MeshoptSimplifier.ready;
-    return MeshoptSimplifier;
-  } catch (error) {
-    console.warn('Không rút gọn được lưới bot:', error);
-    return null;
-  }
-}
-
 /**
  * Sinh viên mô phỏng (bot) ở sân, sảnh, tầng 2–3 và giảng đường, chạy hoàn toàn trên trình duyệt: mỗi máy thấy một nhóm khác nhau.
- * Người đi lại: routes.js; người có việc riêng (giảng bài, tự học...): activities.js; động tác: poses.js; model: character.js.
- * Cả đám đông vẽ bằng vài lệnh (character.js) nên thêm bot gần như không tốn thêm lệnh vẽ.
+ * Người đi lại: routes.js; người có việc riêng (giảng bài, tự học...): activities.js; động tác, model: world/characters/.
+ * Cả đám đông vẽ bằng vài lệnh (world/characters/character.js) nên thêm bot gần như không tốn thêm lệnh vẽ.
  * Người chơi và bot không đi xuyên qua nhau: người chơi hỏi chỗ đứng của bot gần đó qua 'crowd:near' (WalkMode.js), bot thì
  * dừng trước mặt người chơi rồi quay lại (routes.js). Bot với bot vẫn đi xuyên qua nhau.
  * Bot dừng lại vẫy tay khi người chơi tới gần hoặc vẫy tay trước. Số lượng: CONFIG.CROWD.

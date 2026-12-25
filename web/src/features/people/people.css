@@ -1,0 +1,18 @@
+/* Tên người thật: nền vàng, khác hẳn nhãn "Bot" (features/crowd/crowd.css) và ghim địa điểm. Anchor3D dời khối ngoài. */
+#ui > .people-label { pointer-events: none; }
+.people-label span { display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; padding: 4px 10px; border: 1px solid white;
+  border-radius: var(--r-pill); background: var(--gold); color: var(--navy); font: 900 12px/1.2 var(--font); white-space: nowrap;
+  transform: translate(-50%, -100%); }
+
+/* "… vẫy tay chào bạn": dưới thanh trên cùng, tự tắt sau vài giây */
+#ui > .people-live { pointer-events: none; }
+.people-live { position: absolute; left: 0; right: 0; top: calc(var(--top-bar) + 8px); z-index: var(--z-toast); display: flex; justify-content: center; }
+.people-toast { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 6px 6px 6px 16px; border-radius: var(--r-pill);
+  font: 700 14px/1.3 var(--font); pointer-events: auto; }
+.people-toast[hidden] { display: none; }
+.people-toast span { min-width: 0; overflow-wrap: anywhere; }
+.people-toast button { flex: none; min-height: var(--touch); }
+/* Điện thoại: tránh nút đổi chế độ và nút Bản đồ nằm ngay dưới logo */
+@media (max-width: 700px) and (min-height: 501px) {
+  .people-live { top: calc(var(--top-bar) + 60px); }
+}

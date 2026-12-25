@@ -206,7 +206,7 @@ export class Walker extends Person {
   /** Đang ở trong sảnh (chỉ vẽ khi khối sảnh đã nạp). */
   get inside() { return !!(NODES[this.from].inside || NODES[this.to].inside); }
 
-  /** Động tác đang làm (tên clip trong character.js). */
+  /** Động tác đang làm (tên clip trong world/characters/poses.js). */
   get clip() { return { walk: 'Walk', greet: 'Wave', idle: this.rest }[this.state]; }
 
   floor() {

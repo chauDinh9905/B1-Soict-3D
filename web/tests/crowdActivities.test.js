@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CAST, Performer, ROWS, audience, inHall, seats } from '../src/features/crowd/activities.js';
 import { EDGES, NODES, toLocal } from '../src/features/crowd/routes.js';
-import { buildClips } from '../src/features/crowd/poses.js';
-import { PoseBank } from '../src/features/crowd/poseBank.js';
+import { buildClips } from '../src/world/characters/poses.js';
+import { PoseBank } from '../src/world/characters/poseBank.js';
 import { fixWave } from '../src/shared/waveClip.js';
 import { loadRig } from './helpers/rig.js';
 

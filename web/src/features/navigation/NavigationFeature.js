@@ -56,7 +56,7 @@ export class NavigationFeature {
       bus.on('walk:view', (view) => this.walk.setView(view)),
       bus.on('walk:wave', () => this.walk.wave()),
       bus.on('walk:runSpeed', (value) => { this.walk.runSpeed = value; }),
-      bus.on('walk:locate', (reply) => reply(this.walk.position, this.walk.feetY)),   // cho feature hỏi chỗ đứng (ghim đồ thất lạc)
+      bus.on('walk:locate', (reply) => reply(this.walk.position, this.walk.feetY, this.walk)),   // cho feature hỏi chỗ đứng (ghim đồ thất lạc, người thật)
       bus.on('camera:flyTo', ({ position, target }) => this.flyTo(position, target)),
       // Xoay quanh tâm thật của tòa nhà thay vì điểm cố định
       bus.on('building:loaded', (b) => {
@@ -121,7 +121,7 @@ export class NavigationFeature {
       _euler.set(0, Math.atan2(-_dir.x, -_dir.z), 0, 'YXZ');
       const horiz = Math.hypot(_dir.x, _dir.z);
       _euler.x = THREE.MathUtils.clamp(Math.atan2(_dir.y, horiz), -1.2, 1.2);
-      this.walk.placeAt(position.x, position.z, _euler.y, _euler.x, position.y);
+      this.walk.placeAt(position.x, position.z, _euler.y, _euler.x, position.y, true);
       return;
     }
     this.allowPolar(cam.position, this.orbit.target, position, target);

@@ -18,6 +18,7 @@ CSS riêng của feature để cạnh nó (`hotspots.css`) và import trong file
 | study | chạy được: nút "Cùng học", chọn góc, Pomodoro + âm thanh nền, số người mỗi góc (hỏi lại mỗi 60 giây), ghim 3D | Nam |
 | via | chạy được: nút "Xin vía", danh sách môn, xin / cho vía, lượt của tôi, ghim trên bảng giảng đường | Nam |
 | crowd | chạy được: bot đi quanh B1, trong sảnh, tầng 2–3; bot có việc riêng (giảng bài, ghi bài, tự học, đợi thang...); có nhãn "Bot", vẫy tay khi người chơi tới gần hoặc vẫy trước (phím C); cả đám đông vẽ bằng vài lệnh (`character.js`, `poseBank.js`), chỉnh số lượng ở `CONFIG.CROWD` | Nam |
+| people | chạy được: người thật đang đi dạo thấy nhau theo thời gian thực (kênh `presence`), có tên, vẫy tay thì người đứng gần nhận thông báo và chào lại được; chấm đỏ và số người trên bản đồ nhỏ | |
 | tour | TODO | |
 | minimap | TODO | |
 | feedback | TODO (cần backend) | |

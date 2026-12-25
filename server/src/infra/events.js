@@ -8,6 +8,9 @@ export const CHANNEL_PREFIX = 'rt:';
 /** Kênh hợp lệ: "study:b1", "luck:IT3100"… (chữ, số, gạch ngang, một dấu hai chấm). */
 export const isChannel = (name) => typeof name === 'string' && /^(study|luck):[A-Za-z0-9-]{1,32}$/.test(name);
 
+/** Kênh "ai đang đi dạo": "presence:b1". Không đi qua Redis nên createPublisher không nhận (infra/presence.js). */
+export const isPresenceChannel = (name) => typeof name === 'string' && /^presence:[A-Za-z0-9-]{1,32}$/.test(name);
+
 export function createPublisher(redis) {
   return async function publish(channel, data) {
     if (!isChannel(channel)) throw new Error(`Kênh không hợp lệ: ${channel}`);

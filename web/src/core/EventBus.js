@@ -13,14 +13,16 @@
  *   walk:view   'first'|'third'     walk:viewChanged 'first'|'third'
  *   walk:runSpeed number            tốc độ chạy khi giữ Shift (m/s)
  *   walk:wave                      người chơi muốn vẫy tay (nút trong bảng xem model)   walk:waved  vừa bắt đầu vẫy
- *   walk:locate (reply)            hỏi chỗ người chơi đứng: NavigationFeature gọi reply(eyePosition, feetY)
+ *   walk:locate (reply)            hỏi chỗ người chơi đứng: NavigationFeature gọi reply(eyePosition, feetY, { facing, motion })
+ *                                  motion: 'Idle'|'Walk'|'Run'|'Wave'
+ *   people:list (reply)            hỏi người thật đang đi dạo: PeopleFeature gọi reply([{ id, name, x, z }]) (toạ độ thế giới, không có mình)
  *   crowd:near {x,y,z,range,reply}  hỏi bot đứng gần: CrowdFeature gọi reply([{x,z,gap}]) để người chơi không đi xuyên qua
  *   auth:changed user|null         (đăng nhập / đăng xuất)
  *   auth:open                      (feature khác xin mở form đăng nhập; AuthFeature nghe)
  *   rt:status 'connected'|'disconnected'  (trạng thái websocket)
  *   auth:open                     (mở bảng tài khoản; feature cần đăng nhập/xác thực phát sự kiện này)
  *   realtime:status {state}        ('idle'|'connecting'|'ready'|'polling')
- *   realtime:event {channel,events,source}  (source: 'ws'|'poll'; Study và Luck dùng chung ctx.realtime)
+ *   realtime:event {channel,events,source}  (source: 'ws'|'poll'; Study, Luck, People dùng chung ctx.realtime)
  *   realtime:error {code}          (server từ chối đăng ký kênh)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
  *   home:openLost  home:openVia  home:openStudy   (trang chủ: vừa vào cảnh từ nút Thất lạc / Xin vía / Cùng học, feature tự mở bảng)

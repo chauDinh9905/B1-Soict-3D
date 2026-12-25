@@ -167,3 +167,21 @@ test('HTTP polling lỗi không phát số 0 giả; khi phục hồi thì phát 
     channel: 'study:b1', events: [{ type: 'counts', counts: { lobby: 4 }, total: 4 }], source: 'poll',
   });
 });
+
+test('kênh presence: publish chỉ gửi khi đã sẵn sàng và đang nghe kênh, bỏ tin khi mạng nghẽn', async (t) => {
+  const { client } = setup(t);
+  const off = client.subscribe('presence:b1', () => {});
+  const move = { type: 'move', at: [0, 0, 0, 0], do: 'walk' };
+  assert.equal(client.publish('presence:b1', move), false);
+  await settle();
+  const ws = Socket.instances[0];
+  ws.open(); ws.message({ type: 'ready' });
+  assert.equal(client.publish('presence:b1', move), true);
+  assert.deepEqual(ws.sent.at(-1), { ...move, channel: 'presence:b1' });
+  assert.equal(client.publish('presence:c1', move), false);
+  ws.bufferedAmount = 100_000;
+  assert.equal(client.publish('presence:b1', move), false);
+  ws.bufferedAmount = 0;
+  off();
+  assert.equal(client.publish('presence:b1', move), false);
+});
