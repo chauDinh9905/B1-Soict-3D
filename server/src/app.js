@@ -23,6 +23,7 @@ import { luckRoutes, luckMeRoutes } from './modules/luck/routes.js';
 import { lostfoundRoutes, lostfoundMeRoutes } from './modules/lostfound/routes.js';
 import { studyRoutes, studyMeRoutes } from './modules/study/routes.js';
 import { createPublisher } from './infra/events.js';
+import { publicName } from './shared/users.js';
 import { issueTicket, TICKET_TTL_S, WS_PATH } from './infra/realtime.js';
 
 // Đọc nội dung công khai: không cần biết ai đang xem → không chạy session (không đọc/ghi Redis,
@@ -96,8 +97,10 @@ export function createApp({ redis, isClosing = () => false }) {
   app.use('/api/lost-items', lostfoundRoutes({ limiters }));
   app.use('/api/study', studyRoutes({ redis, limiters, publish }));
   // Vé nối websocket (infra/realtime.js). Khách cũng lấy được: kênh hiện có chỉ chứa dữ liệu công khai.
+  // Tên hiện trên đầu nhân vật là chữ người dùng tự gõ → chỉ tài khoản đã xác thực email (docs/decisions/007, 009).
   app.post('/api/realtime/ticket', limiters.realtimeTicket, async (req, res) => {
-    const ticket = await issueTicket(redis, { userId: req.user?.id ?? null });
+    const name = req.user?.email_verified_at ? publicName(req.user.display_name) : null;
+    const ticket = await issueTicket(redis, { userId: req.user?.id ?? null, name });
     res.json({ ticket, path: WS_PATH, expiresIn: TICKET_TTL_S });
   });
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { icon } from '../../ui/icons.js';
 import { addFunc } from '../../ui/components/FuncBar.js';
+import { setShowsName, showsName } from '../../shared/nameChoice.js';
 import './viewer.css';
 
 // Nhãn tiếng Việt cho camera Cam_* xuất từ Blender; tên lạ vẫn hiện, bằng tên gốc.
@@ -55,7 +56,7 @@ const WALK_INSTEAD = {
 const KEY_GUIDE = `
           <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để đi, giữ <kbd>Shift</kbd> để chạy.</p>
           <p>Giữ chuột và kéo để nhìn quanh, hoặc bấm một cái để khóa chuột rồi rê. Nhấn <kbd>V</kbd> để đổi góc nhìn thứ nhất / thứ ba, hoặc nhấn <kbd>Esc</kbd> rồi chọn nút góc nhìn phía trên.</p>
-          <p>Nhấn <kbd>C</kbd> để vẫy tay chào; bot gần đó sẽ chào lại.</p>
+          <p>Nhấn <kbd>C</kbd> để vẫy tay chào người đang đi gần bạn; bot cũng sẽ chào lại.</p>
           <p>Nhấn <kbd>Esc</kbd> để thả chuột trước khi bấm các nút.</p>`;
 const TOUCH_GUIDE = `
           <p>Kéo cần tròn bên trái để đi: đẩy nhẹ đi chậm, đẩy hết cỡ đi nhanh.</p>
@@ -111,6 +112,7 @@ export class ViewerFeature {
         </div>
         <p class="viewer__hint"></p>
         <label class="viewer__noclip"><input type="checkbox" /> Xuyên tường (khi đi bộ bị kẹt)</label>
+        <label class="viewer__noclip viewer__name" hidden><input type="checkbox" /> Hiện tên tôi với người đang đi dạo</label>
         <div class="viewer__rooms"></div>
         <div class="viewer__views"><em>Đang tải model…</em></div>
       </div>`;
@@ -159,7 +161,16 @@ export class ViewerFeature {
     this.el.querySelector('.viewer__exit-walk').addEventListener('click', () => bus.emit('nav:mode', 'orbit'));
     this.el.querySelector('.viewer__noclip input').addEventListener('change', (e) => bus.emit('nav:noclip', e.target.checked));
 
+    this.nameChoice = this.el.querySelector('.viewer__name');
+    const nameInput = this.nameChoice.querySelector('input');
+    nameInput.checked = showsName();
+    nameInput.addEventListener('change', () => setShowsName(nameInput.checked));
+    // Khách và tài khoản chưa xác thực email luôn hiện là "Khách …" (server quyết định), không có gì để bật tắt
+    const syncName = (user) => { this.nameChoice.hidden = !(user?.emailVerified && user.displayName); };
+    syncName(ctx.auth?.user);
+
     this.off = [
+      bus.on('auth:changed', syncName),
       bus.on('ui:panel', ({ id }) => { if (id !== 'viewer' && this.narrow.matches) this.fold(true); }),
       bus.on('nav:modeChanged', (m) => {
         this.mode = m;

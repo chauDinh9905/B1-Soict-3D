@@ -55,6 +55,7 @@ export class WalkMode {
     this.facing = 0; // model Blender quay mặt theo +Z sau khi xuất glTF
     this.view = 'third';
     this.waveLeft = 0; // giây còn lại của lượt vẫy tay
+    this.motion = 'Idle'; // động tác đang làm, để máy người khác vẽ theo (PeopleFeature)
     this.avatar = null;
     this.mixer = null;
     this.actions = {};
@@ -138,6 +139,7 @@ export class WalkMode {
     this.enabled = false;
     this.showFloorNotice(false);
     this.waveLeft = 0;
+    this.motion = 'Idle';
     this.keys.clear();
     if (this.controls.isLocked) this.controls.unlock();
     window.removeEventListener('keydown', this._onKey);
@@ -225,8 +227,9 @@ export class WalkMode {
    * fromY là độ cao một camera dựng sẵn: nếu ngay dưới nó (≤ 3 m) có sàn thì đứng ở đó, nên camera trong nhà
    * ở tầng trên (tầng 2–3, giảng đường) đưa người lên đúng tầng. Không thì tìm từ 3.5 m xuống, để góc nhìn
    * trên cao không đáp lên mái/trần.
+   * scatter: xê dịch một chút, vì nhiều người cùng bấm một góc nhìn thì đứng chồng khít lên nhau.
    */
-  placeAt(x, z, yaw, pitch, fromY) {
+  placeAt(x, z, yaw, pitch, fromY, scatter = false) {
     const cam = this.ctx.engine.camera;
     if (yaw !== undefined) {
       _euler.set(pitch ?? 0, yaw, 0, 'YXZ');
@@ -234,10 +237,12 @@ export class WalkMode {
     }
     let y = fromY === undefined ? null : this.sampleFloor(x, z, fromY + 0.3);
     if (y === null || fromY - y > 3) y = this.sampleFloor(x, z, Math.min((fromY ?? this.position.y) + 0.3, 3.5));
-    if (y === null) y = this.floorY > 0.5 ? this.floorY : 0;
+    // Ngoài sân không có collider: nhảy tới đó thì đứng trên mặt đất, không giữ độ cao của tầng vừa rời đi
+    if (y === null) y = fromY === undefined && this.floorY > 0.5 ? this.floorY : 0;
     this.floorY = y;
     this.feetY = y;
     this.position.set(x, y + this.ctx.config.WALK.eyeHeight, z);
+    if (scatter) this.stepAside();
     if (this.leaveSeats()) {                 // góc nhìn dựng sẵn nằm giữa dãy ghế: đứng ra chỗ trống gần nhất
       this.floorY = this.feetY = this.sampleFloor(this.position.x, this.position.z, y + STEP_UP) ?? y;
       this.position.y = this.feetY + this.ctx.config.WALK.eyeHeight;
@@ -246,6 +251,19 @@ export class WalkMode {
     this.facing = Math.atan2(_fwd.x, _fwd.z);
     this.updateCamera();
     this.syncAvatar();
+  }
+
+  /** Bước sang một chỗ ngẫu nhiên ngay cạnh, cùng mặt sàn; vướng tường hay gặp bậc thì đứng yên. */
+  stepAside() {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 0.6 + Math.random() * 0.9;
+    _dir.set(Math.sin(angle), 0, Math.cos(angle));
+    if (this.blocked(this.position, _dir, distance)) return;
+    const x = this.position.x + _dir.x * distance, z = this.position.z + _dir.z * distance;
+    const next = safeFloor(this.sampleFloor(x, z, this.feetY + STEP_UP), this.feetY);
+    if (next.blocked || Math.abs(next.floor - this.feetY) > 0.05) return;
+    this.position.x = x;
+    this.position.z = z;
   }
 
   /** Độ cao sàn tại (x,z), trả null nếu không có collider bên dưới. */
@@ -406,7 +424,8 @@ export class WalkMode {
     this.updateCamera();
     this.syncAvatar();
     this.waveLeft = moved ? 0 : Math.max(0, this.waveLeft - dt);
-    this.playAction(moved ? (running ? 'Run' : 'Walk') : this.waveLeft > 0 ? 'Wave' : 'Idle');
+    this.motion = moved ? (running ? 'Run' : 'Walk') : this.waveLeft > 0 ? 'Wave' : 'Idle';
+    this.playAction(this.motion);
     this.mixer?.update(moved ? dt * push : dt);   // chân bước đúng nhịp khi đi chậm
   }
 

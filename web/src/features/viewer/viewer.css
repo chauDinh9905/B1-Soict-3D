@@ -28,6 +28,7 @@
 .viewer button.is-on { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
 .viewer__hint { margin: 0; font-size: .8rem; line-height: 1.4; color: var(--viewer-note); }
 .viewer__noclip { font-size: .8rem; display: flex; gap: 6px; align-items: center; }
+.viewer__noclip[hidden] { display: none; }
 .viewer__views, .viewer__rooms { display: grid; gap: 4px; }
 .viewer button.viewer__room { font-weight: 600; border-color: var(--c-accent); color: var(--c-accent); text-align: center; }
 .viewer button.viewer__room:disabled { opacity: .55; cursor: progress; }

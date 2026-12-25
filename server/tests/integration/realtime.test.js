@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { setup, reset, browser, signedIn, redis, ORIGIN } from '../helpers.js';
+import { setup, reset, browser, signedIn, redis, query, ORIGIN } from '../helpers.js';
 import { attachRealtime } from '../../src/infra/realtime.js';
 import { readCounts, clearCache } from '../../src/modules/study/live.js';
 import { logger } from '../../src/infra/logger.js';
@@ -48,10 +48,10 @@ function open({ origin = ORIGIN } = {}) {
   };
 }
 const ticket = async (b = browser(env.base)) => (await b.req('POST', '/api/realtime/ticket')).data.ticket;
-async function ready() {
+async function ready(who) {
   const c = open();
   await c.opened;
-  c.send({ type: 'auth', ticket: await ticket() });
+  c.send({ type: 'auth', ticket: await ticket(who) });
   await c.next((m) => m.type === 'ready');
   return c;
 }
@@ -126,6 +126,86 @@ test('luck:<môn> – cho vía xong thì người đang xem môn đó nhận s�
   assert.equal(ev.events[0].luckCount, 1);
   assert.ok(!JSON.stringify(ev).includes('giver@b1.vn'));
   c.ws.close();
+});
+
+// ---------- Nhìn thấy nhau khi đi dạo (docs/decisions/009) ----------
+const PRESENCE = 'presence:b1';
+const people = (pred = () => true) => (m) => m.type === 'event' && m.channel === PRESENCE && pred(m.events[0]);
+/** Vào kênh presence; trả client kèm mã của chính nó. */
+async function visitor(who) {
+  const c = await ready(who);
+  c.send({ type: 'subscribe', channel: PRESENCE });
+  c.first = (await c.next(people((e) => e.full))).events[0];
+  c.id = c.first.you;
+  return c;
+}
+const move = (c, at, action = 'walk', extra = {}) => c.send({ type: 'move', channel: PRESENCE, at, do: action, ...extra });
+
+test('presence: hai người thấy nhau vào, đi, vẫy tay, rời đi', async () => {
+  const a = await visitor();
+  assert.deepEqual([a.first.names, a.first.moves], [[], []]);
+  assert.match(a.id, /^[\w-]{8}$/);
+  move(a, [1, 0.75, -30, 0], 'idle');
+  await a.next(people((e) => e.moves.length));
+
+  const b = await visitor();                                  // vào sau vẫn thấy người đang đứng yên
+  assert.notEqual(b.id, a.id);
+  assert.deepEqual(b.first.moves, [[a.id, 1, 0.75, -30, 0, 'idle']]);
+
+  move(b, [2.001, 0.75, -30, 1.5]);
+  const seen = await a.next(people((e) => e.moves.some((m) => m[0] === b.id)));
+  assert.deepEqual(seen.events[0].moves, [[b.id, 2, 0.75, -30, 1.5, 'walk']]);
+  assert.deepEqual(seen.events[0].names, [[b.id, null]]);     // khách: không có tên
+
+  move(b, [2, 0.75, -30, 1.5], 'wave');
+  await a.next(people((e) => e.moves.some((m) => m[0] === b.id && m[5] === 'wave')));
+
+  b.send({ type: 'leave', channel: PRESENCE });               // thôi đi dạo nhưng vẫn xem
+  await a.next(people((e) => e.gone.includes(b.id)));
+  move(b, [3, 0.75, -30, 0]);
+  await a.next(people((e) => e.moves.some((m) => m[0] === b.id)));
+  b.ws.close();                                               // đóng tab
+  await a.next(people((e) => e.gone.includes(b.id)));
+  a.ws.close();
+});
+
+test('presence: tên chỉ hiện với tài khoản đã xác thực email, tắt được, không lộ email / id', async () => {
+  const a = await visitor();
+  const verified = await visitor(await signedIn(env.base, 'thay-ten@b1.vn', { displayName: 'Hà' }));
+  const nameOf = async (c) => (await a.next(people((e) => e.names.some(([id]) => id === c.id)))).events[0].names.find(([id]) => id === c.id)[1];
+  move(verified, [0, 0, 0, 0]);
+  assert.equal(await nameOf(verified), 'Hà');
+  move(verified, [0, 0, 0, 0], 'walk', { showName: false });
+  assert.equal(await nameOf(verified), null);
+  move(verified, [0, 0, 0, 0], 'walk', { showName: true, name: 'Giả mạo' });
+  assert.equal(await nameOf(verified), 'Hà');
+
+  const unverified = await visitor(await signedIn(env.base, 'chua-xac-thuc@b1.vn', { verified: false, displayName: 'Lan' }));
+  move(unverified, [5, 0, 0, 0]);
+  assert.equal(await nameOf(unverified), null);
+  const { rows } = await query('SELECT id::text FROM users');
+  const all = JSON.stringify((await visitor()).first);
+  assert.ok(!all.includes('@') && rows.every((r) => !all.includes(r.id)));
+  for (const c of [a, verified, unverified]) c.ws.close();
+});
+
+test('presence: chưa vào kênh thì không gửi được; tọa độ sai bị từ chối, kết nối vẫn sống', async () => {
+  const c = await ready();
+  move(c, [0, 0, 0, 0]);
+  assert.equal((await c.next((m) => m.type === 'error')).code, 'NOT_SUBSCRIBED');
+  c.send({ type: 'subscribe', channel: PRESENCE });
+  await c.next(people((e) => e.full));
+  move(c, [0, 0, 'x', 0]);
+  assert.equal((await c.next((m) => m.type === 'error')).code, 'BAD_MOVE');
+  move(c, [0, 0, 0, 0]);
+  await c.next(people((e) => e.moves.length === 1));
+  c.ws.close();
+});
+
+test('gửi dồn dập → 4429', async () => {
+  const c = await visitor();
+  for (let i = 0; i < 450; i++) move(c, [i / 10, 0, 0, 0]);
+  assert.equal(await c.closed, 4429);
 });
 
 test('tắt êm: client nhận mã đóng 1001; sau đó bắt tay mới bị từ chối', async () => {

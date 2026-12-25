@@ -157,6 +157,8 @@ Cách mép phải 14 px, các mục cách nhau 14 px, mỗi mục là nút tròn
 ### 5.7 Nhãn gắn vào vật trong cảnh (pin)
 Viên thuốc nền `rgb(0 51 102 / .92)`, viền trắng `.25`, chữ 12 px / 700; dây trắng 1 px dài 22 px; chấm vàng 11 px có vòng `0 0 0 5px rgb(229 156 10 / .3)`. Đặt **phía trên** vật, không đè lên chữ hoặc logo của vật. Dùng cho quầy lễ tân, bảng môn, góc học, tin thất lạc (qua `Anchor3D`).
 
+**Nhãn trên đầu nhân vật:** bot dùng nền kính tối và luôn có chữ "Bot"; **người thật** dùng nền `--gold`, chữ `--navy`, viền trắng, chữ là tên hiển thị hoặc "Khách 123". Trên bản đồ nhỏ, người thật là chấm `--red`, số người là huy hiệu trên nút "Bản đồ".
+
 ### 5.8 Cần điều khiển và vòng đích (điện thoại)
 - **Cần:** vòng 132 px, viền `1,5px rgb(255 255 255 / .42)`, nền thoải trắng `.04 → .13`; núm trắng 54 px có vòng vàng `0 0 0 6px rgb(229 156 10 / .45)`; bốn mũi tên chỉ hướng. Đặt cách trái 34 px, cách đáy 60 px.
 - **Vòng đích trên sàn:** ellipse bẹt theo phối cảnh, viền vàng 3,5 px, ruột vàng `.28`, vòng ngoài trắng `.55`, chấm trắng giữa, mũi tên vàng phía trên. Nối với chân người chơi bằng **đường chấm vàng** (nét 5 px, `dasharray 2 17`).

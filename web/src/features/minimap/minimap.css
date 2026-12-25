@@ -4,7 +4,7 @@
 .minimap[hidden] { display: none; }
 /* Bảng chức năng (nền trong mờ) đang mở thì cất bản đồ để không lộ qua bảng */
 #ui:has(> :is(.ui-panel, .lost-panel):not([hidden])) > .minimap { display: none; }
-.minimap__toggle { padding: 4px 12px; border: 1px solid var(--glass-line); border-radius: var(--r-pill); background: var(--glass-solid);
+.minimap__toggle { position: relative; padding: 4px 12px; border: 1px solid var(--glass-line); border-radius: var(--r-pill); background: var(--glass-solid);
   color: white; font: 700 12px/1.4 var(--font); cursor: pointer; }
 .minimap__toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .minimap__stage { position: relative; width: 184px; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--glass-line);
@@ -19,7 +19,9 @@
   background: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 30%, transparent); pointer-events: none; }
 .minimap__arrow { position: absolute; left: 50%; top: -11px; width: 0; height: 0; transform: translateX(-50%);
   border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid white; }
-.minimap__dot.is-out { opacity: .55; }
+.minimap__dot.is-out, .minimap__person.is-out { opacity: .55; }
+.minimap__person { position: absolute; width: 9px; height: 9px; border: 1.5px solid white; border-radius: var(--r-round); background: var(--red);
+  transform: translate(-50%, -50%); pointer-events: none; }
 
 /* Điện thoại: nút "Bản đồ" cạnh nút đổi chế độ dưới logo, mặc định thu gọn; chạm thì bản đồ mở ngay bên dưới */
 @media (max-width: 700px), (max-height: 500px) {

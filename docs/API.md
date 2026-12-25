@@ -218,17 +218,35 @@ Chi tiết lý do: `docs/decisions/008-dem-nguoi-dang-hoc-va-websocket.md`.
 1. `POST /api/realtime/ticket` (qua Vercel như mọi API, khách cũng được) → `{ ticket, path: "/ws", expiresIn: 60 }`. Vé dùng **một lần**.
 2. Mở `wss://<tên miền backend>/ws` (biến build `VITE_WS_URL` của frontend). **Không** qua Vercel: rewrite của Vercel không chuyển tiếp websocket.
 3. Gửi `{ "type": "auth", "ticket": "..." }` trong 5 giây đầu → nhận `{ "type": "ready" }`.
-4. `{ "type": "subscribe", "channel": "study:b1" }` hoặc `"luck:IT3100"` (tối đa 5 kênh) → nhận `subscribed`, rồi các tin
+4. `{ "type": "subscribe", "channel": "study:b1" }`, `"luck:IT3100"` hoặc `"presence:b1"` (tối đa 5 kênh) → nhận `subscribed`, rồi các tin
    `{ "type": "event", "channel": "...", "events": [ ... ] }`.
    - `study:<tòa nhà>`: `{ type: "counts", counts, total, at }` – gửi ngay khi subscribe, sau đó tối đa 1 lần / 5 giây khi có thay đổi, và mỗi phút.
    - `luck:<mã môn>`: `{ type: "gift", gift, luckCount, luckReceived }` – gộp tối đa 1 lần / giây.
-5. Websocket **chỉ đẩy xuống**; mọi thao tác ghi đi HTTP.
+   - `presence:<tòa nhà>`: người đang đi dạo, xem mục dưới.
+5. Websocket **chỉ đẩy xuống**; mọi thao tác ghi đi HTTP. Ngoại lệ duy nhất là chỗ đứng khi đi dạo (kênh `presence`).
 
-Mã đóng: `4001` chưa auth / quá 5 giây, `4003` vé sai / hết hạn / đã dùng, `4400` tin nhắn sai, `1001` server khởi động lại → nối lại (lấy vé mới).
+### Nhìn thấy nhau khi đi dạo – kênh `presence:<tòa nhà>`
+
+Chi tiết lý do: `docs/decisions/009-nguoi-dung-nhin-thay-nhau.md`. Chỉ nằm trong bộ nhớ server, không lưu lại.
+
+| Chiều | Tin nhắn | Khi nào |
+|---|---|---|
+| Lên | `{ "type": "move", "channel": "presence:b1", "at": [x, y, z, heading], "do": "walk", "showName": true }` | Đang đi dạo và có thay đổi, tối đa 5 lần / giây. Tin đầu tiên = bước vào |
+| Lên | `{ "type": "leave", "channel": "presence:b1" }` | Thôi đi dạo (vẫn nghe kênh). Mất kết nối cũng tự rời đi |
+| Xuống | `{ type: "people", full: true, you, names, moves, gone: [] }` | Ngay khi subscribe: mọi người đang có mặt; `you` = mã của chính mình |
+| Xuống | `{ type: "people", names, moves, gone }` | Mỗi 200 ms, **chỉ khi có thay đổi** và chỉ gồm phần thay đổi (có cả của mình) |
+
+- `at`: tọa độ cục bộ của tòa nhà (m, y = mặt sàn dưới chân) và hướng quay mặt (rad). `do`: `idle`, `walk`, `run`, `wave`.
+- `names`: `[[id, tên | null]]`, `moves`: `[[id, x, y, z, heading, do]]`, `gone`: `[id]`. `id` ngẫu nhiên theo kết nối, không phải id tài khoản.
+- Tên do **server** lấy từ tài khoản, chỉ khi đã xác thực email và `showName` khác `false`; còn lại là `null` (web hiện "Khách 123").
+- Lỗi (`{ type: "error", code }`): `NOT_SUBSCRIBED`, `BAD_MOVE` (tọa độ / động tác sai), `ROOM_FULL` (đủ 60 người, vẫn xem được).
+
+Mã đóng: `4001` chưa auth / quá 5 giây, `4003` vé sai / hết hạn / đã dùng, `4400` tin nhắn sai, `4429` gửi quá 400 tin / 10 giây, `1001` server khởi động lại → nối lại (lấy vé mới).
 Bắt tay bị từ chối: `403` Origin không thuộc `APP_ORIGINS`, `429` quá số kết nối mỗi IP, `503` server đầy / đang tắt.
 Frontend nối lại với thời gian chờ tăng dần (1, 2, 4… tối đa 60 giây); trong lúc mất kết nối, polling `GET /study/live` mỗi 60 giây.
 
-Frontend đã có `ctx.realtime.subscribe(channel, onEvents)` dùng chung kết nối (tối đa 5 kênh);
+Frontend đã có `ctx.realtime.subscribe(channel, onEvents)` dùng chung kết nối (tối đa 5 kênh)
+và `ctx.realtime.publish(channel, message)` cho kênh `presence`;
 `onEvents` nhận mảng sự kiện, hàm trả về dùng để hủy đăng ký khi đổi môn/đóng feature.
 Đổi trạng thái auth lấy vé mới và giữ lại các kênh đang nghe. Dev dùng proxy `/ws` của Vite;
 production đặt `VITE_WS_URL` theo `web/.env.example`.
