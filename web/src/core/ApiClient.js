@@ -90,7 +90,8 @@ export class ApiClient {
   /** Gửi request ghi dữ liệu. Luôn trả { ok, status, data } – không ném lỗi, để UI tự hiện data.error. */
   async _send(method, path, body) {
     // Hành động chủ động của người dùng được thử lại ngay cả khi lần đọc nền vừa timeout.
-    if (!this.online && !path.startsWith('/auth/')) return { ok: false, offline: true, status: 0, data: null };
+    // Vé websocket cũng vậy: RealtimeClient đã tự giãn nhịp thử lại; chặn ở đây thì server lên lại rồi vẫn mất hàng chục giây mới nối được.
+    if (!this.online && !/^\/(auth|realtime)\//.test(path)) return { ok: false, offline: true, status: 0, data: null };
     try {
       const res = await this._fetch(path, {
         method,
@@ -99,7 +100,8 @@ export class ApiClient {
       }, SEND_TIMEOUT_MS);
       const data = await res.json().catch(() => null);
       const result = classifyResponse(res, data);
-      if (res.status >= 500 && !result.busy) this._markOffline();
+      if (res.ok) this.offlineUntil = 0;
+      else if (res.status >= 500 && !result.busy) this._markOffline();
       if ((res.status === 401 && ['SESSION_EXPIRED', 'UNAUTHENTICATED'].includes(data?.code))
         || (res.status === 403 && data?.code === 'EMAIL_NOT_VERIFIED')) this.auth?.refresh({ force: true });
       return result;

@@ -42,5 +42,17 @@ test('Study polling không dùng dữ liệu tĩnh và giữ lỗi HTTP / offlin
   assert.equal(res.status, 503);
   assert.equal(res.ok, false);
   assert.equal(api.online, false);
-  assert.equal((await api.getRealtimeTicket()).offline, true);
+});
+
+test('đang coi là offline: vẫn xin vé websocket được, server trả lời thì bật lại online', async (t) => {
+  const api = new ApiClient({ API_URL: '/api', STATIC_DATA_URL: 'data' });
+  const status = [502, 502, 200];
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ ticket: 've' }, { status: status.shift() }));
+  await api.getStudyLive('b1');
+  assert.equal(api.online, false);
+  assert.equal((await api.getRealtimeTicket()).ok, false);          // server chưa dậy
+  assert.equal((await api._post('/luck/gifts', {})).offline, true);  // thao tác khác vẫn không gọi mạng
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal((await api.getRealtimeTicket()).data.ticket, 've');
+  assert.equal(api.online, true);
 });
