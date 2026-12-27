@@ -15,6 +15,8 @@
 - Websocket **chỉ đẩy xuống**; thao tác ghi vẫn đi HTTP – không mở thêm đường ghi nào phải bảo vệ.
   (Ngoại lệ từ quyết định 009: chỗ đứng của người đang đi dạo.)
 - Đồng bộ nhiều bản sao bằng **Redis pub/sub** (kết nối riêng cho subscribe). Không cần sticky session.
+- Kênh `luck` và `lost` gửi **nội dung công khai mới nhất** (đọc lại sau COMMIT) thay vì chỉ báo "có thay đổi": trình duyệt khỏi
+  tải lại danh sách, không vướng cache CDN. Web giữ thay đổi vừa nhận 3 phút để bản GET còn cache không ghi đè.
 - Mất websocket → polling `GET /api/study/live` mỗi 60 giây.
 **Vì sao không Kafka để đồng bộ:** sự kiện ở đây chỉ có giá trị vài giây, không cần lưu lâu hay đọc lại; Redis pub/sub có sẵn và đủ
 cho vài bản sao; Kafka thêm một hệ phân tán phải vận hành (ADR 006). Nếu làm giai đoạn C, có thể ghi thêm `study.session.v1`,

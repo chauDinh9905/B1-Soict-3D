@@ -2,7 +2,7 @@
 //
 //   Trình duyệt ──HTTP qua Vercel──> POST /api/realtime/ticket  → vé ngẫu nhiên, hạn 60 giây, dùng MỘT lần
 //   Trình duyệt ──wss thẳng tới backend──> /ws  → gửi { type: 'auth', ticket } trong 5 giây đầu
-//                                              → { type: 'subscribe', channel: 'study:b1' | 'luck:IT3100' | 'presence:b1' }
+//                                              → { type: 'subscribe', channel: 'study:b1' | 'luck:IT3100' | 'lost:b1' | 'presence:b1' }
 //
 // - Vì sao vé: rewrite của Vercel không chuyển tiếp websocket → trình duyệt nối thẳng tên miền backend, cookie `sid`
 //   (thuộc tên miền Vercel) không đi theo. Vé lấy qua Vercel nên vẫn qua originSecret, rate limit. Vé không nằm trên
@@ -215,7 +215,7 @@ export function attachRealtime(server, { redis, log, refreshers = {} }) {
     st.timer.unref?.();
   }
 
-  // Kênh chuyển tiếp (luck): gộp sự kiện trong FLUSH_MS rồi gửi một lần.
+  // Kênh chuyển tiếp (luck, lost): gộp sự kiện trong FLUSH_MS rồi gửi một lần.
   const flushTimer = setInterval(() => {
     for (const [channel, events] of pending) broadcast(channel, events.splice(0, 50));
     pending.clear();

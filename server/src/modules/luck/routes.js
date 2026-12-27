@@ -3,6 +3,7 @@
 import { Router } from 'express';
 import { requireVerified } from '../../middleware/requireVerified.js';
 import { requireAuth } from '../../middleware/requireAuth.js';
+import { announce } from '../../infra/events.js';
 import { publicCache } from '../../shared/http.js';
 import { wishBody, giftBody, coursesQuery, courseCode, wishId } from './schemas.js';
 import * as svc from './service.js';
@@ -26,10 +27,14 @@ export function luckRoutes({ limiters, publish }) {
   });
 
   r.post('/wishes', requireVerified, limiters.luckWish, async (req, res) => {
-    res.status(201).json({ wish: await svc.createWish(req.user, wishBody.parse(req.body ?? {})) });
+    const out = await svc.createWish(req.user, wishBody.parse(req.body ?? {}));
+    await publish(`luck:${out.wish.courseCode}`, { type: 'wish', ...out });
+    res.status(201).json(out);
   });
   r.delete('/wishes/:id', requireAuth, async (req, res) => {
-    await svc.removeWish(req.user, wishId.parse(req.params.id));
+    const id = wishId.parse(req.params.id);
+    const courseCode = await svc.removeWish(req.user, id);
+    await announce(publish, () => svc.wishEvent(id, courseCode));
     res.status(204).end();
   });
 

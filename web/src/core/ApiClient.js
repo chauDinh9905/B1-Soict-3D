@@ -30,6 +30,9 @@ function qs(params) {
   return s ? `?${s}` : '';
 }
 
+/** Tham số lạ backend bỏ qua, nhưng làm URL khác đi nên trình duyệt và CDN không trả bản cache cũ. */
+const fresh = (on) => (on ? { fresh: Date.now() } : {});
+
 export class ApiClient {
   constructor(config) {
     this.base = config.API_URL;
@@ -185,7 +188,9 @@ export class ApiClient {
   }
 
   // ---- Đồ thất lạc (docs/API.md – /lost-items). Đăng / sửa / liên hệ cần đăng nhập + email đã xác thực ----
-  listLostItems({ building, kind, category }) { return this._read(`/lost-items${qs({ building, kind, category })}`); }
+  listLostItems({ building, kind, category }, { bypassCache = false } = {}) {
+    return this._read(`/lost-items${qs({ building, kind, category, ...fresh(bypassCache) })}`);
+  }
   lostCategories() { return this._read('/lost-items/categories'); }
   createLostItem(body) { return this._post('/lost-items', body); }
   /** patch: { title?, description?, category?, position?, interiorId?, showName?, resolve?: true, extend?: true } */
@@ -197,7 +202,7 @@ export class ApiClient {
   // ---- Xin vía qua môn (/luck) ----
   luckPresets() { return this._read('/luck/presets'); }
   luckCourses({ q, limit } = {}) { return this._read(`/luck/courses${qs({ q, limit })}`); }
-  luckCourse(code) { return this._read(`/luck/courses/${encodeURIComponent(code)}`); }
+  luckCourse(code, { bypassCache = false } = {}) { return this._read(`/luck/courses/${encodeURIComponent(code)}${qs(fresh(bypassCache))}`); }
   /** body: { courseCode, examDate?, presetId? | message?, showName? } */
   createWish(body) { return this._post('/luck/wishes', body); }
   deleteWish(id) { return this._send('DELETE', `/luck/wishes/${id}`); }

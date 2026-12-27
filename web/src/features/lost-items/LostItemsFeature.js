@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { Anchor3D, createPin } from '../../ui/components/Anchor3D.js';
 import { addFunc } from '../../ui/components/FuncBar.js';
 import { LostPanel } from './LostPanel.js';
+import { LiveList } from './liveList.js';
 import './lost-items.css';
 
 const KIND = { lost: 'Mất', found: 'Nhặt được' };
-const REFRESH_MS = 90_000;
+const REFRESH_MS = 90_000;       // dự phòng khi mất websocket; bình thường tin tới ngay qua kênh lost:<tòa nhà>
 const PIN_RANGE_OUTSIDE = 120;   // ghim ngoài trời hiện trong bán kính này (m)
 const PIN_RANGE_INSIDE = 40;     // ghim trong phòng chỉ hiện khi camera đang ở trong phòng đó
 
@@ -14,7 +15,8 @@ const _ray = new THREE.Raycaster();
 
 /**
  * Đồ thất lạc (docs/API.md – /lost-items): nút "Thất lạc" mở bảng danh sách / đăng tin, mỗi tin có ghim 3D (Anchor3D).
- * Nghe: 'world:ready', 'auth:changed', 'nav:modeChanged', 'ui:panel' (đóng khi bảng khác mở).
+ * Tin mới, sửa, đóng, bị ẩn tới ngay qua websocket (kênh lost:<tòa nhà>).
+ * Nghe: 'world:ready', 'auth:changed', 'nav:modeChanged', 'realtime:status', 'ui:panel' (đóng khi bảng khác mở).
  * Phát: 'ui:panel' {id:'lost'}, 'camera:flyTo' {position,target}, 'auth:open' (xin mở form đăng nhập).
  * Link trong email `#lost=<id>`: mở bảng tới tin đó rồi xóa hash.
  */
@@ -23,6 +25,7 @@ export class LostItemsFeature {
     this.ctx = ctx;
     this.building = null;
     this.items = [];
+    this.live = new LiveList();
     this.myItems = [];
     this.categories = [];
     this.user = null;
@@ -47,6 +50,8 @@ export class LostItemsFeature {
       ctx.bus.on('auth:changed', (u) => { this.user = u; this.loadMine(); }),
       ctx.bus.on('home:openLost', () => { if (this.building) this.open(); }),
       ctx.bus.on('nav:modeChanged', (m) => { this.navMode = m; }),
+      // Vừa nối (lại): lấy những thay đổi đã lỡ, bỏ qua cache
+      ctx.bus.on('realtime:status', ({ state }) => { if (state === 'ready' && this.building) this.refresh({ bypassCache: true }); }),
       ctx.bus.on('area:unloaded', ({ buildingId, id }) => {
         if (buildingId === this.building?.id) this.boxes.delete(id);
       }),
@@ -65,7 +70,8 @@ export class LostItemsFeature {
     this.building = [...world.buildings.values()][0];
     if (!this.building) return;
     this.loadCategories();
-    await this.refresh();
+    this.offRealtime = this.ctx.realtime.subscribe(`lost:${this.building.id}`, (events) => this.receive(events));
+    await this.refresh({ bypassCache: this.ctx.realtime.status === 'connected' });
     this.openFromHash();
     this.timer = setInterval(() => { if (!document.hidden) this.refresh(); }, REFRESH_MS);
   }
@@ -83,15 +89,34 @@ export class LostItemsFeature {
     this.panel.refresh();
   }
 
-  /** Tải lại tin đang mở của tòa nhà, dựng lại ghim. Lỗi mạng thì giữ danh sách cũ. */
-  async refresh() {
-    const res = await this.api.listLostItems({ building: this.building.id });
+  /** Sự kiện websocket: tin mới / vừa sửa, hoặc vừa đóng, bị ẩn, bị xóa. */
+  receive(events) {
+    for (const event of events) this.live.receive(event);
+    this.setItems(this.items);
+    const ids = events.map((event) => event.item?.id ?? event.id);
+    if (this.user && this.myItems.some((i) => ids.includes(i.id))) this.loadMine();   // vd. tin của mình vừa bị ẩn
+  }
+
+  /** Ghép với các thay đổi vừa nhận; có khác mới dựng lại ghim và vẽ lại bảng. */
+  setItems(items) {
+    const next = this.live.merge(items);
+    if (JSON.stringify(next) === JSON.stringify(this.items)) return;
+    this.items = next;
+    this.rebuildPins();
+    this.panel.refresh();
+  }
+
+  /**
+   * Tải lại tin đang mở của tòa nhà, dựng lại ghim. Lỗi mạng thì giữ danh sách cũ.
+   * bypassCache: sau khi chính mình vừa ghi, hoặc vừa nối lại websocket.
+   */
+  async refresh({ bypassCache = false } = {}) {
+    const res = await this.api.listLostItems({ building: this.building.id }, { bypassCache });
     this.syncFab();
     if (!res.ok) return;
-    this.items = res.data.items;
-    this.rebuildPins();
+    if (this.disposed) return;
+    this.setItems(res.data.items);
     if (this.user) await this.loadMine();
-    this.panel.refresh();
   }
 
   open(view = 'list', item = null) {
@@ -206,6 +231,8 @@ export class LostItemsFeature {
   }
 
   dispose() {
+    this.disposed = true;
+    this.offRealtime?.();
     clearInterval(this.timer);
     this.cancelPick();
     this.off.forEach((f) => f());

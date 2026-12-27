@@ -22,7 +22,7 @@
  *   rt:status 'connected'|'disconnected'  (trạng thái websocket)
  *   auth:open                     (mở bảng tài khoản; feature cần đăng nhập/xác thực phát sự kiện này)
  *   realtime:status {state}        ('idle'|'connecting'|'ready'|'polling')
- *   realtime:event {channel,events,source}  (source: 'ws'|'poll'; Study, Luck, People dùng chung ctx.realtime)
+ *   realtime:event {channel,events,source}  (source: 'ws'|'poll'; Study, Luck, LostItems, People dùng chung ctx.realtime)
  *   realtime:error {code}          (server từ chối đăng ký kênh)
  *   api:offline                    (backend không phản hồi, đang dùng dữ liệu tĩnh)
  *   home:openLost  home:openVia  home:openStudy   (trang chủ: vừa vào cảnh từ nút Thất lạc / Xin vía / Cùng học, feature tự mở bảng)

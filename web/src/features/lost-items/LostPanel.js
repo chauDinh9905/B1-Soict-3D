@@ -77,8 +77,23 @@ export class LostPanel {
   /** Dữ liệu ngoài đổi (tải lại danh sách, đăng nhập / xuất): vẽ lại, giữ nguyên màn đang xem. */
   refresh() {
     if (!this.isOpen || this.view === 'new') return;
-    if (this.view === 'detail') this.item = this.host.items.find((i) => i.id === this.item?.id) ?? this.item;
+    if (this.view === 'detail') {
+      const live = this.host.items.find((i) => i.id === this.item?.id);
+      const mine = this.host.myItems.find((i) => i.id === this.item?.id);
+      if (!live && !mine) {                    // đang xem thì người đăng đóng tin, hoặc tin bị ẩn
+        this.show('list');
+        this.say('Tin bạn đang xem vừa được đóng hoặc gỡ xuống.');
+        return;
+      }
+      this.item = live ?? mine;
+      if (this.slot()?.querySelector('textarea')) return;    // đang viết lời nhắn / báo cáo: không vẽ lại, kẻo mất chữ
+    }
+    // Danh sách đổi trong lúc đang đọc: giữ chỗ cuộn và thông báo đang hiện
+    const { scrollTop } = this.body;
+    const { textContent, hidden, className } = this.note;
     this.render();
+    Object.assign(this.note, { textContent, hidden, className });
+    this.body.scrollTop = scrollTop;
   }
 
   render() {
@@ -198,7 +213,7 @@ export class LostPanel {
       this.end(send);
       if (!res.ok) return this.say(explain(res));
       this.slot().replaceChildren(h('p', { class: 'lost-note' }, 'Cảm ơn bạn. Tin sẽ được xem xét.'));
-      if (res.data?.autoHidden) this.host.refresh();
+      if (res.data?.autoHidden) this.host.refresh({ bypassCache: true });
     });
     this.slot().replaceChildren(h('div', { class: 'lost-form' }, reason, note, send));
   }
@@ -243,7 +258,7 @@ export class LostPanel {
       if (!res.ok) return this.say(explain(res));
       this.draft = null;
       this.place = null;
-      await this.host.refresh();
+      await this.host.refresh({ bypassCache: true });
       this.show('detail', res.data.item);
       this.say('Đã đăng tin. Ghim đã xuất hiện trên model.', false);
     }, true);
@@ -320,7 +335,7 @@ export class LostPanel {
       const res = await this.host.api.updateLostItem(item.id, patch);
       this.end(e.target);
       if (!res.ok) return this.say(explain(res));
-      await this.host.refresh();
+      await this.host.refresh({ bypassCache: true });
     } }, text);
   }
 
@@ -328,6 +343,6 @@ export class LostPanel {
     if (!confirm(`Xóa tin "${item.title}"? Không khôi phục được.`)) return;
     const res = await this.host.api.deleteLostItem(item.id);
     if (!res.ok) return this.say(explain(res));
-    await this.host.refresh();
+    await this.host.refresh({ bypassCache: true });
   }
 }
