@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { setup, reset, browser, signedIn, redis, query, ORIGIN } from '../helpers.js';
+import { setup, reset, browser, signedIn, makeAdmin, redis, query, vnDate, ORIGIN } from '../helpers.js';
 import { attachRealtime } from '../../src/infra/realtime.js';
 import { readCounts, clearCache } from '../../src/modules/study/live.js';
 import { logger } from '../../src/infra/logger.js';
@@ -125,6 +125,91 @@ test('luck:<môn> – cho vía xong thì người đang xem môn đó nhận s�
   assert.equal(ev.events[0].gift.author, 'Hà');
   assert.equal(ev.events[0].luckCount, 1);
   assert.ok(!JSON.stringify(ev).includes('giver@b1.vn'));
+  c.ws.close();
+});
+
+/** Nối websocket, vào một kênh; hear(type) chờ sự kiện kế tiếp loại đó. */
+async function listener(channel) {
+  const c = await ready();
+  c.send({ type: 'subscribe', channel });
+  await c.next((m) => m.type === 'subscribed');
+  c.hear = async (type) => (await c.next((m) => m.type === 'event' && m.channel === channel && m.events.some((e) => e.type === type)))
+    .events.find((e) => e.type === type);
+  return c;
+}
+const adminOf = async () => { const b = await signedIn(env.base, 'admin@b1.vn'); await makeAdmin('admin@b1.vn'); return b; };
+const resolveBy = (admin, targetType, targetId) => (action) => admin.req('POST', '/api/reports/resolve', { targetType, targetId, action });
+const LOST = { buildingId: 'b1', kind: 'lost', category: 'vi', title: 'Ví da màu nâu', position: [0, 0, 0], happenedOn: vnDate(0) };
+
+test('lost:<tòa nhà> – đăng, sửa, đóng, xóa tin: người đang xem nhận ngay, không lộ email / id', async () => {
+  const c = await listener('lost:b1');
+  const nam = await signedIn(env.base, 'nam@b1.vn', { displayName: 'Nam' });
+  const { data: { item } } = await nam.req('POST', '/api/lost-items', LOST);
+  const added = await c.hear('item');
+  assert.equal(added.item.id, item.id);
+  assert.equal(added.item.author, 'Nam');
+  const listed = (await browser(env.base).req('GET', '/api/lost-items?building=b1')).data.items;
+  assert.deepEqual([added.item], listed);                    // cùng hình dạng với GET /lost-items
+  const { rows: [{ id: userId }] } = await query("SELECT id::text FROM users WHERE email = 'nam@b1.vn'");
+  assert.ok(!JSON.stringify(added).includes('nam@b1.vn') && !JSON.stringify(added).includes(userId));
+
+  await nam.req('PATCH', `/api/lost-items/${item.id}`, { title: 'Ví da màu đen' });
+  assert.equal((await c.hear('item')).item.title, 'Ví da màu đen');
+  await nam.req('PATCH', `/api/lost-items/${item.id}`, { resolve: true });
+  assert.deepEqual(await c.hear('gone'), { type: 'gone', id: item.id });
+
+  const second = (await nam.req('POST', '/api/lost-items', LOST)).data.item;
+  await c.hear('item');
+  await nam.req('DELETE', `/api/lost-items/${second.id}`);
+  assert.equal((await c.hear('gone')).id, second.id);
+  c.ws.close();
+});
+
+test('kiểm duyệt tin thất lạc: đủ 3 báo cáo → gỡ khỏi máy người xem; admin hiện lại → tin quay về', async () => {
+  const c = await listener('lost:b1');
+  const nam = await signedIn(env.base, 'nam@b1.vn');
+  const { id } = (await nam.req('POST', '/api/lost-items', LOST)).data.item;
+  await c.hear('item');
+  for (const e of ['r1@b1.vn', 'r2@b1.vn', 'r3@b1.vn']) {
+    await (await signedIn(env.base, e)).req('POST', '/api/reports', { targetType: 'lost_item', targetId: id, reason: 'spam' });
+  }
+  assert.equal((await c.hear('gone')).id, id);
+  const act = resolveBy(await adminOf(), 'lost_item', id);
+  await act('dismiss');
+  assert.equal((await c.hear('item')).item.id, id);
+  await act('delete');
+  assert.equal((await c.hear('gone')).id, id);
+  c.ws.close();
+});
+
+test('luck:<môn> – lượt xin mới, rút lại, bị ẩn, hiện lại đều tới người đang xem môn đó', async () => {
+  const c = await listener('luck:IT3100');
+  const u = await signedIn(env.base, 'xin@b1.vn', { displayName: 'Lan' });
+  const made = await u.req('POST', '/api/luck/wishes', { courseCode: 'IT3100', message: 'Mong qua môn' });
+  assert.equal(made.data.wishCount, 1);
+  const { id } = made.data.wish;
+  const added = await c.hear('wish');
+  assert.deepEqual([added.wish.id, added.wish.author, added.wishCount], [id, 'Lan', 1]);
+  assert.ok(!JSON.stringify(added).includes('xin@b1.vn'));
+
+  const act = resolveBy(await adminOf(), 'luck_wish', id);
+  await act('hide');
+  assert.deepEqual(await c.hear('unwish'), { type: 'unwish', id, wishCount: 1, removed: false });   // ẩn: số đếm giữ nguyên
+  await act('restore');
+  assert.equal((await c.hear('wish')).wish.message, 'Mong qua môn');
+  await u.req('DELETE', `/api/luck/wishes/${id}`);
+  assert.deepEqual(await c.hear('unwish'), { type: 'unwish', id, wishCount: 0, removed: true });
+  c.ws.close();
+});
+
+test('luck:<môn> – admin xóa lời chúc rác: gỡ lời chúc và gửi số vía đã trừ', async () => {
+  const owner = await signedIn(env.base, 'a@b1.vn');
+  const wishId = (await owner.req('POST', '/api/luck/wishes', { courseCode: 'IT3100', presetId: 1 })).data.wish.id;
+  const spammer = await signedIn(env.base, 'spam@b1.vn');
+  const giftId = (await spammer.req('POST', '/api/luck/gifts', { courseCode: 'IT3100', wishId, message: 'Mua đề thi giá rẻ' })).data.gift.id;
+  const c = await listener('luck:IT3100');
+  await resolveBy(await adminOf(), 'luck_gift', giftId)('delete');
+  assert.deepEqual(await c.hear('ungift'), { type: 'ungift', id: giftId, wishId, luckCount: 0, luckReceived: 0 });
   c.ws.close();
 });
 

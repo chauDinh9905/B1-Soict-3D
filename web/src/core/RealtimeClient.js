@@ -21,7 +21,7 @@ export class RealtimeClient {
   /** onEvents nhận mảng sự kiện của kênh. Hàm trả về hủy đăng ký; một kết nối dùng chung tối đa 5 kênh. */
   subscribe(channel, onEvents = () => {}) {
     if (this.disposed) throw new Error('RealtimeClient đã đóng');
-    if (!/^(study|luck|presence):[A-Za-z0-9-]{1,32}$/.test(channel)) throw new Error('Kênh realtime không hợp lệ');
+    if (!/^(study|luck|lost|presence):[A-Za-z0-9-]{1,32}$/.test(channel)) throw new Error('Kênh realtime không hợp lệ');
     if (!this.channels.has(channel) && this.channels.size >= 5) throw new Error('Chỉ được đăng ký tối đa 5 kênh');
     const first = !this.channels.has(channel);
     const listeners = this.channels.get(channel) ?? new Set();

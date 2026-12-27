@@ -70,7 +70,29 @@ export async function getCourse(code) {
   return { course: courseOut(course), wishes: wishes.map(wishOut), gifts: gifts.map(giftOut) };
 }
 
+// ---------- sự kiện kênh luck:<mã môn> ----------
+/** Sau khi một lượt xin thay đổi: còn hiện → 'wish', không → 'unwish' (removed: đã bị xóa hẳn, không chỉ bị ẩn). */
+export async function wishEvent(id, courseCode) {
+  const [course, row, any] = await Promise.all([repo.findCourse(courseCode), repo.findOpenWish(id), repo.findWish(id)]);
+  const wishCount = course?.wish_count ?? 0;
+  return {
+    channel: `luck:${courseCode}`,
+    data: row ? { type: 'wish', wish: wishOut(row), wishCount } : { type: 'unwish', id, wishCount, removed: !any },
+  };
+}
+
+/** Sau khi admin / báo cáo làm một lời chúc thay đổi: còn hiện → 'gift', không → 'ungift'. */
+export async function giftEvent(id, courseCode, wishId) {
+  const [course, row, wish] = await Promise.all([repo.findCourse(courseCode), repo.findOpenGift(id), wishId ? repo.findWish(wishId) : null]);
+  const counts = { luckCount: course?.luck_count ?? 0, luckReceived: wish?.luck_received ?? null };
+  return {
+    channel: `luck:${courseCode}`,
+    data: row ? { type: 'gift', gift: giftOut(row), ...counts } : { type: 'ungift', id, wishId, ...counts },
+  };
+}
+
 // ---------- xin vía ----------
+/** Trả { wish, wishCount } – kèm số đếm mới của môn. */
 export async function createWish(user, body, now = Date.now()) {
   if (body.examDate) {
     const today = todayVN(now);
@@ -88,17 +110,19 @@ export async function createWish(user, body, now = Date.now()) {
     const wish = await repo.insertWish(c, { ...body, userId: user.id, expiresAt: wishExpiry(body.examDate, now) });
     if (!wish) throw new AppError(409, 'ALREADY_WISHED', 'Bạn đã xin vía môn này rồi');
     await repo.addCourseCounts(c, body.courseCode, { wishes: 1 });
-    return wishOut({ ...wish, author: wish.show_name ? user.display_name : null });
+    const course = await repo.findCourse(body.courseCode, c);
+    return { wish: wishOut({ ...wish, author: wish.show_name ? user.display_name : null }), wishCount: course.wish_count };
   });
 }
 
-/** Chủ lượt xin rút lại, hoặc admin xóa. */
+/** Chủ lượt xin rút lại, hoặc admin xóa. Trả mã môn. */
 export async function removeWish(user, id) {
-  await tx(async (c) => {
+  return tx(async (c) => {
     const wish = await repo.findWish(id, c, { lock: true });
     if (!wish) throw httpError(404, 'Không có lượt xin vía này');
     if (wish.user_id !== user.id && user.role !== 'admin') throw httpError(403, 'Không phải lượt xin vía của bạn');
     await repo.deleteWish(c, wish);
+    return wish.course_code;
   });
 }
 

@@ -23,6 +23,15 @@ export async function listPublic({ building, kind, category }, limit = 200) {
   return rows;
 }
 
+/** Tin đang hiện công khai theo id (kèm tên người đăng), hoặc null nếu đã đóng / ẩn / hết hạn / bị xóa. */
+export async function findPublic(id) {
+  const { rows } = await query(
+    `SELECT i.*, CASE WHEN i.show_name THEN u.display_name END AS author
+     FROM lost_items i JOIN users u ON u.id = i.user_id
+     WHERE i.id = $1 AND ${PUBLIC}`, [id]);
+  return rows[0] ?? null;
+}
+
 export async function countOpenOf(c, userId) {
   const { rows: [{ n }] } = await c.query(
     "SELECT count(*)::int AS n FROM lost_items WHERE user_id = $1 AND status = 'open' AND expires_at > now()", [userId]);

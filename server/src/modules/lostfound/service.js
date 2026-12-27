@@ -66,6 +66,12 @@ export async function list(q) {
   return (await repo.listPublic(q)).map(toPublic);
 }
 
+/** Sự kiện kênh lost:<tòa nhà> sau khi một tin thay đổi: tin còn hiện thì gửi nội dung mới, không thì báo gỡ. */
+export async function itemEvent(id, buildingId) {
+  const row = await repo.findPublic(id);
+  return { channel: `lost:${buildingId}`, data: row ? { type: 'item', item: toPublic(row) } : { type: 'gone', id } };
+}
+
 export async function create(user, body) {
   checkHappenedOn(body.happenedOn);
   return tx(async (c) => {
@@ -111,13 +117,14 @@ export async function update(user, id, body) {
   });
 }
 
-/** Chủ tin hoặc admin xóa. */
+/** Chủ tin hoặc admin xóa. Trả id tòa nhà của tin. */
 export async function remove(user, id) {
-  await tx(async (c) => {
+  return tx(async (c) => {
     const item = await repo.find(id, c, { lock: true });
     if (!item) throw NOT_FOUND();
     if (item.user_id !== user.id && user.role !== 'admin') throw httpError(403, 'Không phải tin của bạn');
     await repo.remove(c, id);
+    return item.building_id;
   });
 }
 

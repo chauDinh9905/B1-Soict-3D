@@ -41,7 +41,7 @@ function burst(btn) {
 
 /**
  * Bảng "Xin vía": danh sách môn, một môn (lượt xin + lời chúc), lượt xin của tôi. Chỉ lo giao diện.
- * host (ViaFeature): { api, user, presets, courses, mine, details, given, load(), search(q), loadMine(), loadCourse(code),
+ * host (ViaFeature): { api, user, presets, courses, mine, details, given, load(), search(q), loadMine(), loadCourse(code), receive(code, events),
  *                      wish(body), unwish(wish), gift(body, wish, onChange), myWish(code), isMine(wish), requestLogin(), onClose() }
  */
 export class ViaPanel {
@@ -113,14 +113,7 @@ export class ViaPanel {
     this.view = view;
     this.code = code;
     if (view === 'course' && code) this.offRealtime = this.host.ctx.realtime.subscribe(`luck:${code}`, (events) => {
-      const detail = this.host.details.get(code);
-      if (!detail) return;
-      for (const event of events) if (event.type === 'gift') {
-        detail.course.luckCount = event.luckCount;
-        const wish = detail.wishes.find((item) => item.id === event.gift?.wishId);
-        if (wish) wish.luckReceived = event.luckReceived;
-        if (event.gift && !detail.gifts.some((item) => item.id === event.gift.id)) detail.gifts.unshift(event.gift);
-      }
+      this.host.receive(code, events);
       this.refresh();
     });
     this.form = null;
@@ -130,7 +123,18 @@ export class ViaPanel {
   }
 
   /** Dữ liệu ngoài đổi (đăng nhập / xuất, cho vía). Đang soạn thì không vẽ lại, kẻo mất chữ. */
-  refresh() { if (this.isOpen && !this.form) this.render(); }
+  refresh() {
+    if (!this.isOpen || this.form || this.content.querySelector('.via-box select')) return;   // select: đang chọn lý do báo cáo
+    this.render();
+  }
+
+  /** Vừa nối lại websocket: tải lại môn đang xem để lấy các thay đổi đã lỡ. */
+  async reload() {
+    const { code } = this;
+    if (!this.isOpen || this.view !== 'course') return;
+    await this.host.loadCourse(code);
+    if (this.view === 'course' && this.code === code) this.refresh();
+  }
 
   render() {
     this.tabs.hidden = this.view === 'course';

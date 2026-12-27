@@ -45,6 +45,14 @@ export async function recentWishes(code, limit = 30) {
   return rows;
 }
 
+/** Lượt xin đang hiện công khai theo id (kèm tên), hoặc null. */
+export async function findOpenWish(id) {
+  const { rows } = await query(
+    `SELECT w.*, ${AUTHOR('u', 'w.show_name')} AS author
+     FROM luck_wishes w JOIN users u ON u.id = w.user_id WHERE w.id = $1 AND ${OPEN_WISH}`, [id]);
+  return rows[0] ?? null;
+}
+
 export async function countOpenWishesOf(c, userId) {
   const { rows: [{ n }] } = await c.query(
     `SELECT count(*)::int AS n FROM luck_wishes w WHERE w.user_id = $1 AND w.expires_at > now()`, [userId]);
@@ -116,6 +124,14 @@ export async function recentGifts(code, limit = 30) {
     [code, limit],
   );
   return rows;
+}
+
+/** Lời chúc đang hiện công khai theo id (kèm tên), hoặc null. */
+export async function findOpenGift(id) {
+  const { rows } = await query(
+    `SELECT g.*, ${AUTHOR('u', 'g.show_name')} AS author
+     FROM luck_gifts g LEFT JOIN users u ON u.id = g.giver_id WHERE g.id = $1 AND g.status = 'open'`, [id]);
+  return rows[0] ?? null;
 }
 
 export async function findGift(id, c = pool) {

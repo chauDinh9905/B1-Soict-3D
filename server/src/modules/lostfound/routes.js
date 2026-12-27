@@ -3,12 +3,14 @@
 import { Router } from 'express';
 import { requireVerified } from '../../middleware/requireVerified.js';
 import { requireAuth } from '../../middleware/requireAuth.js';
+import { announce } from '../../infra/events.js';
 import { publicCache } from '../../shared/http.js';
 import { createBody, updateBody, contactBody, listQuery, itemId } from './schemas.js';
 import * as svc from './service.js';
 
-export function lostfoundRoutes({ limiters }) {
+export function lostfoundRoutes({ limiters, publish }) {
   const r = Router();
+  const changed = (id, buildingId) => announce(publish, () => svc.itemEvent(id, buildingId));
   r.get('/', async (req, res) => {
     const items = await svc.list(listQuery.parse(req.query));
     res.set('Cache-Control', publicCache(30));
@@ -19,13 +21,18 @@ export function lostfoundRoutes({ limiters }) {
     res.json({ items: svc.categories() });
   });
   r.post('/', requireVerified, limiters.lostCreate, async (req, res) => {
-    res.status(201).json({ item: await svc.create(req.user, createBody.parse(req.body ?? {})) });
+    const item = await svc.create(req.user, createBody.parse(req.body ?? {}));
+    await changed(item.id, item.buildingId);
+    res.status(201).json({ item });
   });
   r.patch('/:id', requireAuth, async (req, res) => {
-    res.json({ item: await svc.update(req.user, itemId.parse(req.params.id), updateBody.parse(req.body ?? {})) });
+    const item = await svc.update(req.user, itemId.parse(req.params.id), updateBody.parse(req.body ?? {}));
+    await changed(item.id, item.buildingId);
+    res.json({ item });
   });
   r.delete('/:id', requireAuth, async (req, res) => {
-    await svc.remove(req.user, itemId.parse(req.params.id));
+    const id = itemId.parse(req.params.id);
+    await changed(id, await svc.remove(req.user, id));
     res.status(204).end();
   });
   r.post('/:id/contact', requireVerified, limiters.lostContact, async (req, res) => {

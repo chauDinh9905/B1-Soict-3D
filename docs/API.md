@@ -147,7 +147,7 @@ Chi tiết lý do: `docs/decisions/007-kiem-duyet-noi-dung-nguoi-dung.md`.
 | GET | `/luck/presets` | Câu mẫu `{ wish: [{ id, text }], gift: [...] }` (cache 1 giờ) | `200` | |
 | GET | `/luck/courses?q=&limit=20` | Môn kèm số đếm; không có `q` → môn nhiều lượt xin nhất. `q` tìm theo đầu mã (`it31`) hoặc trong tên (cache 60 giây) | `200 { items }` | |
 | GET | `/luck/courses/:code` | `{ course, wishes, gifts }` – 30 lượt xin còn hạn + 30 lời chúc mới nhất (cache 30 giây) | `200` | `404`, `400` (mã sai dạng) |
-| POST | `/luck/wishes` | `{ courseCode, examDate?, presetId? \| message?, showName? }` – câu mẫu **hoặc** tự viết (2–140 ký tự) | `201 { wish }` | `409 ALREADY_WISHED`, `409 WISH_LIMIT` (10 môn), `404` |
+| POST | `/luck/wishes` | `{ courseCode, examDate?, presetId? \| message?, showName? }` – câu mẫu **hoặc** tự viết (2–140 ký tự) | `201 { wish, wishCount }` | `409 ALREADY_WISHED`, `409 WISH_LIMIT` (10 môn), `404` |
 | DELETE | `/luck/wishes/:id` | Rút lượt xin (chủ hoặc 👑) | `204` | `403`, `404` |
 | POST | `/luck/gifts` | `{ courseCode, wishId?, presetId? \| message?, showName? }` – không có `wishId` = cho cả môn | `201 { gift, luckCount, luckReceived }` | `400 OWN_WISH`, `409 ALREADY_GIVEN`, `404` |
 | GET 🔐 | `/users/me/luck` | Lượt xin của tôi, kể cả đã ẩn / hết hạn (`hidden`, `expired`) | `200 { wishes }` | |
@@ -218,10 +218,17 @@ Chi tiết lý do: `docs/decisions/008-dem-nguoi-dang-hoc-va-websocket.md`.
 1. `POST /api/realtime/ticket` (qua Vercel như mọi API, khách cũng được) → `{ ticket, path: "/ws", expiresIn: 60 }`. Vé dùng **một lần**.
 2. Mở `wss://<tên miền backend>/ws` (biến build `VITE_WS_URL` của frontend). **Không** qua Vercel: rewrite của Vercel không chuyển tiếp websocket.
 3. Gửi `{ "type": "auth", "ticket": "..." }` trong 5 giây đầu → nhận `{ "type": "ready" }`.
-4. `{ "type": "subscribe", "channel": "study:b1" }`, `"luck:IT3100"` hoặc `"presence:b1"` (tối đa 5 kênh) → nhận `subscribed`, rồi các tin
+4. `{ "type": "subscribe", "channel": "study:b1" }`, `"luck:IT3100"`, `"lost:b1"` hoặc `"presence:b1"` (tối đa 5 kênh) → nhận `subscribed`, rồi các tin
    `{ "type": "event", "channel": "...", "events": [ ... ] }`.
    - `study:<tòa nhà>`: `{ type: "counts", counts, total, at }` – gửi ngay khi subscribe, sau đó tối đa 1 lần / 5 giây khi có thay đổi, và mỗi phút.
-   - `luck:<mã môn>`: `{ type: "gift", gift, luckCount, luckReceived }` – gộp tối đa 1 lần / giây.
+   - `luck:<mã môn>` (gộp tối đa 1 lần / giây), số đếm luôn là số mới nhất chứ không phải phần cộng thêm:
+     - `{ type: "gift", gift, luckCount, luckReceived }`: lời chúc mới, hoặc được admin cho hiện lại.
+     - `{ type: "ungift", id, wishId, luckCount, luckReceived }`: lời chúc bị ẩn / xóa.
+     - `{ type: "wish", wish, wishCount }`: lượt xin mới, hoặc được cho hiện lại.
+     - `{ type: "unwish", id, wishCount, removed }`: lượt xin bị rút / ẩn / xóa; `removed: true` = đã xóa hẳn (kèm các lời chúc cho nó).
+   - `lost:<tòa nhà>` (gộp tối đa 1 lần / giây): `{ type: "item", item }` khi tin được đăng, sửa, gia hạn, cho hiện lại
+     (`item` cùng hình dạng với `GET /lost-items`); `{ type: "gone", id }` khi tin đóng, bị ẩn, bị xóa.
+     Tin tự hết hạn và xóa tài khoản **không** phát sự kiện: frontend tự bỏ tin quá `expiresAt`, phần còn lại thấy ở lần tải lại.
    - `presence:<tòa nhà>`: người đang đi dạo, xem mục dưới.
 5. Websocket **chỉ đẩy xuống**; mọi thao tác ghi đi HTTP. Ngoại lệ duy nhất là chỗ đứng khi đi dạo (kênh `presence`).
 

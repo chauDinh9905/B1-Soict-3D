@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { addFunc } from '../../ui/components/FuncBar.js';
 import { Anchor3D, createPin } from '../../ui/components/Anchor3D.js';
 import { ViaPanel } from './ViaPanel.js';
+import { applyLuckEvent } from './liveCourse.js';
 import './via.css';
 
 const BOARD_ROOM = 'giangduong';            // phòng có bảng: ghim gắn lên bảng, chỉ hiện khi camera ở trong phòng
@@ -14,7 +15,8 @@ const LOCAL_MS = 180_000;
 
 /**
  * Xin vía qua môn (docs/API.md – /luck): danh sách môn, xin vía, cho vía, lượt xin của tôi; ghim trên bảng giảng đường.
- * Nghe: 'auth:changed', 'interior:loaded', 'ui:panel' (đóng khi bảng khác mở), 'home:openVia' (nút Xin vía ở trang chủ).
+ * Môn đang xem cập nhật ngay qua websocket (kênh luck:<mã môn>): lượt xin, lời chúc, số đếm.
+ * Nghe: 'auth:changed', 'realtime:status', 'interior:loaded', 'ui:panel' (đóng khi bảng khác mở), 'home:openVia' (nút Xin vía ở trang chủ).
  * Phát: 'ui:panel' {id:'via'}, 'auth:open' (xin mở form đăng nhập).
  * Lớp này giữ dữ liệu và gọi API; ViaPanel chỉ vẽ.
  */
@@ -44,6 +46,7 @@ export class ViaFeature {
       ctx.bus.on('area:unloaded', ({ id }) => {
         if (id === BOARD_ROOM) { this.pin?.remove(); this.pin = null; }
       }),
+      ctx.bus.on('realtime:status', ({ state }) => { if (state === 'ready') this.panel.reload(); }),
       ctx.bus.on('home:openVia', () => this.open()),
       ctx.bus.on('ui:panel', ({ id }) => {
         if (id !== 'via' && this.panel.isOpen) this.panel.close();
@@ -103,11 +106,42 @@ export class ViaFeature {
     return d && d.localUntil > Date.now() ? d : null;
   }
 
+  /**
+   * Tải một môn. Đang nghe websocket hoặc đang giữ bản tự cập nhật thì bỏ qua cache: sự kiện chỉ báo thay đổi MỚI,
+   * nên bản đầu tiên phải đúng. Sự kiện tới trong lúc chờ response được áp lại lên bản vừa tải.
+   */
   async loadCourse(code) {
-    if (this.local(code)) return { ok: true };
-    const res = await this.api.luckCourse(code);
-    if (res.ok && !this.local(code)) this.details.set(code, { ...res.data, localUntil: 0 });
+    const held = this.local(code);
+    const bypassCache = !!held || this.ctx.realtime.status === 'connected';
+    const load = this.loading = { code, events: [], touched: false };
+    const res = await this.api.luckCourse(code, { bypassCache });
+    if (this.loading === load) this.loading = null;
+    if (!res.ok) return held ? { ok: true } : res;
+    if (load.touched) return res;                          // chính mình vừa ghi trong lúc chờ: bản đang có mới hơn
+    const detail = { ...res.data, localUntil: bypassCache ? Date.now() + LOCAL_MS : 0 };
+    load.events.forEach((event) => applyLuckEvent(detail, event));
+    this.details.set(code, detail);
+    this.syncRow(code);
     return res;
+  }
+
+  /** Sự kiện websocket của môn đang xem. */
+  receive(code, events) {
+    if (this.loading?.code === code) this.loading.events.push(...events);
+    const detail = this.details.get(code);
+    if (detail) {
+      events.forEach((event) => applyLuckEvent(detail, event));
+      detail.localUntil = Date.now() + LOCAL_MS;
+      this.syncRow(code);
+    }
+    const ids = events.map((event) => event.wish?.id ?? event.id);
+    if (this.mine.some((w) => ids.includes(w.id))) this.loadMine();     // vd. lượt xin của mình vừa bị ẩn
+  }
+
+  /** Dòng của môn trong danh sách dùng chung số đếm với bản chi tiết. */
+  syncRow(code) {
+    const { course } = this.details.get(code);
+    this.courses = this.courses.map((c) => (c.code === code ? course : c));
   }
 
   /** Ghi nhận thay đổi của chính mình vào bản đang hiện, và vào dòng của môn đó trong danh sách. */
@@ -116,17 +150,16 @@ export class ViaFeature {
     if (!d) return;
     change(d);
     d.localUntil = Date.now() + LOCAL_MS;
-    this.courses = this.courses.map((c) => (c.code === code ? d.course : c));
+    if (this.loading?.code === code) this.loading.touched = true;
+    this.syncRow(code);
   }
 
   async wish(body) {
     const res = await this.api.createWish(body);
     if (!res.ok) return res;
-    const { wish } = res.data;
-    this.touch(body.courseCode, (d) => {
-      d.course.wishCount += 1;
-      d.wishes.unshift(wish);
-    });
+    const { wish, wishCount } = res.data;
+    this.touch(body.courseCode, (d) => applyLuckEvent(d, { type: 'wish', wish, wishCount }));
+    this.mine = this.mine.filter((w) => w.id !== wish.id);
     this.mine.unshift({ ...wish, courseName: this.details.get(body.courseCode)?.course.name, hidden: false, expired: false });
     return res;
   }
@@ -135,10 +168,7 @@ export class ViaFeature {
     const res = await this.api.deleteWish(wish.id);
     if (!res.ok && res.status !== 404) return res;         // 404: đã bị xóa từ trước, coi như xong
     if (res.ok) {
-      this.touch(wish.courseCode, (d) => {
-        d.course.wishCount = Math.max(0, d.course.wishCount - 1);
-        d.wishes = d.wishes.filter((w) => w.id !== wish.id);
-      });
+      this.touch(wish.courseCode, (d) => applyLuckEvent(d, { type: 'unwish', id: wish.id, removed: true }));
     }
     this.mine = this.mine.filter((w) => w.id !== wish.id);
     return { ok: true };
@@ -159,11 +189,7 @@ export class ViaFeature {
     const res = await this.api.createGift(body);
     if (res.ok) {
       const { gift, luckCount, luckReceived } = res.data;
-      update((d, w) => {
-        d.course.luckCount = luckCount;
-        if (w) w.luckReceived = luckReceived;
-        d.gifts.unshift(gift);
-      });
+      update((d) => applyLuckEvent(d, { type: 'gift', gift, luckCount, luckReceived }));
     } else {
       add(-1);
       if (wish && res.data?.code !== 'ALREADY_GIVEN') this.given.delete(wish.id);   // đã cho từ phiên trước thì nút vẫn tắt

@@ -92,9 +92,9 @@ export function createApp({ redis, isClosing = () => false }) {
   app.use('/api/pois', poiRoutes());
   app.use('/api/feedback', feedbackRoutes({ limiters }));
   app.use('/api/stats', statsRoutes({ redis, limiters }));
-  app.use('/api/reports', reportRoutes({ limiters }));
+  app.use('/api/reports', reportRoutes({ limiters, publish }));
   app.use('/api/luck', luckRoutes({ limiters, publish }));
-  app.use('/api/lost-items', lostfoundRoutes({ limiters }));
+  app.use('/api/lost-items', lostfoundRoutes({ limiters, publish }));
   app.use('/api/study', studyRoutes({ redis, limiters, publish }));
   // Vé nối websocket (infra/realtime.js). Khách cũng lấy được: kênh hiện có chỉ chứa dữ liệu công khai.
   // Tên hiện trên đầu nhân vật là chữ người dùng tự gõ → chỉ tài khoản đã xác thực email (docs/decisions/007, 009).
